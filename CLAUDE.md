@@ -16,11 +16,11 @@ Follow the development process and the rules for keeping this file up to date in
 
 ## Implementation status
 
-No application code yet, and the repo is not a git repository. Phase 0 is in progress: `.gitignore` (copied from `viko-prelegal`), `.env.example`, `.env`, `.claude/rules/database.md`, `.claude/rules/python-api-conventions.md` and `.claude/skills/openai/SKILL.md` exist. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §2.15). `git init`, the Jira project and the GitHub repository remain. Add the build, lint and test commands here once they exist (the planned ones are in PLAN.md §2.12).
+No application code yet. Phase 0 is open as PR #1 (branch `phase-0/project-setup`): `.gitignore` (copied from `viko-prelegal`), `.env.example`, `.env`, `.claude/rules/database.md`, `.claude/rules/python-api-conventions.md` and `.claude/skills/openai/SKILL.md` exist. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §2.15). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project remains. Add the build, lint and test commands here once they exist (the planned ones are in PLAN.md §2.12).
 
 | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|
-| 0 | Project setup, `.env.example`, `.claude/` rules and skill | – | In progress | – |
+| 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | – | PR open | #1 |
 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | – | Not started | – |
 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | – | Not started | – |
 | 3 | Vertical slice: exercise 1, library, editor, sandbox Run/Submit | – | Not started | – |
