@@ -73,7 +73,7 @@ One row per Run or Submit that reached the judge, syntax errors included.
 | `passed_count` | `integer` | Not null, CHECK `passed_count >= 0` |
 | `total_count` | `integer` | Not null, CHECK `passed_count <= total_count` |
 | `sample_results` | `jsonb` | Not null. The per-case sample details exactly as shown to the user |
-| `hidden_summary` | `jsonb` | Null for `run`. `{total, passed, failed, errors, timeouts, firstFailedOrdinal}` only |
+| `hidden_summary` | `jsonb` | Null for `run`. `{total, passed, failed, errors, timeouts, notRun, firstFailedOrdinal}` only |
 | `duration_ms` | `integer` | Not null |
 | `created_at` | `timestamptz` | Not null, server default `now()` |
 
