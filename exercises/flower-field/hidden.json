@@ -1,0 +1,16 @@
+[
+  {"args": {"garden": ["   ", "   ", "   "]}, "expected": ["   ", "   ", "   "]},
+  {"args": {"garden": ["***", "***", "***"]}, "expected": ["***", "***", "***"]},
+  {"args": {"garden": ["   ", " * ", "   "]}, "expected": ["111", "1*1", "111"]},
+  {"args": {"garden": ["***", "* *", "***"]}, "expected": ["***", "*8*", "***"]},
+  {"args": {"garden": [" * * "]}, "expected": ["1*2*1"]},
+  {"args": {"garden": ["*   *"]}, "expected": ["*1 1*"]},
+  {"args": {"garden": [" ", "*", " ", "*", " "]}, "expected": ["1", "*", "2", "*", "1"]},
+  {"args": {"garden": ["*", " ", " ", " ", "*"]}, "expected": ["*", "1", " ", "1", "*"]},
+  {"args": {"garden": ["  *  ", "  *  ", "*****", "  *  ", "  *  "]}, "expected": [" 2*2 ", "25*52", "*****", "25*52", " 2*2 "]},
+  {"args": {"garden": [" *  * ", "  *   ", "    * ", "   * *", " *  * ", "      "]}, "expected": ["1*22*1", "12*322", " 123*2", "112*4*", "1*22*2", "111111"]},
+  {"args": {"garden": [" ** "]}, "expected": ["1**1"]},
+  {"args": {"garden": ["     ", "   * ", "     ", "     ", " *   "]}, "expected": ["  111", "  1*1", "  111", "111  ", "1*1  "]},
+  {"args": {"garden": [" ", "*  ", "  "]}, "error": {"type": "ValueError", "message": "The board is invalid with current input."}},
+  {"args": {"garden": ["X  * "]}, "error": {"type": "ValueError", "message": "The board is invalid with current input."}}
+]

@@ -1,0 +1,35 @@
+{
+  "slug": "binary-search",
+  "title": "Binary Search",
+  "difficulty": "easy",
+  "topics": [
+    "binary-search"
+  ],
+  "entrypoint": "find",
+  "functions": [
+    "find"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "find([6], 6)",
+      "output": "0",
+      "explanation": null
+    },
+    {
+      "input": "find([1, 3, 4, 6, 8, 9, 11], 6)",
+      "output": "3",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 118,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/binary-search",
+    "license": "MIT",
+    "originalSource": "Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Binary_search_algorithm"
+  }
+}

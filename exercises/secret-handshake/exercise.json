@@ -1,0 +1,35 @@
+{
+  "slug": "secret-handshake",
+  "title": "Secret Handshake",
+  "difficulty": "easy",
+  "topics": [
+    "bit-manipulation"
+  ],
+  "entrypoint": "commands",
+  "functions": [
+    "commands"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "commands('00001')",
+      "output": "['wink']",
+      "explanation": null
+    },
+    {
+      "input": "commands('00010')",
+      "output": "['double blink']",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 107,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/secret-handshake",
+    "license": "MIT",
+    "originalSource": "Bert, in Mary Poppins",
+    "originalSourceUrl": "https://www.imdb.com/title/tt0058331/quotes/?item=qt0437047"
+  }
+}

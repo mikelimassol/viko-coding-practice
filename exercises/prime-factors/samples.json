@@ -1,0 +1,4 @@
+[
+  {"args": {"value": 1}, "expected": []},
+  {"args": {"value": 2}, "expected": [2]}
+]

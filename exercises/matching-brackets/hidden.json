@@ -1,0 +1,20 @@
+[
+  {"args": {"input_string": "[["}, "expected": false},
+  {"args": {"input_string": "}{"}, "expected": false},
+  {"args": {"input_string": "{]"}, "expected": false},
+  {"args": {"input_string": "{ }"}, "expected": true},
+  {"args": {"input_string": "{[])"}, "expected": false},
+  {"args": {"input_string": "{[]}"}, "expected": true},
+  {"args": {"input_string": "{}[]"}, "expected": true},
+  {"args": {"input_string": "([{}({}[])])"}, "expected": true},
+  {"args": {"input_string": "{[)][]}"}, "expected": false},
+  {"args": {"input_string": "([{])"}, "expected": false},
+  {"args": {"input_string": "[({]})"}, "expected": false},
+  {"args": {"input_string": "[({}])"}, "expected": false},
+  {"args": {"input_string": "{}["}, "expected": false},
+  {"args": {"input_string": "[]]"}, "expected": false},
+  {"args": {"input_string": ")()"}, "expected": false},
+  {"args": {"input_string": "{)()"}, "expected": false},
+  {"args": {"input_string": "(((185 + 223.85) * 15) - 543)/2"}, "expected": true},
+  {"args": {"input_string": "\\left(\\begin{array}{cc} \\frac{1}{3} & x\\\\ \\mathrm{e}^{x} &... x^2 \\end{array}\\right)"}, "expected": true}
+]

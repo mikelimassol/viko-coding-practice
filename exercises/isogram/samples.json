@@ -1,0 +1,4 @@
+[
+  {"args": {"phrase": ""}, "expected": true},
+  {"args": {"phrase": "isogram"}, "expected": true}
+]

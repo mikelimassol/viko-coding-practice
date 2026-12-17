@@ -1,0 +1,36 @@
+{
+  "slug": "largest-series-product",
+  "title": "Largest Series Product",
+  "difficulty": "medium",
+  "topics": [
+    "sliding-window",
+    "math"
+  ],
+  "entrypoint": "largest_product",
+  "functions": [
+    "largest_product"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "largest_product('29', 2)",
+      "output": "18",
+      "explanation": null
+    },
+    {
+      "input": "largest_product('0123456789', 2)",
+      "output": "72",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 122,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/largest-series-product",
+    "license": "MIT",
+    "originalSource": "A variation on Problem 8 at Project Euler",
+    "originalSourceUrl": "https://projecteuler.net/problem=8"
+  }
+}

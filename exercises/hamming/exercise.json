@@ -1,0 +1,35 @@
+{
+  "slug": "hamming",
+  "title": "Hamming",
+  "difficulty": "easy",
+  "topics": [
+    "strings"
+  ],
+  "entrypoint": "distance",
+  "functions": [
+    "distance"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "distance('', '')",
+      "output": "0",
+      "explanation": null
+    },
+    {
+      "input": "distance('A', 'A')",
+      "output": "0",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 106,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/hamming",
+    "license": "MIT",
+    "originalSource": "The Calculating Point Mutations problem at Rosalind",
+    "originalSourceUrl": "https://rosalind.info/problems/hamm/"
+  }
+}

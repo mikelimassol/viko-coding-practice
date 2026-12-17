@@ -1,0 +1,36 @@
+{
+  "slug": "transpose",
+  "title": "Transpose",
+  "difficulty": "easy",
+  "topics": [
+    "matrix",
+    "strings"
+  ],
+  "entrypoint": "transpose",
+  "functions": [
+    "transpose"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "transpose('')",
+      "output": "''",
+      "explanation": null
+    },
+    {
+      "input": "transpose('A1')",
+      "output": "'A\\n1'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 126,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/transpose",
+    "license": "MIT",
+    "originalSource": "Reddit r/dailyprogrammer challenge #270 [Easy].",
+    "originalSourceUrl": "https://reddit.com/r/dailyprogrammer/comments/4msu2x/challenge_270_easy_transpose_the_input_text/"
+  }
+}

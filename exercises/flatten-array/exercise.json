@@ -1,0 +1,35 @@
+{
+  "slug": "flatten-array",
+  "title": "Flatten Array",
+  "difficulty": "easy",
+  "topics": [
+    "recursion"
+  ],
+  "entrypoint": "flatten",
+  "functions": [
+    "flatten"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "flatten([])",
+      "output": "[]",
+      "explanation": null
+    },
+    {
+      "input": "flatten([0, 1, 2])",
+      "output": "[0, 1, 2]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 120,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/flatten-array",
+    "license": "MIT",
+    "originalSource": "Interview Question",
+    "originalSourceUrl": "https://reference.wolfram.com/language/ref/Flatten.html"
+  }
+}

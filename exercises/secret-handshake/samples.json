@@ -1,0 +1,4 @@
+[
+  {"args": {"binary_str": "00001"}, "expected": ["wink"]},
+  {"args": {"binary_str": "00010"}, "expected": ["double blink"]}
+]

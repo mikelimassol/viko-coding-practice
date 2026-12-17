@@ -1,0 +1,4 @@
+[
+  {"args": {"target": 1, "size": 1, "exclude": []}, "expected": [[1]]},
+  {"args": {"target": 2, "size": 1, "exclude": []}, "expected": [[2]]}
+]

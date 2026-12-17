@@ -1,0 +1,4 @@
+[
+  {"args": {"basket": [1]}, "expected": 800},
+  {"args": {"basket": [2, 2]}, "expected": 1600}
+]

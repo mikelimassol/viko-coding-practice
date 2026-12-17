@@ -1,0 +1,8 @@
+[
+  {"args": {"plain_text": "A"}, "expected": "a"},
+  {"args": {"plain_text": "  b "}, "expected": "b"},
+  {"args": {"plain_text": "@1,%!"}, "expected": "1"},
+  {"args": {"plain_text": "This is fun!"}, "expected": "tsf hiu isn"},
+  {"args": {"plain_text": "Chill out."}, "expected": "clu hlt io "},
+  {"args": {"plain_text": "If man was meant to stay on the ground, god would have given us roots."}, "expected": "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau "}
+]

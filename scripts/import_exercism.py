@@ -1,0 +1,415 @@
+"""Import curated Exercism Python practice exercises into exercises/<slug>/.
+
+Exercism's Python track and problem specifications are MIT licensed. The importer reads a local
+clone of https://github.com/exercism/python and converts each curated exercise's generated
+unittest file into {args, expected} cases by parsing it with ``ast``. It never imports or runs
+anything from the clone.
+
+Usage (stdlib only, from the repo root):
+
+    git clone --depth 1 https://github.com/exercism/python.git /path/to/exercism-python
+    python3 -I scripts/import_exercism.py /path/to/exercism-python
+
+Re-running overwrites only the curated slugs below. Verify the result by running every
+reference solution against its cases in the sandbox (see PLAN.md, Phase 3 onwards).
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SAMPLE_COUNT = 2
+MIN_HIDDEN = 3
+ORDER_START = 100
+# Reference solutions for these take over 0.25 s on some cases; leave room for slower attempts.
+TIME_LIMITS_MS = {"alphametics": 5000, "killer-sudoku-helper": 5000}
+
+# Curated, interview-relevant, function-style exercises and their topics (PLAN.md §4).
+CURATED: dict[str, list[str]] = {
+    "anagram": ["strings", "dictionaries", "sorting"],
+    "isogram": ["strings", "dictionaries"],
+    "pangram": ["strings", "dictionaries"],
+    "word-count": ["strings", "dictionaries", "parsing"],
+    "acronym": ["strings", "parsing"],
+    "scrabble-score": ["dictionaries", "strings"],
+    "hamming": ["strings"],
+    "secret-handshake": ["bit-manipulation"],
+    "protein-translation": ["dictionaries", "parsing"],
+    "isbn-verifier": ["strings", "math"],
+    "rotational-cipher": ["strings", "math"],
+    "atbash-cipher": ["strings"],
+    "perfect-numbers": ["math"],
+    "sum-of-multiples": ["math"],
+    "prime-factors": ["math"],
+    "sieve": ["math"],
+    "nth-prime": ["math"],
+    "square-root": ["math", "binary-search"],
+    "binary-search": ["binary-search"],
+    "matching-brackets": ["stack", "strings"],
+    "flatten-array": ["recursion"],
+    "series": ["sliding-window", "strings"],
+    "largest-series-product": ["sliding-window", "math"],
+    "all-your-base": ["math"],
+    "roman-numerals": ["greedy", "math"],
+    "run-length-encoding": ["strings"],
+    "transpose": ["matrix", "strings"],
+    "spiral-matrix": ["matrix", "simulation"],
+    "game-of-life": ["matrix", "simulation"],
+    "flower-field": ["matrix"],
+    "pythagorean-triplet": ["math"],
+    "affine-cipher": ["math", "strings"],
+    "crypto-square": ["strings", "matrix"],
+    "rail-fence-cipher": ["strings", "simulation"],
+    "variable-length-quantity": ["bit-manipulation"],
+    "say": ["recursion", "strings"],
+    "wordy": ["parsing"],
+    "ocr-numbers": ["parsing", "matrix"],
+    "tournament": ["dictionaries", "sorting", "parsing"],
+    "poker": ["sorting", "grouping"],
+    "change": ["dynamic-programming"],
+    "knapsack": ["dynamic-programming"],
+    "book-store": ["dynamic-programming", "greedy"],
+    "killer-sudoku-helper": ["backtracking"],
+    "alphametics": ["backtracking"],
+    "state-of-tic-tac-toe": ["matrix", "simulation"],
+    "rectangles": ["matrix"],
+    "satellite": ["trees", "recursion"],
+    "camicia": ["queues", "simulation"],
+    "two-bucket": ["graphs"],
+    "forth": ["stack", "parsing"],
+}
+
+ASSERT_VALUE = {
+    "assertEqual",
+    "assertIs",
+    "assertCountEqual",
+    "assertMultiLineEqual",
+    "assertListEqual",
+    "assertDictEqual",
+}
+
+
+class UnsupportedTest(Exception):
+    """A test method that does not fit the {args, expected} case shape."""
+
+
+def to_json(value: object) -> object:
+    """Convert a literal to plain JSON, rejecting values that would not round-trip exactly."""
+    if isinstance(value, (list, tuple)):
+        return [to_json(item) for item in value]
+    if isinstance(value, dict):
+        if not all(isinstance(key, str) for key in value):
+            raise UnsupportedTest("dict with non-string keys")
+        return {key: to_json(item) for key, item in value.items()}
+    if isinstance(value, float):
+        raise UnsupportedTest("float value")
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    raise UnsupportedTest(f"unsupported value type {type(value).__name__}")
+
+
+class _Substitute(ast.NodeTransformer):
+    def __init__(self, env: dict[str, object]) -> None:
+        self.env = env
+
+    def visit_Name(self, node: ast.Name) -> ast.AST:
+        if node.id in self.env:
+            return ast.parse(repr(self.env[node.id]), mode="eval").body
+        return node
+
+
+def literal(node: ast.AST, env: dict[str, object]) -> object:
+    """Evaluate a literal expression, substituting earlier local literal assignments."""
+    expression = ast.parse(ast.unparse(node), mode="eval").body
+    try:
+        return ast.literal_eval(_Substitute(env).visit(expression))
+    except ValueError as error:
+        raise UnsupportedTest(f"not a literal: {ast.unparse(node)}") from error
+
+
+def self_call(node: ast.AST, names: set[str]) -> ast.Call | None:
+    """Return the node if it is a call to one of ``self.<names>``, otherwise None."""
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "self"
+        and node.func.attr in names
+    ):
+        return node
+    return None
+
+
+def stub_signatures(source: str) -> dict[str, list[str]]:
+    """Map each top-level function in the stub to its positional parameter names."""
+    signatures = {}
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.FunctionDef):
+            arguments = node.args
+            if arguments.vararg or arguments.kwarg or arguments.posonlyargs or arguments.kwonlyargs:
+                continue
+            signatures[node.name] = [argument.arg for argument in arguments.args]
+    return signatures
+
+
+def call_case(
+    call: ast.AST,
+    signatures: dict[str, list[str]],
+    env: dict[str, object],
+) -> tuple[str, dict[str, object]]:
+    """Turn a stub call with literal arguments into (function, args in signature order)."""
+    if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id in signatures):
+        raise UnsupportedTest("not a call to a stub function")
+    parameters = signatures[call.func.id]
+    if len(call.args) > len(parameters):
+        raise UnsupportedTest("too many positional arguments")
+    given = {name: to_json(literal(node, env)) for name, node in zip(parameters, call.args)}
+    for keyword in call.keywords:
+        if keyword.arg is None or keyword.arg not in parameters:
+            raise UnsupportedTest("unknown keyword argument")
+        given[keyword.arg] = to_json(literal(keyword.value, env))
+    if set(given) != set(parameters):
+        raise UnsupportedTest("defaulted parameters")
+    return call.func.id, {name: given[name] for name in parameters}
+
+
+def error_message(statements: list[ast.stmt], env: dict[str, object]) -> str | None:
+    message = None
+    for statement in statements:
+        assertion = self_call(statement.value, {"assertEqual"}) if isinstance(statement, ast.Expr) else None
+        if assertion is None:
+            raise UnsupportedTest("unexpected statement after assertRaises")
+        subject = ast.unparse(assertion.args[0])
+        if subject == "type(err.exception)":
+            continue
+        if subject in {"err.exception.args[0]", "str(err.exception.args[0])"}:
+            value = literal(assertion.args[1], env)
+            if not isinstance(value, str):
+                raise UnsupportedTest("non-string exception message")
+            message = value
+            continue
+        raise UnsupportedTest("unexpected assertion after assertRaises")
+    return message
+
+
+def method_case(method: ast.FunctionDef, signatures: dict[str, list[str]]) -> dict[str, Any]:
+    """Convert one test method into a case, or raise UnsupportedTest."""
+    body = [
+        statement
+        for statement in method.body
+        if not (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Constant))
+    ]
+    env: dict[str, object] = {}
+    while (
+        body
+        and isinstance(body[0], ast.Assign)
+        and len(body[0].targets) == 1
+        and isinstance(body[0].targets[0], ast.Name)
+    ):
+        env[body[0].targets[0].id] = literal(body[0].value, env)
+        body = body[1:]
+
+    assertion = self_call(body[0].value, ASSERT_VALUE) if len(body) == 1 and isinstance(body[0], ast.Expr) else None
+    if assertion is not None:
+        if len(assertion.args) != 2 or assertion.keywords:
+            raise UnsupportedTest("unexpected assertion shape")
+        function, args = call_case(assertion.args[0], signatures, env)
+        expected = literal(assertion.args[1], env)
+        unordered = ast.unparse(assertion.func) == "self.assertCountEqual"
+        if isinstance(expected, (set, frozenset)):
+            expected, unordered = sorted(expected, key=repr), True
+        case: dict[str, Any] = {"function": function, "args": args, "expected": to_json(expected)}
+        if unordered:
+            case["compare"] = "unordered"
+        return case
+
+    if body and isinstance(body[0], ast.With) and len(body[0].items) == 1:
+        block = body[0]
+        context = self_call(block.items[0].context_expr, {"assertRaises", "assertRaisesWithMessage"})
+        if context is None:
+            raise UnsupportedTest("unexpected with block")
+        if len(block.body) != 1 or not isinstance(block.body[0], ast.Expr):
+            raise UnsupportedTest("assertRaises around more than one call")
+        if not isinstance(context.args[0], ast.Name):
+            raise UnsupportedTest("unexpected exception expression")
+        function, args = call_case(block.body[0].value, signatures, env)
+        return {
+            "function": function,
+            "args": args,
+            "error": {"type": context.args[0].id, "message": error_message(body[1:], env)},
+        }
+
+    raise UnsupportedTest("unsupported test body")
+
+
+ADMONITION = re.compile(r"^~~~~exercism/(\w+)\n(.*?)\n~~~~$", re.MULTILINE | re.DOTALL)
+
+
+def plain_admonitions(text: str) -> str:
+    """Turn Exercism's ~~~~exercism/<kind> fences into standard Markdown blockquotes."""
+
+    def quote(match: re.Match[str]) -> str:
+        lines = [f"**{match.group(1).capitalize()}:**", ""] + match.group(2).strip().splitlines()
+        return "\n".join(f"> {line}".rstrip() for line in lines)
+
+    return ADMONITION.sub(quote, text)
+
+
+def dump_cases(cases: list[dict]) -> str:
+    """One case per line, so diffs and reviews stay readable."""
+    return "[\n" + ",\n".join(f"  {json.dumps(case, ensure_ascii=False)}" for case in cases) + "\n]\n"
+
+
+def read_docs(exercise: Path) -> str:
+    """Join the exercise's introduction, instructions and Python-specific notes into one prompt."""
+    docs = exercise / ".docs"
+    parts = []
+    for name in ("introduction.md", "instructions.md", "instructions.append.md"):
+        path = docs / name
+        if path.exists():
+            text = path.read_text().strip()
+            if name == "introduction.md" and not text.startswith("#"):
+                text = "# Introduction\n\n" + text
+            parts.append(text)
+    return plain_admonitions("\n\n".join(parts)) + "\n"
+
+
+def difficulty(level: int) -> str:
+    if level <= 3:
+        return "easy"
+    if level <= 6:
+        return "medium"
+    return "hard"
+
+
+def call_text(function: str, args: dict[str, object]) -> str:
+    return f"{function}({', '.join(repr(value) for value in args.values())})"
+
+
+def build_exercise(
+    track: Path,
+    slug: str,
+    topics: list[str],
+    track_entry: dict,
+    order: int,
+) -> tuple[dict, dict[str, str], list[str]]:
+    """Return (exercise.json, files to write, skipped test names) for one curated exercise."""
+    exercise = track / "exercises" / "practice" / slug
+    config = json.loads((exercise / ".meta" / "config.json").read_text())
+    stub_source = (exercise / config["files"]["solution"][0]).read_text()
+    test_source = (exercise / config["files"]["test"][0]).read_text()
+    example_source = (exercise / config["files"]["example"][0]).read_text()
+    signatures = stub_signatures(stub_source)
+
+    cases: list[dict[str, Any]] = []
+    skipped: list[str] = []
+    for node in ast.parse(test_source).body:
+        if not isinstance(node, ast.ClassDef):
+            continue
+        for method in node.body:
+            if isinstance(method, ast.FunctionDef) and method.name.startswith("test"):
+                try:
+                    cases.append(method_case(method, signatures))
+                except UnsupportedTest:
+                    skipped.append(method.name)
+
+    functions = list(dict.fromkeys(case["function"] for case in cases))
+    entrypoint = next(name for name in signatures if name in functions)
+    for case in cases:
+        if len(functions) == 1:
+            del case["function"]
+
+    value_cases = [case for case in cases if "expected" in case]
+    samples = value_cases[:SAMPLE_COUNT]
+    hidden = [case for case in cases if not any(case is sample for sample in samples)]
+    if len(samples) < SAMPLE_COUNT or len(hidden) < MIN_HIDDEN:
+        raise SystemExit(f"{slug}: too few convertible cases ({len(cases)}, skipped {len(skipped)})")
+
+    compare = "exact"
+    if all(case.get("compare") == "unordered" for case in cases):
+        compare = "unordered"
+        for case in cases:
+            del case["compare"]
+
+    examples = [
+        {
+            "input": call_text(case.get("function", entrypoint), case["args"]),
+            "output": repr(case["expected"]),
+            "explanation": None,
+        }
+        for case in samples
+    ]
+    metadata = {
+        "slug": slug,
+        "title": track_entry["name"],
+        "difficulty": difficulty(track_entry["difficulty"]),
+        "topics": topics,
+        "entrypoint": entrypoint,
+        "functions": functions,
+        "constraints": [],
+        "examples": examples,
+        "compare": compare,
+        "timeLimitMs": TIME_LIMITS_MS.get(slug, 2000),
+        "order": order,
+        "source": {
+            "name": "Exercism",
+            "url": f"https://github.com/exercism/python/tree/main/exercises/practice/{slug}",
+            "license": "MIT",
+            "originalSource": config.get("source"),
+            "originalSourceUrl": config.get("source_url"),
+        },
+    }
+    files = {
+        "prompt.md": read_docs(exercise),
+        "starter.py": stub_source,
+        "solution.py": example_source,
+        "samples.json": dump_cases(samples),
+        "hidden.json": dump_cases(hidden),
+    }
+    return metadata, files, skipped
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("track", type=Path, help="local clone of github.com/exercism/python")
+    parser.add_argument("--dest", type=Path, default=REPO_ROOT / "exercises")
+    options = parser.parse_args()
+
+    track_config = json.loads((options.track / "config.json").read_text())
+    entries = {entry["slug"]: entry for entry in track_config["exercises"]["practice"]}
+    options.dest.mkdir(exist_ok=True)
+
+    report = []
+    for index, (slug, topics) in enumerate(CURATED.items()):
+        entry = entries[slug]
+        if entry.get("status") == "deprecated":
+            raise SystemExit(f"{slug} is deprecated in the Exercism track; remove it from CURATED")
+        metadata, files, skipped = build_exercise(options.track, slug, topics, entry, ORDER_START + index)
+        target = options.dest / slug
+        if target.exists():
+            shutil.rmtree(target)
+        target.mkdir()
+        (target / "exercise.json").write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
+        for name, content in files.items():
+            (target / name).write_text(content)
+        samples = json.loads(files["samples.json"])
+        hidden = json.loads(files["hidden.json"])
+        report.append(
+            f"{slug:26} {metadata['difficulty']:6} samples={len(samples)} hidden={len(hidden):3} skipped={len(skipped)}"
+        )
+
+    shutil.copyfile(options.track / "LICENSE", options.dest / "LICENSE-exercism")
+    print("\n".join(report))
+    print(f"Imported {len(report)} exercises into {options.dest}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

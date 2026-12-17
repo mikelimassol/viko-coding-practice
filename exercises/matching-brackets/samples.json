@@ -1,0 +1,4 @@
+[
+  {"args": {"input_string": "[]"}, "expected": true},
+  {"args": {"input_string": ""}, "expected": true}
+]

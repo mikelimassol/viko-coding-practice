@@ -1,0 +1,35 @@
+{
+  "slug": "killer-sudoku-helper",
+  "title": "Killer Sudoku Helper",
+  "difficulty": "medium",
+  "topics": [
+    "backtracking"
+  ],
+  "entrypoint": "combinations",
+  "functions": [
+    "combinations"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "combinations(1, 1, [])",
+      "output": "[[1]]",
+      "explanation": null
+    },
+    {
+      "input": "combinations(2, 1, [])",
+      "output": "[[2]]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 5000,
+  "order": 143,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/killer-sudoku-helper",
+    "license": "MIT",
+    "originalSource": "Created by Sascha Mann, Jeremy Walker, and BethanyG for the Julia track on Exercism.",
+    "originalSourceUrl": "https://github.com/exercism/julia/pull/413"
+  }
+}

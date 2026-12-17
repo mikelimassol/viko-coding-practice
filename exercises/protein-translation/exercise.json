@@ -1,0 +1,36 @@
+{
+  "slug": "protein-translation",
+  "title": "Protein Translation",
+  "difficulty": "easy",
+  "topics": [
+    "dictionaries",
+    "parsing"
+  ],
+  "entrypoint": "proteins",
+  "functions": [
+    "proteins"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "proteins('AUG')",
+      "output": "['Methionine']",
+      "explanation": null
+    },
+    {
+      "input": "proteins('UUU')",
+      "output": "['Phenylalanine']",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 108,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/protein-translation",
+    "license": "MIT",
+    "originalSource": "Tyler Long",
+    "originalSourceUrl": null
+  }
+}

@@ -1,0 +1,4 @@
+[
+  {"args": {"isbn": "3-598-21508-8"}, "expected": true},
+  {"args": {"isbn": "3-598-21508-9"}, "expected": false}
+]

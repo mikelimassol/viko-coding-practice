@@ -1,0 +1,35 @@
+{
+  "slug": "sum-of-multiples",
+  "title": "Sum of Multiples",
+  "difficulty": "easy",
+  "topics": [
+    "math"
+  ],
+  "entrypoint": "sum_of_multiples",
+  "functions": [
+    "sum_of_multiples"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "sum_of_multiples(1, [3, 5])",
+      "output": "0",
+      "explanation": null
+    },
+    {
+      "input": "sum_of_multiples(4, [3, 5])",
+      "output": "3",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 113,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/sum-of-multiples",
+    "license": "MIT",
+    "originalSource": "A variation on Problem 1 at Project Euler",
+    "originalSourceUrl": "https://projecteuler.net/problem=1"
+  }
+}

@@ -1,0 +1,11 @@
+[
+  {"args": {"bucket_one": 7, "bucket_two": 11, "goal": 2, "start_bucket": "one"}, "expected": [14, "one", 11]},
+  {"args": {"bucket_one": 7, "bucket_two": 11, "goal": 2, "start_bucket": "two"}, "expected": [18, "two", 7]},
+  {"args": {"bucket_one": 1, "bucket_two": 3, "goal": 3, "start_bucket": "two"}, "expected": [1, "two", 0]},
+  {"args": {"bucket_one": 2, "bucket_two": 3, "goal": 3, "start_bucket": "one"}, "expected": [2, "two", 2]},
+  {"args": {"bucket_one": 5, "bucket_two": 1, "goal": 2, "start_bucket": "one"}, "expected": [6, "one", 1]},
+  {"args": {"bucket_one": 3, "bucket_two": 15, "goal": 9, "start_bucket": "one"}, "expected": [6, "two", 0]},
+  {"args": {"bucket_one": 6, "bucket_two": 15, "goal": 5, "start_bucket": "one"}, "error": {"type": "ValueError", "message": null}},
+  {"args": {"bucket_one": 6, "bucket_two": 15, "goal": 9, "start_bucket": "one"}, "expected": [10, "two", 0]},
+  {"args": {"bucket_one": 5, "bucket_two": 7, "goal": 8, "start_bucket": "one"}, "error": {"type": "ValueError", "message": null}}
+]

@@ -1,0 +1,10 @@
+[
+  {"args": {"text": "a", "key": 26}, "expected": "a"},
+  {"args": {"text": "m", "key": 13}, "expected": "z"},
+  {"args": {"text": "n", "key": 13}, "expected": "a"},
+  {"args": {"text": "OMG", "key": 5}, "expected": "TRL"},
+  {"args": {"text": "O M G", "key": 5}, "expected": "T R L"},
+  {"args": {"text": "Testing 1 2 3 testing", "key": 4}, "expected": "Xiwxmrk 1 2 3 xiwxmrk"},
+  {"args": {"text": "Let's eat, Grandma!", "key": 21}, "expected": "Gzo'n zvo, Bmviyhv!"},
+  {"args": {"text": "The quick brown fox jumps over the lazy dog.", "key": 13}, "expected": "Gur dhvpx oebja sbk whzcf bire gur ynml qbt."}
+]

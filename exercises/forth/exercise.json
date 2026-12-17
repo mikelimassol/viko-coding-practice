@@ -1,0 +1,36 @@
+{
+  "slug": "forth",
+  "title": "Forth",
+  "difficulty": "medium",
+  "topics": [
+    "stack",
+    "parsing"
+  ],
+  "entrypoint": "evaluate",
+  "functions": [
+    "evaluate"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "evaluate(['1 2 3 4 5'])",
+      "output": "[1, 2, 3, 4, 5]",
+      "explanation": null
+    },
+    {
+      "input": "evaluate(['-1 -2 -3 -4 -5'])",
+      "output": "[-1, -2, -3, -4, -5]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 150,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/forth",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

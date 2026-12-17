@@ -1,0 +1,4 @@
+[
+  {"args": {"iterable": []}, "expected": []},
+  {"args": {"iterable": [0, 1, 2]}, "expected": [0, 1, 2]}
+]

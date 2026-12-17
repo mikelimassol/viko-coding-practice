@@ -1,0 +1,11 @@
+[
+  {"args": {"binary_str": "00100"}, "expected": ["close your eyes"]},
+  {"args": {"binary_str": "01000"}, "expected": ["jump"]},
+  {"args": {"binary_str": "00011"}, "expected": ["wink", "double blink"]},
+  {"args": {"binary_str": "10011"}, "expected": ["double blink", "wink"]},
+  {"args": {"binary_str": "11000"}, "expected": ["jump"]},
+  {"args": {"binary_str": "10000"}, "expected": []},
+  {"args": {"binary_str": "01111"}, "expected": ["wink", "double blink", "close your eyes", "jump"]},
+  {"args": {"binary_str": "11111"}, "expected": ["jump", "close your eyes", "double blink", "wink"]},
+  {"args": {"binary_str": "00000"}, "expected": []}
+]

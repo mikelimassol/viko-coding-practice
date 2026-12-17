@@ -1,0 +1,4 @@
+[
+  {"args": {"bucket_one": 3, "bucket_two": 5, "goal": 1, "start_bucket": "one"}, "expected": [4, "one", 5]},
+  {"args": {"bucket_one": 3, "bucket_two": 5, "goal": 1, "start_bucket": "two"}, "expected": [8, "two", 3]}
+]

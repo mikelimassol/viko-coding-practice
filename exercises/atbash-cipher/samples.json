@@ -1,0 +1,4 @@
+[
+  {"function": "encode", "args": {"plain_text": "yes"}, "expected": "bvh"},
+  {"function": "encode", "args": {"plain_text": "no"}, "expected": "ml"}
+]

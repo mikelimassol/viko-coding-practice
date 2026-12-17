@@ -1,0 +1,35 @@
+{
+  "slug": "pythagorean-triplet",
+  "title": "Pythagorean Triplet",
+  "difficulty": "easy",
+  "topics": [
+    "math"
+  ],
+  "entrypoint": "triplets_with_sum",
+  "functions": [
+    "triplets_with_sum"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "triplets_with_sum(12)",
+      "output": "[[3, 4, 5]]",
+      "explanation": null
+    },
+    {
+      "input": "triplets_with_sum(108)",
+      "output": "[[27, 36, 45]]",
+      "explanation": null
+    }
+  ],
+  "compare": "unordered",
+  "timeLimitMs": 2000,
+  "order": 130,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/pythagorean-triplet",
+    "license": "MIT",
+    "originalSource": "A variation of Problem 9 from Project Euler",
+    "originalSourceUrl": "https://projecteuler.net/problem=9"
+  }
+}

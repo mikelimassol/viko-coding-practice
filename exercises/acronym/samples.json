@@ -1,0 +1,4 @@
+[
+  {"args": {"words": "Portable Network Graphics"}, "expected": "PNG"},
+  {"args": {"words": "Ruby on Rails"}, "expected": "ROR"}
+]

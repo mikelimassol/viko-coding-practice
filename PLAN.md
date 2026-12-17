@@ -1,0 +1,629 @@
+# Viko Coding Practice: Spec and Plan
+
+A local-first Python coding interview practice app. You open a problem, write Python in the browser, run sample tests, submit against hidden tests, review past attempts, and ask an AI tutor for help without being handed the answer.
+
+The spec comes first, then the phased implementation checklist. Tick the checkboxes as work is done.
+
+---
+
+# Spec
+
+## 1. Overview
+
+- **Problem library:** filter by difficulty, topic and pattern. Each problem shows its prompt, examples, constraints and Python starter code. Exercises and their tests are version-controlled files, so adding one never needs an application code change.
+- **Editor and runner:** the prompt sits next to a Python editor. **Run** checks the sample cases, and **Submit** checks the samples and the hidden cases. Results show pass and fail, syntax errors, exceptions and timeouts. Hidden cases are summarised without their inputs or expected outputs. The latest draft and every attempt are saved.
+- **Sandbox:** submitted code runs in a separate, restricted Docker container. If the runner is unavailable, Run and Submit are disabled and a setup message is shown.
+- **AI tutor:** "Give me a hint", "Review my attempt" and "Mock interview", plus a chat box for follow-up questions. It reveals a full solution only on an explicit request. It never sees the hidden tests. The provider is configurable, and the app works without one.
+- **Accounts:** email and password, for a single local owner.
+- **Attempt history:** per problem, and across all problems with a progress summary.
+
+## 2. Stack
+
+| Layer | Choice |
+|---|---|
+| Backend | `backend/`: a uv project with Python 3.14 and FastAPI, served by Uvicorn through an app factory (`main:create_app --factory`) |
+| Database | PostgreSQL 17 (`postgres:17-alpine`), SQLAlchemy 2.x (sync, psycopg 3) mapped models, Alembic migrations in `backend/migrations/` |
+| LLM | LiteLLM `completion()` against any OpenAI-compatible endpoint |
+| Sandbox | A `runner/` image (Python 3.14 slim plus a harness), started per Run or Submit through the Docker Engine API (`docker` SDK) behind a socket proxy |
+| Frontend | `frontend/`: Next.js static export served by FastAPI, CodeMirror 6 (`@uiw/react-codemirror`, `@codemirror/lang-python`, `@codemirror/merge`), `react-markdown`, vitest |
+| Packaging | A multi-stage `Dockerfile`, and `compose.yaml` with the `db`, `docker-proxy` and `app` services |
+| Port | `127.0.0.1:8002` |
+
+## 3. Repository layout
+
+```
+.
+├── .claude/rules/{database.md, python-api-conventions.md}   .claude/skills/openai/SKILL.md
+├── .env.example  compose.yaml  Dockerfile
+├── exercises/
+│   ├── <slug>/                 # one folder per exercise (§4)
+│   ├── _support/               # shared helper types (§4)
+│   └── LICENSE-exercism
+├── runner/  Dockerfile  harness.py
+├── backend/
+│   ├── main.py  cli.py  exceptions.py  alembic.ini  entrypoint.sh  pyproject.toml
+│   ├── api/           # health, auth, exercises, attempts, runner, tutor; schemas.py; dependencies.py
+│   ├── services/      # auth, rate_limit, catalog, judge, sandbox, attempts, progress, tutor; models.py
+│   ├── repositories/  # models.py, database.py, user, session, draft, attempt, tutor_message
+│   ├── migrations/
+│   └── tests/{unit,api,integration,sandbox}/  helpers.py
+├── frontend/
+├── e2e/                        # Playwright
+└── scripts/  start-*/stop-* (mac, linux, windows)  import_exercism.py  new_exercise.py  build_cases.py
+```
+
+## 4. Exercise format
+
+Each exercise is a folder under `exercises/`. The backend loads and validates every folder at startup with Pydantic (`extra="forbid"`) and refuses to start if one is invalid, naming the file and field. Folders whose names start with `_` or `.` are not exercises; they are never served or sent anywhere.
+
+```
+exercises/<slug>/
+├── exercise.json   # metadata
+├── prompt.md       # problem statement
+├── starter.py      # starter code shown in the editor
+├── solution.py     # reference solution: used by tests and "Show solution", never sent to the AI
+├── samples.json    # visible cases: shown in the UI, used by Run and Submit
+├── hidden.json     # hidden cases: used only by Submit, never sent to the browser or the AI
+└── _authoring/     # optional: brute.py and generate.py for original exercises (§12)
+```
+
+`exercise.json` (camelCase):
+
+```json
+{
+  "slug": "merge-inventory-counts",
+  "title": "Merge Inventory Counts",
+  "difficulty": "easy",
+  "topics": ["dictionaries"],
+  "pattern": "arrays-hashing",
+  "entrypoint": "merge_counts",
+  "exports": ["merge_counts"],
+  "support": [],
+  "constraints": ["1 <= len(warehouses) <= 50"],
+  "examples": [{"input": "merge_counts([[\"a\", 2]], 5)", "output": "[\"a\"]", "explanation": null}],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 1,
+  "source": null
+}
+```
+
+| Field | Rules |
+|---|---|
+| `slug` | Equals the folder name, and is unique |
+| `difficulty` | `easy`, `medium` or `hard` |
+| `topics` | From the fixed list in `services/models.py`: `dictionaries`, `grouping`, `sorting`, `intervals`, `sliding-window`, `queues`, `simulation`, `strings`, `math`, `stack`, `recursion`, `binary-search`, `dynamic-programming`, `backtracking`, `greedy`, `matrix`, `bit-manipulation`, `parsing`, `trees`, `graphs`, `two-pointers`, `prefix-sums`, `linked-lists`, `heaps`, `tries`, `union-find`, `topological-sort`, `shortest-paths`, `design` |
+| `pattern` | One of the 18 pattern categories (§12). Optional until Phase 10, then required. |
+| `entrypoint` | The default function. `exports` lists every top-level name the cases use (functions, classes, constants), and all of them must be defined in both `starter.py` and `solution.py`. |
+| `support` | Shared helper modules from `exercises/_support/`, loaded before the user's code |
+| `examples` | `explanation` may be `null`. `constraints` may be empty. |
+| `compare` | `exact` (deep equality after a JSON round trip, so a tuple equals a list) or `unordered` (the top-level list is compared as a multiset) |
+| `source` | `null` for original exercises. For imported ones: `{name, url, license, originalSource, originalSourceUrl}`, shown as an attribution line under the prompt. |
+
+**Cases.** `samples.json` and `hidden.json` are JSON arrays with one case per line. There are at least 2 samples, all value cases, and at least 3 hidden cases (8 for original exercises).
+
+| Case | Shape |
+|---|---|
+| Value | `{"args": {"param": value, ...}, "expected": value}` |
+| Exception | `{"args": {...}, "error": {"type": "ValueError", "message": "..." \| null}}`. The class name must match, and `args[0]` must too unless `message` is `null`. |
+| Script | `{"script": [step, ...]}`, for class-based exercises (below) |
+
+- **Optional fields on value and exception cases:**
+  - `"function": "decode"` calls another exported function instead of `entrypoint`;
+  - `"compare": "unordered"` overrides the exercise's comparison mode.
+- **Arguments:** `args` lists the parameters in signature order, and the harness passes them positionally, so renaming a parameter doesn't break a test. Values are plain JSON, a support value (`$list`, `$tree`), or `{"$ref": "NAME"}` for an exported name.
+
+**Script steps.** A script runs its steps in order, in one fresh namespace per case.
+
+| Field | Meaning |
+|---|---|
+| `call` | A dotted path from an exported name or an earlier `let` variable: `"LinkedList"`, `"lst.push"`, `"Zipper.from_tree"`, `"puzzle"` |
+| `args` | Positional arguments as a JSON list. `null` reads the attribute or variable without calling it. |
+| `then` | Chained calls on the result: `[{"call": "left", "args": []}, {"call": "value", "args": []}]` |
+| `let` | Binds the result to a name for later steps |
+| `view` | A transform applied inside the sandbox before the result is returned: `"repr"`, `"str"`, `"len"`, `"bool"`, `"list"`, `{"contains": value}` or `{"equals": value}` |
+| `expected` | The expected serialised value |
+| `error` | `{"type", "message"}`: the step must raise this |
+
+A step with neither `expected` nor `error` must not raise.
+
+```json
+{"script": [
+  {"let": "lst", "call": "LinkedList", "args": []},
+  {"call": "lst.push", "args": [11]},
+  {"call": "lst.pop", "args": [], "expected": 11},
+  {"call": "lst.pop", "args": [], "error": {"type": "IndexError", "message": "List is empty"}}
+]}
+```
+
+**Serialisation of results** (done by the harness):
+
+| Result | Becomes |
+|---|---|
+| JSON types | Unchanged |
+| Tuples | Lists |
+| Sets | Sorted lists |
+| Support types | `{"$list": [...]}` or `{"$tree": [...]}` |
+| Instances of the user's own classes | `{"__class__": "Point", <public attributes>}` |
+| Anything else | `{"__repr__": "..."}` |
+
+**Support types (`exercises/_support/`):**
+- **`linked_list.py`:** `ListNode(val, next)`. In `args`, `{"$list": [1, 2, 3]}` builds a chain, and `{"$list": [3, 0, 1, 2], "$cycleAt": 1}` builds one with a cycle. Serialisation stops after 10,000 nodes, so a cycle can't hang it.
+- **`tree.py`:** `TreeNode(val, left, right)`, built from `{"$tree": [1, null, 2]}` in level order with `null` gaps.
+- **In the starter:** the class definition appears as a comment, because the real class comes from the support module.
+
+**Rendering:** the UI and the tutor show a script as Python (`lst = LinkedList()`, `lst.pop()  # expected 11`), a list as `1 → 2 → 3`, and a tree in level order. A failing sample shows its first failing step.
+
+## 5. Sandbox runner
+
+**Run and Submit flow:**
+
+1. **Syntax check in the app.** The app enforces a 20 KB code limit, then calls `ast.parse`, which executes nothing. A `SyntaxError` returns `syntax_error` with its line and column, and no container starts.
+2. **Build the payload:** `{code, timeLimitMs, support, cases}`.
+   - Value and exception cases are sent as `{index, function, args}`.
+   - Script cases are sent as `{index, script}` with every `expected` and `error` removed.
+   - Run sends the samples; Submit sends the samples and the hidden cases.
+   - **Expected outputs never enter the sandbox.**
+3. **Start the container.** A fresh container from `coding-practice-runner:latest`, with the settings below, receives the payload on stdin.
+4. **Run the cases.** The harness loads the support modules, executes the code in a fresh namespace, and runs each case under a per-case timer.
+   - Each result goes to fd 3, separate from user output: `{index, status: ok|error|timeout, value | steps, stdout, error: {type, message, line, traceback}, durationMs}`, where `message` is `str(args[0])`.
+   - A script stops at its first raise.
+5. **Judge outside the sandbox.** The app discards malformed or oversized output as a `runner_error`.
+   - A value case compares `value` with `expected` using the case's or the exercise's `compare` mode.
+   - An exception case passes only on a matching raise. A value case that raises is a runtime error, and an exception case that returns is a wrong answer.
+   - A script passes when every step with `expected` or `error` matches and no other step raised. Its result names the first failing step.
+6. **Clean up.** The container is always removed, in `finally`.
+
+**Container settings** (all in `services/sandbox.py`):
+
+| Limit | Setting |
+|---|---|
+| Network | `network_mode="none"` |
+| User | `uid 10001` in the image, and `user="10001:10001"` on create |
+| Privileges | `cap_drop=["ALL"]`, `security_opt=["no-new-privileges"]`, `privileged=False` |
+| Filesystem | `read_only=True`, `tmpfs={"/tmp": "size=16m,noexec,nosuid"}`, no mounts |
+| Memory | `mem_limit="256m"`, `memswap_limit="256m"`. An OOM kill gives `memory_exceeded`. |
+| CPU and processes | `nano_cpus=1_000_000_000`, `pids_limit=64`, ulimits `nofile=64`, `fsize=1 MB` |
+| Time | Per case: `timeLimitMs`, enforced by the harness. Per container: the sum of the case limits plus 3 s, capped at 30 s, enforced by the app. Cases with no result count as `timeout`. |
+| Output | User stdout and stderr are captured at 4 KB per case, and the result channel is read up to 512 KB |
+| Environment and secrets | Empty environment, no Docker socket, no exercise files. The image contains only `harness.py`. |
+| Concurrency | At most 2 sandboxes at once. The queue wait counts toward the timeout. |
+
+**Docker access:** the `app` container never mounts the Docker socket. It connects through a `docker-proxy` compose service (`DOCKER_HOST=tcp://docker-proxy:2375`) on an internal network with no published port, limited to the container and image-inspect endpoints. The proxy can create containers with any settings, so the app must only be reachable on `127.0.0.1`.
+
+**Runner image:** the start scripts build it (`docker build --tag coding-practice-runner:latest runner/`).
+
+**Availability:** `GET /api/runner/status` pings Docker and inspects the image, and caches the answer for 10 s. When the runner is unavailable, Run and Submit return 503 and are disabled in the UI, which shows *"Code runner unavailable: \<reason\>. Start Docker and run scripts/start-mac.sh (it builds the runner image)."*
+
+**Verdicts:**
+- The possible verdicts are `accepted`, `wrong_answer`, `runtime_error`, `timeout`, `memory_exceeded`, `syntax_error` and `runner_error`.
+- The first failing case decides the verdict.
+- **Hidden cases** are reported only as `{total, passed, failed, errors, timeouts}` and the ordinal of the first failing case. No API field can carry their data.
+
+## 6. Database
+
+PostgreSQL 17, SQLAlchemy 2.x and Alembic. `.claude/rules/database.md` is the schema's source of truth and changes in the same commit as each migration.
+
+- **Connection:** `DATABASE_URL` (`postgresql+psycopg://user:password@db:5432/practice`) is built by compose from the `POSTGRES_*` variables.
+- **Storage:** the data lives in the named volume `practice_pgdata`.
+- **Startup:** `app` waits for the `db` health check, and `entrypoint.sh` runs `alembic upgrade head` before Uvicorn.
+- **Sessions:** routes get a `Session` from the request-scoped `DbSession` dependency, which commits after the route and rolls back on error. Repositories take the session as an argument.
+
+| Table | Columns | Constraints and indexes |
+|---|---|---|
+| `users` | `id` identity; `email varchar(320)`, stored trimmed and lowercase; `password_hash varchar(255)` (Argon2); `created_at` | `uq_users_email` |
+| `sessions` | `id`; `user_id`; `token_hash varchar(64)` (SHA-256 of the cookie token); `expires_at`; `created_at` | FK cascade, `ix_sessions_user_id`, `uq_sessions_token_hash` |
+| `drafts` | `user_id`; `exercise_slug varchar(100)`; `code text` (at most 20 KB); `updated_at` | PK `(user_id, exercise_slug)`, FK cascade |
+| `attempts` | `id`; `user_id`; `exercise_slug`; `kind` (`run`/`submit`); `code`; `verdict`; `passed_count`; `total_count`; `sample_results jsonb`; `hidden_summary jsonb` (null for a run); `duration_ms`; `created_at` | FK cascade. CHECKs on `kind`, `verdict` and `0 <= passed_count <= total_count`. `ix_attempts_user_id_exercise_slug_id`, `ix_attempts_user_id_id` |
+| `tutor_messages` | `id`; `user_id`; `exercise_slug`; `role` (`user`/`assistant`); `action` (`hint`/`review`/`mock`/`chat`/`solution`); `content`; `created_at` | FK cascade. CHECKs on `role` and `action`. Index on `(user_id, exercise_slug, created_at)` |
+
+All timestamps are `timestamptz` with a server default of `now()`.
+
+**Invariants:**
+- Every user-data query filters by the current user, so another user's rows read as 404.
+- `exercise_slug` has no FK, because exercises are files. Rows for a removed slug are kept and skipped in lists.
+- Status is derived per user, never stored: `solved` (an accepted submit), `attempted`, or `not_started`.
+- `attempts` is append-only. Run and Submit save the draft and the attempt in one transaction.
+- No column holds hidden-case data.
+
+## 7. API
+
+All JSON is camelCase through a shared `CamelModel`. Unknown `/api/*` paths return a JSON 404, and every other path serves the frontend. Every route except `/api/health` and `/api/auth/*` requires a session, and returns 401 without one.
+
+| Route | Purpose |
+|---|---|
+| `GET /api/health` | Liveness, including a database ping |
+| `GET /api/auth/status` · `POST /api/auth/sign-up` · `POST /api/auth/sign-in` · `POST /api/auth/sign-out` · `GET /api/auth/me` | Accounts (§10) |
+| `GET /api/exercises?difficulty=&topic=&pattern=&q=` | The library list, with status |
+| `GET /api/exercises/{slug}` | Prompt, examples, constraints, starter, samples, draft and status |
+| `PUT /api/exercises/{slug}/draft` | Autosave `{code}` |
+| `POST /api/exercises/{slug}/run` · `POST /api/exercises/{slug}/submit` | Judge `{code}`, then save the draft and the attempt |
+| `GET /api/attempts?slug=&verdict=&kind=&before=&limit=` · `GET /api/attempts/{id}` | History (§11) |
+| `GET /api/progress?tz=` | Progress summary (§11) |
+| `GET /api/exercises/{slug}/solution` | The reference solution, shown after a confirm step |
+| `GET /api/runner/status` · `GET /api/tutor/status` | Availability |
+| `GET /api/exercises/{slug}/tutor/messages` · `POST /api/exercises/{slug}/tutor` · `DELETE /api/exercises/{slug}/tutor/messages` | Tutor (§8) |
+
+**Errors:**
+- 404: an unknown slug, or another user's data.
+- 503: the runner is unavailable, or the tutor isn't configured.
+- 502: the LLM provider failed.
+- 422: code over 20 KB, or a message over 4000 characters.
+
+## 8. AI tutor
+
+**Configuration** (server-side, in `.env`):
+- `LLM_BASE_URL`, which must include `/v1`;
+- `LLM_MODEL`;
+- `LLM_API_KEY`. When it is empty, the tutor is disabled and the rest of the app works normally.
+
+The call is `litellm.completion(model=f"openai/{LLM_MODEL}", api_base=LLM_BASE_URL, api_key=LLM_API_KEY, messages=..., reasoning_effort="low")`, made only through `services.tutor._complete`, which every test stubs.
+
+**Context:** `services/tutor.py` is the only place that builds LLM messages, and it includes only:
+- the action's system prompt;
+- the problem statement (title, prompt, examples, constraints and signature);
+- the current code;
+- the latest Run's sample results;
+- the last 30 messages of the conversation.
+
+Hidden cases, the hidden summary and `solution.py` are never included. A sentinel test enforces this.
+
+| Action | Behaviour |
+|---|---|
+| `hint` | One small next-step hint, at most 3 sentences, with no code. Each further hint builds on the earlier ones. |
+| `review` | Reviews reasoning, edge cases (including ones the samples miss), readability, and time and space complexity, plus one concrete improvement. It doesn't rewrite the solution. |
+| `mock` | An interviewer who asks one question at a time and waits for the answer before giving feedback. It persists across `chat` turns until the conversation is cleared. |
+| `chat` | A follow-up answered under the same no-spoiler rules |
+| `solution` | Only from the "Show full solution" button, after a confirm step. It is the only prompt that allows a full solution. |
+
+If the user asks for the answer in chat, the tutor points them to the button.
+
+## 9. Frontend
+
+Static export, so pages take query parameters instead of dynamic routes.
+
+- **`/`, the library:**
+  - difficulty, topic and pattern filters, a title search, and a group-by-pattern view with solved counts;
+  - a table showing status, title, difficulty and topics;
+  - filters kept in the URL.
+- **`/problem/?slug=`, the workspace:**
+  - **Left tabs:** Description (with the attribution line), Attempts (§11) and Tutor (the action buttons, "Show full solution", the conversation and a chat box).
+  - **Right pane:** the CodeMirror editor with Reset, Run and Submit, and a results panel with the verdict banner, expandable sample cases and the hidden summary.
+  - **Autosave:** 800 ms after the last edit, one save at a time with the newest winning, flushed on page hide, and a Saved / Saving… / Not saved indicator.
+  - **Unavailable states:** a disabled runner or tutor shows its notice.
+  - **Keyboard:** `Ctrl/Cmd+Enter` runs and `Ctrl/Cmd+Shift+Enter` submits.
+- **`/login/` and `/signup/`:** `/signup/` shows "Sign-up is closed" when it is closed. Any 401 redirects to `/login/`.
+- **`/submissions/`:** history across problems (§11).
+- **Header:** Problems, Submissions, the user's email and Sign out.
+- **State:** `lib/api.ts` is a typed fetch wrapper. There is no state library: pages use `useState` and `useEffect` with a small `useApi` hook.
+
+## 10. Accounts
+
+| Area | Behaviour |
+|---|---|
+| Sign-up | `{email, password}`. The email is trimmed, lowercased and shape-checked. The password is 8–128 characters, hashed with Argon2 (`pwdlib`). A duplicate email gives 409. Success signs the user in. |
+| Sign-up gate | Open only while `users` is empty, unless `ALLOW_SIGNUP=true`. The check runs under `pg_advisory_xact_lock`, so two first sign-ups can't both succeed. A closed sign-up gives 403. |
+| Sign-in | A wrong password and an unknown email give the same 401, and an unknown email still runs a dummy hash check. 10 failures per email in 15 minutes give 429 with `Retry-After`, from an in-process sliding window. |
+| Session | A `secrets.token_urlsafe(32)` token in the `practice_session` cookie (`httpOnly`, `SameSite=Lax`, 30 days). Only its SHA-256 hash is stored. Sign-in deletes expired sessions, and sign-out deletes the current one. |
+| CSRF and CORS | Same-origin, `SameSite=Lax` and JSON-only bodies. `CORS_ORIGINS` may not contain `*`. |
+| Password reset | `docker compose exec app python -m cli reset-password <email>`, which prompts for the new password and deletes the user's sessions |
+
+## 11. Attempt history
+
+Every Run and Submit is stored. Views show Submits by default, with a toggle to include Runs.
+
+- **`GET /api/attempts`:** returns `{items, nextBefore}`, newest first and paged by `id`, with `limit` at most 50.
+  - Each item is `{id, slug, title, difficulty, kind, verdict, passedCount, totalCount, durationMs, createdAt}`.
+  - `GET /api/attempts/{id}` adds `code`, `sampleResults` and `hiddenSummary`.
+- **`GET /api/progress?tz=`:** returns `{solvedByDifficulty, totalByDifficulty, submits, streakDays}`. The streak counts consecutive days with an accepted submit, ending today or yesterday, in the browser's IANA time zone. An invalid zone gives 422.
+- **Attempts tab:**
+  - rows show the verdict, the kind, passed/total, runtime and a relative time;
+  - a row opens a read-only detail view with the code, the sample results and the hidden summary;
+  - **Load into editor** (after a confirm step) and **Compare with current** (a side-by-side diff);
+  - the list refreshes after each Run and Submit.
+- **`/submissions/`:**
+  - a progress header (solved per difficulty, submits and the streak);
+  - problem, verdict and kind filters, kept in the URL;
+  - a table with **Load more**;
+  - the same detail view, with **Open in workspace**.
+
+## 12. Exercise library
+
+The target is about 150 exercises across 18 pattern categories:
+
+| Source | Count | When |
+|---|---|---|
+| Imported Exercism function-style exercises (MIT) | 51 | Imported |
+| Imported Exercism class-based exercises, using script cases | about 37 | Phase 7 |
+| Seed exercises | 6 | Phases 3 and 8 |
+| Original pattern exercises | 60 | Phase 10 |
+
+**Seed exercises:**
+
+| Slug | Difficulty | Topics | Gist |
+|---|---|---|---|
+| `merge-inventory-counts` | easy | dictionaries | Combine `(sku, qty)` counts from several warehouses. Return the SKUs whose total is below a reorder threshold, sorted by total and then by SKU. **The vertical-slice exercise.** |
+| `group-customer-emails` | medium | grouping, dictionaries | Normalise email addresses (case, dots and `+tag` in the local part for listed providers) and group customer ids that share one inbox |
+| `common-free-windows` | medium | sorting, intervals | Free windows of at least `duration` minutes shared by every attendee within a working day |
+| `peak-request-window` | medium | sliding-window | The most requests in any window of `w` seconds, and the earliest start that reaches it |
+| `round-robin-jobs` | medium | queues, simulation | A time-quantum scheduler with jobs arriving over time. Return the completion order and the finish times. |
+| `settle-transactions` | hard | simulation, dictionaries, sorting | Apply deposits, withdrawals and transfers in timestamp order, ignore duplicate ids, reject overdrafts, and return the balances and the rejections with reasons |
+
+**Exercism import (`scripts/import_exercism.py`):**
+- **What it does:** it reads a local clone of `github.com/exercism/python` using only the standard library. It parses the generated unittest files with `ast` and never runs code from the clone.
+  - A stub call with literal arguments becomes a case: `assertEqual` and its variants become `expected`, `assertCountEqual` becomes `unordered`, and `assertRaises` becomes `error`.
+  - The track's introduction, instructions and Python notes become `prompt.md`, with Exercism-specific fences turned into blockquotes.
+  - The stub becomes `starter.py` and `.meta/example.py` becomes `solution.py`.
+  - The first 2 value cases are the samples.
+  - The track's 1–10 difficulty maps to easy (1–3), medium (4–6) and hard (7–10).
+  - Topics and time-limit overrides come from the `CURATED` and `TIME_LIMITS_MS` tables in the script.
+- **Re-runs:** re-running rewrites only the curated slugs.
+- **Selection:** interview-relevant, non-deprecated exercises only.
+- **Excluded:** trivia and songs; randomness (`robot-name`, `simple-cipher`); floats and operator overloading (`darts`, `space-age`, `rational-numbers`, `complex-numbers`); callbacks (`react`); I/O (`grep`, `paasio`); dates (`meetup`, `gigasecond`); refactoring exercises (`ledger`, `markdown`).
+- **Class-based tests (Phase 7):** a straight-line test method becomes a script.
+  - `x = Name(...)` becomes a `let` step, and a bare `x.method(...)` becomes a step.
+  - Assertions on a call chain, optionally wrapped in `repr`, `str`, `len`, `bool` or `list`, become a step with a `view` and `expected`.
+  - `assertIn` and `assertNotIn` become a `contains` view, and `assertTrue` and `assertFalse` become a `bool` view.
+  - `assertRaises` becomes an `error` step, and constants become `$ref`.
+  - Expected values built from stub classes (such as `TreeNode` and `Point`) are converted to the `__class__` form.
+  - Tests the importer can't convert go into hand-written files in `scripts/exercism_manual/<slug>.json`, or the exercise is left out.
+
+| Phase 7 area | Exercises |
+|---|---|
+| Linked structures | `linked-list`, `simple-linked-list`, `circular-buffer` |
+| Trees | `binary-search-tree`, `zipper`, `pov`, `tree-building` |
+| Graphs and grids | `word-search`, `connect`, `go-counting`, `dominoes`, `queen-attack`, `robot-simulator` |
+| Design and state | `custom-set`, `clock`, `bank-account`, `grade-school`, `high-scores`, `matrix`, `kindergarten-garden`, `bowling`, `scale-generator`, `allergies`, `rest-api` |
+| Validation and parsing | `luhn`, `phone-number`, `sublist`, `yacht`, `proverb`, `pascals-triangle`, `palindrome-products`, `relative-distance`, `save-the-cow` |
+
+**Pattern coverage and original exercises (Phase 10):**
+
+| Pattern | Existing | New | Original exercises |
+|---|---|---|---|
+| Arrays & hashing | anagram, isogram, pangram, word-count, scrabble-score, tournament, poker, custom-set, high-scores, grade-school, two seeds | 2 | `running-balance-queries` (prefix sums for the net change between days), `longest-version-streak` (the longest run of consecutive versions, O(n)) |
+| Two pointers | pythagorean-triplet | 4 | `ticket-code-palindrome` (allowing one deletion), `pair-within-budget`, `zero-sum-adjustments` (unique triples), `gutter-capacity` (water held between roof heights) |
+| Sliding window | series, largest-series-product, peak-request-window | 3 | `longest-unique-session`, `skills-covering-shift` (the shortest window covering required counts), `rolling-max-latency` (monotonic deque) |
+| Stack | matching-brackets, forth | 3 | `next-warmer-reading` (monotonic stack), `largest-billboard` (the largest rectangle under a histogram), `undoable-editor` (undo and redo, script) |
+| Binary search | binary-search, square-root | 4 | `rotated-log-search`, `minimum-truck-capacity` (search on the answer), `sorted-seat-map` (a row- and column-sorted grid), `versioned-config-store` (get at a timestamp, script) |
+| Linked lists | linked-list, simple-linked-list, circular-buffer | 5 | `reverse-playlist`, `loop-detector` (cycle start), `drop-nth-from-end`, `merge-sorted-feeds` (k-way merge with a heap), `lru-session-cache` (script) |
+| Trees | binary-search-tree, zipper, pov, tree-building, satellite | 7 | `org-chart-levels` (level order), `catalog-bst-check`, `kth-cheapest-item`, `common-manager` (LCA), `longest-reporting-chain` (diameter), `best-route-sum` (max path sum), `org-chart-codec` (serialise and parse back) |
+| Tries | none | 3 | `autocomplete-index` (top-3 suggestions per prefix, script), `wildcard-dictionary` (`.` wildcards, script), `grid-word-hunt` (trie and DFS) |
+| Heaps | none | 5 | `kth-highest-score` (script), `nearest-depots` (k closest points), `cooldown-scheduler`, `streaming-lower-median` (two heaps, script), `top-k-tags` |
+| Backtracking | alphametics, killer-sudoku-helper, dominoes | 3 | `budget-combinations` (reusable items hitting a total), `team-seating` (constrained permutations), `n-guards` (non-attacking queens) |
+| Graphs | two-bucket, word-search, connect, go-counting | 4 | `island-survey` (count and largest area), `course-prerequisites` (topological order), `spreading-outage` (multi-source BFS), `redundant-cable` (union-find) |
+| Advanced graphs | none | 3 | `network-latency` (Dijkstra), `cheapest-wiring` (MST), `budget-flights` (at most k stops, Bellman-Ford) |
+| 1-D DP | change, book-store | 4 | `staircase-steps`, `house-heist-planner` (with a circular-street flag), `message-decodings`, `longest-rising-trend` (LIS in O(n log n)) |
+| 2-D DP | knapsack | 4 | `grid-routes` (with blocked cells), `shared-subsequence` (LCS), `weighted-edit-cost`, `change-combinations` |
+| Greedy | roman-numerals, book-store | 2 | `relay-reachability` (reachable, and the minimum hops), `fuel-loop` (the circular route's starting station) |
+| Intervals | common-free-windows | 3 | `insert-maintenance-window`, `rooms-needed` (sweep line), `cancel-fewest-bookings` |
+| Math & geometry | prime-factors, sieve, all-your-base, perfect-numbers, spiral-matrix, game-of-life, affine-cipher and others | 0 | none |
+| Bit manipulation | secret-handshake, variable-length-quantity | 1 | `odd-badge-out` (the single unpaired id, in O(1) space) |
+
+A coverage test counts exercises per pattern against the "New" targets.
+
+**Authoring workflow for original exercises:**
+1. **Scaffold:** `scripts/new_exercise.py <slug> --pattern <pattern>` creates the folder, including `_authoring/brute.py` and `_authoring/generate.py`.
+2. **Write the exercise:**
+   - the prompt (story, task, input and output, constraints, and 2 examples);
+   - the starter signature;
+   - an optimal `solution.py`, with its complexity in a comment;
+   - an obviously correct `brute.py`;
+   - a `generate.py` with edge cases (empty, single item, duplicates, negatives, limits), a seeded random generator, and at least one performance-sized case.
+3. **Build the cases:** `scripts/build_cases.py <slug>` runs everything in the locked-down container.
+   - It cross-checks `solution.py` against `brute.py` on every small case.
+   - It checks that `brute.py` times out on the performance case while `solution.py` passes at least 5× under the limit.
+   - It writes `samples.json` and `hidden.json`.
+4. **Check in the sandbox:** the sandbox suite accepts `solution.py` and rejects `starter.py`.
+5. **Review:** clarity, no ambiguity, constraints that match the tests, and a unique story.
+
+## 13. Environment and configuration
+
+**`.env.example`:**
+
+```dotenv
+# AI tutor (optional). Any OpenAI-compatible API; leave LLM_API_KEY empty to run without the tutor.
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-6-luna
+LLM_API_KEY=
+# OpenRouter: LLM_BASE_URL=https://openrouter.ai/api/v1, LLM_MODEL=openai/gpt-6-luna
+
+# PostgreSQL creates this user and database on first start (empty volume only).
+# The password is placed in a URL, so avoid @ : / % # ? or URL-encode them.
+POSTGRES_USER=practice
+POSTGRES_PASSWORD=change-me
+POSTGRES_DB=practice
+
+# Sign-up is open only until the first account exists. Set to true to allow more accounts.
+# ALLOW_SIGNUP=false
+
+# Only for `npm run dev`: lets the frontend dev server on :3000 call the API.
+# CORS_ORIGINS=http://localhost:3000
+```
+
+`DATABASE_URL` and `DOCKER_HOST` are set by compose.
+
+**`.claude/`:**
+
+| File | Content |
+|---|---|
+| `rules/database.md` | The schema (§6), invariants, and connection and storage details |
+| `rules/python-api-conventions.md` | Backend specifics: the module layout, `CamelModel`, the exercise loading path, the test stub boundaries (`services.tutor._complete` and the Docker client factory), and `CurrentUser` |
+| `skills/openai/SKILL.md` | LiteLLM calls with the `LLM_*` variables |
+
+## 14. Docker and scripts
+
+- **`Dockerfile`** (build context is the repo root):
+  - a Node stage builds `frontend/out`;
+  - a uv Python 3.14 stage runs `uv sync --locked --no-dev`, then copies `backend/`, `exercises/` (to `/app/exercises`) and `frontend/out`;
+  - it runs as the non-root `app` user, with a `/api/health` health check and `ENTRYPOINT ["./entrypoint.sh"]`.
+- **`runner/Dockerfile`:** `python:3.14-slim`, `uid 10001`, the standard library and `harness.py` only, with `ENTRYPOINT ["python", "-I", "-S", "/opt/harness/harness.py"]`.
+- **`compose.yaml`:**
+  - `db`: Postgres 17, with a health check and the `practice_pgdata` volume;
+  - `docker-proxy`: the Docker socket read-only, on an internal network with no ports;
+  - `app`: depends on a healthy `db`, gets `DATABASE_URL`, `DOCKER_HOST`, `LLM_*`, `ALLOW_SIGNUP` and `CORS_ORIGINS`, and is published on `127.0.0.1:8002:8000`.
+- **Scripts:** `scripts/start-{mac,linux}.sh` (POSIX `sh`, `set -eu`) and `start-windows.ps1` (`$ErrorActionPreference = 'Stop'`, passing on `$LASTEXITCODE`).
+  - Start resolves the repo root, fails with a hint if `.env` is missing, builds the runner image, runs `docker compose --project-directory <root> up --build --detach --wait`, and prints `http://localhost:8002`.
+  - Stop runs `docker compose down` and never passes `--volumes`.
+
+## 15. Testing
+
+Backend, run from `backend/`:
+
+```bash
+uv run --locked ruff check . && uv run --locked ruff format --check .
+uv run --locked mypy
+uv run --locked pytest -m "not integration and not sandbox"   # no Docker
+uv run --locked pytest -m integration                          # PostgreSQL via testcontainers
+uv run --locked pytest -m sandbox                              # Docker + runner image
+uv run --locked pytest tests/unit/test_judge.py::test_unordered_compare
+```
+
+| Suite | Covers |
+|---|---|
+| `tests/unit/` | Catalog validation, comparison modes, exception and script judging, verdict precedence, the hidden summary, serialisation and support types, tutor messages (the sentinel leak test), the syntax pre-check, container settings (against a fake Docker client), auth helpers and the limiter, and pattern coverage |
+| `tests/api/` | Every route's contract with stubbed services. No hidden data in any response. 503 when unavailable, and 401 without a session. Every OpenAPI property is camelCase. Accounts: the sign-up gate, the same 401 for a wrong password and an unknown email, and 429 with `Retry-After`. |
+| `tests/integration/` | Real migrated PostgreSQL: sessions (expiry, revocation, cascade), concurrent first sign-up, drafts, attempts, history paging and filters, status and progress (a streak across time zones), the tutor thread, and per-user isolation. The migration round trip (`upgrade head`, `downgrade base`, `upgrade head`) and a clean `alembic check`. |
+| `tests/sandbox/` | The real runner image: every `solution.py` is accepted and every `starter.py` rejected. Timeouts with cleanup, a memory bomb, a fork bomb, no network, non-root, no secrets in the environment, no socket and no exercise files, a read-only root, output truncation, results that can't be forged on stdout, and script state, mid-script raises and script timeouts. |
+
+**Frontend:** `npm run lint`, `npm run test` (vitest) and `npm run build`.
+
+**E2E** (`e2e/`, Playwright against the compose stack on a fresh volume):
+- accounts and the sign-up gate;
+- an accepted submit, a wrong answer, a timeout and a syntax error;
+- the tutor disabled;
+- the runner unavailable;
+- history and Load into editor;
+- a class-based exercise.
+
+---
+
+# Implementation plan
+
+Each phase is one ticket and one PR: build, test, review the backend diff, open the PR, and update `CLAUDE.md`.
+
+### Phase 0: Project setup
+- [ ] Create the Jira project and one ticket per phase, and record them in `CLAUDE.md`.
+- [x] Create the git repository, `.gitignore` and the GitHub repository.
+- [ ] Add `.gitattributes` (`* text=auto`, `*.sh eol=lf`) and `.dockerignore`.
+- [x] Add `.env.example` and a local `.env` (§13).
+- [x] Add `.claude/rules/database.md`, `.claude/rules/python-api-conventions.md` and `.claude/skills/openai/SKILL.md` (§13).
+- [x] Import 51 Exercism exercises and verify every reference solution in a locked-down container (§12).
+
+### Phase 1: Foundation
+- [ ] `backend/`: a uv project on Python 3.14.
+  - Dependencies: `fastapi`, `uvicorn`, `sqlalchemy`, `alembic`, `psycopg[binary]`, `pydantic`, `litellm`, `docker`, `pwdlib[argon2]`.
+  - Dev dependencies: `pytest`, `httpx`, `ruff`, `mypy`, `testcontainers[postgres]`.
+  - Configure ruff, mypy and pytest, with the `integration` and `sandbox` markers.
+- [ ] `main.py` `create_app()`: the `/api` router, JSON 404s, and the static frontend mounted at `/`.
+- [ ] `exceptions.py`, `services/models.py` (`CamelModel`) and `api/schemas.py`.
+- [ ] `repositories/database.py`, the `DbSession` dependency, and a `Base` with a naming convention.
+- [ ] Set up Alembic `env.py` (`DATABASE_URL`, `compare_type=True`). Write the first migration with all five tables (§6), and review it by hand.
+- [ ] `GET /api/health` with a database ping.
+- [ ] `frontend/`: Next.js static export, the base layout, a placeholder library page, `lib/api.ts`, vitest and eslint.
+- [ ] `Dockerfile`, `entrypoint.sh`, and `compose.yaml` with `db` and `app`.
+- [ ] Start and stop scripts for mac, linux and windows.
+- [ ] Tests: health, the JSON 404, the camelCase OpenAPI test, and the migration round trip with `alembic check`.
+- [ ] Verify: the stack starts healthy, `http://localhost:8002` serves the shell, data survives a restart, and the stop script works.
+
+### Phase 2: Accounts (§10)
+- [ ] `services/auth.py`: email normalisation, password rules, Argon2 hashing, the dummy verify, and session creation and revocation.
+- [ ] The sign-up gate under `pg_advisory_xact_lock` (403 when closed, 409 for a duplicate).
+- [ ] `services/rate_limit.py`: the failed sign-in limiter on `app.state`.
+- [ ] `repositories/user.py` and `repositories/session.py`.
+- [ ] `api/auth.py` and the `practice_session` cookie.
+- [ ] The `CurrentUser` dependency on every router except health and auth, plus a `signed_in` test fixture.
+- [ ] `cli.py reset-password`.
+- [ ] Add `ALLOW_SIGNUP` to compose.
+- [ ] Frontend: `/login/`, `/signup/`, `useSession`, the 401 redirect and the header.
+- [ ] Tests: unit, API, integration (expiry, revocation, cascade, concurrent first sign-up) and vitest.
+- [ ] Verify on a fresh volume: sign up, reload, sign out, see sign-up closed, sign in, and run the reset command.
+
+### Phase 3: Vertical slice, `merge-inventory-counts` end to end
+- [ ] Write `exercises/merge-inventory-counts/` with at least 2 samples and at least 8 hidden cases (empty input, a threshold tie, duplicate SKUs, zero counts).
+- [ ] `services/catalog.py`: load and validate every exercise at startup, including the imported ones, and keep the catalog on `app.state`.
+- [ ] `GET /api/exercises` (filters, search, status) and `GET /api/exercises/{slug}`.
+- [ ] `runner/Dockerfile` and `harness.py`: value and exception cases, positional args, the per-case timer, per-case stdout capture, and results on fd 3.
+- [ ] `services/sandbox.py`: create, write stdin, wait with a wall clock, read, and remove in `finally`.
+- [ ] `services/judge.py`: the syntax pre-check, comparison modes, exception cases, verdicts and the hidden summary.
+- [ ] Run, Submit and draft endpoints (draft and attempt in one transaction), plus a basic `GET /api/attempts?slug=` and `GET /api/attempts/{id}`.
+- [ ] `GET /api/runner/status`, with 503 when the runner is unavailable.
+- [ ] Add the `docker-proxy` service and `DOCKER_HOST`. The start scripts build the runner image.
+- [ ] Frontend: the library (filters, search, status) and the workspace (prompt, editor, Run and Submit, results, autosave, the runner-unavailable state, and a basic Attempts tab).
+- [ ] Tests: unit, API (including hidden-data leaks and 503), integration, and sandbox (the solution accepted, the starter rejected, a timeout, non-root, no network).
+- [ ] Verify in the browser: the starter fails, the solution is accepted, and after a reload the draft is kept and the problem shows as solved.
+
+### Phase 4: Sandbox hardening
+- [ ] Apply and test every container setting (§5).
+- [ ] Output caps. Malformed or oversized output gives `runner_error`.
+- [ ] Prove that output on stdout and stderr can't forge results.
+- [ ] The concurrency limit of 2, with the queue wait counted.
+- [ ] Container cleanup on every path, checked by the runner label.
+- [ ] OOM kill → `memory_exceeded`; wall-clock kill → `timeout`.
+- [ ] Restrict the proxy to the endpoints the app uses, and confirm the app has no socket mounted.
+- [ ] Complete the sandbox suite (§15).
+
+### Phase 5: AI tutor (§8)
+- [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
+- [ ] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
+- [ ] The solution endpoint and the "Show full solution" confirm flow.
+- [ ] Frontend Tutor tab: actions, the conversation (Markdown), chat, New conversation, the disabled state and a pending indicator.
+- [ ] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, and everything working with the tutor disabled.
+- [ ] Smoke test with a real key: a hint gives no code, a review covers complexity, and the mock interview asks one question at a time.
+
+### Phase 6: Attempt history (§11)
+- [ ] Complete `GET /api/attempts` (filters and paging) and `GET /api/attempts/{id}`.
+- [ ] `GET /api/progress?tz=`.
+- [ ] `AttemptDetail`: read-only code, the results, the hidden summary, Load into editor and Compare with current.
+- [ ] Attempts tab: badges, relative times, the Submits/All toggle, and a refresh after each Run and Submit.
+- [ ] `/submissions/`: the progress header, filters in the URL, the table, Load more and Open in workspace.
+- [ ] Tests: API (filters, paging, 404 isolation, no hidden data), integration (the streak across time zones) and vitest.
+
+### Phase 7: Class-based exercises (§4, §12)
+- [ ] Catalog: the value, exception and script case union, `exports` (renamed from `functions` in the imported exercises), and script name validation.
+- [ ] Harness: script execution (`call`, `args: null`, `then`, `let`, `$ref`, `view`) and serialisation.
+- [ ] Judge: per-step checks, expected and unexpected raises, and the first failing step.
+- [ ] Frontend and tutor: render scripts as Python and highlight the failing step. Extend the sentinel test to scripts.
+- [ ] Importer: script conversion, the extra assertions, the `__class__` expected values, `scripts/exercism_manual/`, and the Phase 7 exercise list.
+- [ ] Re-import, then run the sandbox suite on every exercise.
+- [ ] Tests: script validation, serialisation, `view`, `$ref`, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
+
+### Phase 8: Seed exercises
+- [ ] `group-customer-emails`
+- [ ] `common-free-windows`
+- [ ] `peak-request-window`
+- [ ] `round-robin-jobs`
+- [ ] `settle-transactions` (at least 10 hidden cases: duplicates, overdrafts, out-of-order timestamps, unknown accounts)
+- [ ] Each has at least 2 samples and at least 8 hidden cases, including a performance case where the topic needs one. The solution is accepted and the starter rejected, and the diff touches only `exercises/`.
+
+### Phase 9: End-to-end verification and documentation
+- [ ] Playwright scenarios (§15).
+- [ ] The full check suite passes: backend, frontend and e2e.
+- [ ] A minimal `README.md` covering:
+  - prerequisites, `.env` setup, the start and stop scripts, and the URL;
+  - the first account and `ALLOW_SIGNUP`, and the password reset command;
+  - enabling the tutor;
+  - adding an exercise.
+
+### Phase 10: Original pattern exercises (§12)
+
+**Setup**
+- [ ] Make the `pattern` field required, add the new topics, and add the coverage test.
+- [ ] `exercises/_support/linked_list.py` and `tree.py`, loaded by the harness and validated by the catalog.
+- [ ] Render `$list` and `$tree` values in the UI and in the tutor context.
+- [ ] `scripts/new_exercise.py` and `scripts/build_cases.py`.
+- [ ] Tests: support builders and serialisers (including cycles), the `_` folder skip, support types end to end in the sandbox, and a `build_cases.py` dry run.
+- [ ] Add the authoring workflow to the README.
+
+**Batches** (one PR each; every exercise passes `build_cases.py` and the sandbox suite)
+- [ ] **A. Arrays, two pointers, sliding window (9):** `running-balance-queries`, `longest-version-streak`, `ticket-code-palindrome`, `pair-within-budget`, `zero-sum-adjustments`, `gutter-capacity`, `longest-unique-session`, `skills-covering-shift`, `rolling-max-latency`
+- [ ] **B. Stack, binary search, bits (8):** `next-warmer-reading`, `largest-billboard`, `undoable-editor`, `rotated-log-search`, `minimum-truck-capacity`, `sorted-seat-map`, `versioned-config-store`, `odd-badge-out`
+- [ ] **C. Linked lists, heaps (10):** `reverse-playlist`, `loop-detector`, `drop-nth-from-end`, `merge-sorted-feeds`, `lru-session-cache`, `kth-highest-score`, `nearest-depots`, `cooldown-scheduler`, `streaming-lower-median`, `top-k-tags`
+- [ ] **D. Trees, tries (10):** `org-chart-levels`, `catalog-bst-check`, `kth-cheapest-item`, `common-manager`, `longest-reporting-chain`, `best-route-sum`, `org-chart-codec`, `autocomplete-index`, `wildcard-dictionary`, `grid-word-hunt`
+- [ ] **E. Backtracking, graphs (10):** `budget-combinations`, `team-seating`, `n-guards`, `island-survey`, `course-prerequisites`, `spreading-outage`, `redundant-cable`, `network-latency`, `cheapest-wiring`, `budget-flights`
+- [ ] **F. DP, greedy, intervals (13):** `staircase-steps`, `house-heist-planner`, `message-decodings`, `longest-rising-trend`, `grid-routes`, `shared-subsequence`, `weighted-edit-cost`, `change-combinations`, `relay-reachability`, `fuel-loop`, `insert-maintenance-window`, `rooms-needed`, `cancel-fewest-bookings`
+- [ ] The coverage test passes for all 18 patterns.
+
+### Later
+- [ ] Per-exercise notes and a spaced-repetition review queue.
+- [ ] More comparison modes (float tolerance, and a custom checker that runs outside the sandbox).
+- [ ] Multi-user hardening: email verification and reset, per-user limits, secure cookies behind HTTPS, and stronger runner isolation.

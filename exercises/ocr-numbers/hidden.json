@@ -1,0 +1,17 @@
+[
+  {"args": {"input_grid": ["   ", "  _", "  |", "   "]}, "expected": "?"},
+  {"args": {"input_grid": [" _ ", "| |", "   "]}, "error": {"type": "ValueError", "message": "Number of input lines is not a multiple of four"}},
+  {"args": {"input_grid": ["    ", "   |", "   |", "    "]}, "error": {"type": "ValueError", "message": "Number of input columns is not a multiple of three"}},
+  {"args": {"input_grid": ["       _     _        _  _ ", "  |  || |  || |  |  || || |", "  |  ||_|  ||_|  |  ||_||_|", "                           "]}, "expected": "110101100"},
+  {"args": {"input_grid": ["       _     _           _ ", "  |  || |  || |     || || |", "  |  | _|  ||_|  |  ||_||_|", "                           "]}, "expected": "11?10?1?0"},
+  {"args": {"input_grid": [" _ ", " _|", "|_ ", "   "]}, "expected": "2"},
+  {"args": {"input_grid": [" _ ", " _|", " _|", "   "]}, "expected": "3"},
+  {"args": {"input_grid": ["   ", "|_|", "  |", "   "]}, "expected": "4"},
+  {"args": {"input_grid": [" _ ", "|_ ", " _|", "   "]}, "expected": "5"},
+  {"args": {"input_grid": [" _ ", "|_ ", "|_|", "   "]}, "expected": "6"},
+  {"args": {"input_grid": [" _ ", "  |", "  |", "   "]}, "expected": "7"},
+  {"args": {"input_grid": [" _ ", "|_|", "|_|", "   "]}, "expected": "8"},
+  {"args": {"input_grid": [" _ ", "|_|", " _|", "   "]}, "expected": "9"},
+  {"args": {"input_grid": ["    _  _     _  _  _  _  _  _ ", "  | _| _||_||_ |_   ||_||_|| |", "  ||_  _|  | _||_|  ||_| _||_|", "                              "]}, "expected": "1234567890"},
+  {"args": {"input_grid": ["    _  _ ", "  | _| _|", "  ||_  _|", "         ", "    _  _ ", "|_||_ |_ ", "  | _||_|", "         ", " _  _  _ ", "  ||_||_|", "  ||_| _|", "         "]}, "expected": "123,456,789"}
+]

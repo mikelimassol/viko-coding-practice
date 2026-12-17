@@ -1,0 +1,14 @@
+[
+  {"args": {"number": 33550336}, "expected": "perfect"},
+  {"args": {"number": 12}, "expected": "abundant"},
+  {"args": {"number": 30}, "expected": "abundant"},
+  {"args": {"number": 33550335}, "expected": "abundant"},
+  {"args": {"number": 196}, "expected": "abundant"},
+  {"args": {"number": 2}, "expected": "deficient"},
+  {"args": {"number": 4}, "expected": "deficient"},
+  {"args": {"number": 32}, "expected": "deficient"},
+  {"args": {"number": 33550337}, "expected": "deficient"},
+  {"args": {"number": 1}, "expected": "deficient"},
+  {"args": {"number": 0}, "error": {"type": "ValueError", "message": "Classification is only possible for positive integers."}},
+  {"args": {"number": -1}, "error": {"type": "ValueError", "message": "Classification is only possible for positive integers."}}
+]

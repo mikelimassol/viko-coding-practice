@@ -1,0 +1,35 @@
+{
+  "slug": "flower-field",
+  "title": "Flower Field",
+  "difficulty": "medium",
+  "topics": [
+    "matrix"
+  ],
+  "entrypoint": "annotate",
+  "functions": [
+    "annotate"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "annotate([])",
+      "output": "[]",
+      "explanation": null
+    },
+    {
+      "input": "annotate([''])",
+      "output": "['']",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 129,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/flower-field",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

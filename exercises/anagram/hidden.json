@@ -1,0 +1,18 @@
+[
+  {"args": {"word": "good", "candidates": ["dog", "goody"]}, "expected": []},
+  {"args": {"word": "listen", "candidates": ["enlists", "google", "inlets", "banana"]}, "expected": ["inlets"]},
+  {"args": {"word": "allergy", "candidates": ["gallery", "ballerina", "regally", "clergy", "largely", "leading"]}, "expected": ["gallery", "regally", "largely"]},
+  {"args": {"word": "nose", "candidates": ["Eons", "ONES"]}, "expected": ["Eons", "ONES"]},
+  {"args": {"word": "mass", "candidates": ["last"]}, "expected": []},
+  {"args": {"word": "Orchestra", "candidates": ["cashregister", "Carthorse", "radishes"]}, "expected": ["Carthorse"]},
+  {"args": {"word": "Orchestra", "candidates": ["cashregister", "carthorse", "radishes"]}, "expected": ["carthorse"]},
+  {"args": {"word": "orchestra", "candidates": ["cashregister", "Carthorse", "radishes"]}, "expected": ["Carthorse"]},
+  {"args": {"word": "go", "candidates": ["goGoGO"]}, "expected": []},
+  {"args": {"word": "tapper", "candidates": ["patter"]}, "expected": []},
+  {"args": {"word": "BANANA", "candidates": ["BANANA"]}, "expected": []},
+  {"args": {"word": "BANANA", "candidates": ["Banana"]}, "expected": []},
+  {"args": {"word": "BANANA", "candidates": ["banana"]}, "expected": []},
+  {"args": {"word": "LISTEN", "candidates": ["LISTEN", "Silent"]}, "expected": ["Silent"]},
+  {"args": {"word": "ΑΒΓ", "candidates": ["ΒΓΑ", "ΒΓΔ", "γβα", "αβγ"]}, "expected": ["ΒΓΑ", "γβα"]},
+  {"args": {"word": "a⬂", "candidates": ["€a"]}, "expected": []}
+]

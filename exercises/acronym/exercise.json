@@ -1,0 +1,36 @@
+{
+  "slug": "acronym",
+  "title": "Acronym",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "parsing"
+  ],
+  "entrypoint": "abbreviate",
+  "functions": [
+    "abbreviate"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "abbreviate('Portable Network Graphics')",
+      "output": "'PNG'",
+      "explanation": null
+    },
+    {
+      "input": "abbreviate('Ruby on Rails')",
+      "output": "'ROR'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 104,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/acronym",
+    "license": "MIT",
+    "originalSource": "Julien Vanier",
+    "originalSourceUrl": "https://github.com/monkbroc"
+  }
+}

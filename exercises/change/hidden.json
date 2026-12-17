@@ -1,0 +1,13 @@
+[
+  {"args": {"coins": [1, 5, 10, 25, 100], "target": 15}, "expected": [5, 10]},
+  {"args": {"coins": [1, 4, 15, 20, 50], "target": 23}, "expected": [4, 4, 15]},
+  {"args": {"coins": [1, 5, 10, 21, 25], "target": 63}, "expected": [21, 21, 21]},
+  {"args": {"coins": [1, 2, 5, 10, 20, 50, 100], "target": 999}, "expected": [2, 2, 5, 20, 20, 50, 100, 100, 100, 100, 100, 100, 100, 100, 100]},
+  {"args": {"coins": [2, 5, 10, 20, 50], "target": 21}, "expected": [2, 2, 2, 5, 10]},
+  {"args": {"coins": [4, 5], "target": 27}, "expected": [4, 4, 4, 5, 5, 5]},
+  {"args": {"coins": [1, 10, 11], "target": 20}, "expected": [10, 10]},
+  {"args": {"coins": [1, 5, 10, 21, 25], "target": 0}, "expected": []},
+  {"args": {"coins": [5, 10], "target": 3}, "error": {"type": "ValueError", "message": "can't make target with given coins"}},
+  {"args": {"coins": [5, 10], "target": 94}, "error": {"type": "ValueError", "message": "can't make target with given coins"}},
+  {"args": {"coins": [1, 2, 5], "target": -5}, "error": {"type": "ValueError", "message": "target can't be negative"}}
+]

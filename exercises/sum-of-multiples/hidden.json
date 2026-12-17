@@ -1,0 +1,16 @@
+[
+  {"args": {"limit": 7, "multiples": [3]}, "expected": 9},
+  {"args": {"limit": 10, "multiples": [3, 5]}, "expected": 23},
+  {"args": {"limit": 100, "multiples": [3, 5]}, "expected": 2318},
+  {"args": {"limit": 1000, "multiples": [3, 5]}, "expected": 233168},
+  {"args": {"limit": 20, "multiples": [7, 13, 17]}, "expected": 51},
+  {"args": {"limit": 15, "multiples": [4, 6]}, "expected": 30},
+  {"args": {"limit": 150, "multiples": [5, 6, 8]}, "expected": 4419},
+  {"args": {"limit": 51, "multiples": [5, 25]}, "expected": 275},
+  {"args": {"limit": 10000, "multiples": [43, 47]}, "expected": 2203160},
+  {"args": {"limit": 100, "multiples": [1]}, "expected": 4950},
+  {"args": {"limit": 10000, "multiples": []}, "expected": 0},
+  {"args": {"limit": 1, "multiples": [0]}, "expected": 0},
+  {"args": {"limit": 4, "multiples": [3, 0]}, "expected": 3},
+  {"args": {"limit": 10000, "multiples": [2, 3, 5, 7, 11]}, "expected": 39614537}
+]

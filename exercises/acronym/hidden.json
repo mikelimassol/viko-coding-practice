@@ -1,0 +1,9 @@
+[
+  {"args": {"words": "First In, First Out"}, "expected": "FIFO"},
+  {"args": {"words": "GNU Image Manipulation Program"}, "expected": "GIMP"},
+  {"args": {"words": "Complementary metal-oxide semiconductor"}, "expected": "CMOS"},
+  {"args": {"words": "Rolling On The Floor Laughing So Hard That My Dogs Came Over And Licked Me"}, "expected": "ROTFLSHTMDCOALM"},
+  {"args": {"words": "Something - I made up from thin air"}, "expected": "SIMUFTA"},
+  {"args": {"words": "Halley's Comet"}, "expected": "HC"},
+  {"args": {"words": "The Road _Not_ Taken"}, "expected": "TRNT"}
+]

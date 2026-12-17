@@ -1,0 +1,35 @@
+{
+  "slug": "nth-prime",
+  "title": "Nth Prime",
+  "difficulty": "easy",
+  "topics": [
+    "math"
+  ],
+  "entrypoint": "prime",
+  "functions": [
+    "prime"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "prime(1)",
+      "output": "2",
+      "explanation": null
+    },
+    {
+      "input": "prime(2)",
+      "output": "3",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 116,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/nth-prime",
+    "license": "MIT",
+    "originalSource": "A variation on Problem 7 at Project Euler",
+    "originalSourceUrl": "https://projecteuler.net/problem=7"
+  }
+}

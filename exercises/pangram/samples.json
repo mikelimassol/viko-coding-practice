@@ -1,0 +1,4 @@
+[
+  {"args": {"sentence": ""}, "expected": false},
+  {"args": {"sentence": "abcdefghijklmnopqrstuvwxyz"}, "expected": true}
+]

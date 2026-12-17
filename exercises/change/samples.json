@@ -1,0 +1,4 @@
+[
+  {"args": {"coins": [1, 5, 10, 25], "target": 1}, "expected": [1]},
+  {"args": {"coins": [1, 5, 10, 25, 100], "target": 25}, "expected": [25]}
+]

@@ -1,0 +1,21 @@
+[
+  {"args": {"isbn": "3-598-21507-X"}, "expected": true},
+  {"args": {"isbn": "3-598-21507-A"}, "expected": false},
+  {"args": {"isbn": "4-598-21507-B"}, "expected": false},
+  {"args": {"isbn": "3-598-P1581-X"}, "expected": false},
+  {"args": {"isbn": "3-598-2X507-9"}, "expected": false},
+  {"args": {"isbn": "3-598-21508-96"}, "expected": false},
+  {"args": {"isbn": "3-598-2X507-5"}, "expected": false},
+  {"args": {"isbn": "3598215088"}, "expected": true},
+  {"args": {"isbn": "359821507X"}, "expected": true},
+  {"args": {"isbn": "359821507"}, "expected": false},
+  {"args": {"isbn": "3598215078X"}, "expected": false},
+  {"args": {"isbn": "00"}, "expected": false},
+  {"args": {"isbn": "3-598-21507"}, "expected": false},
+  {"args": {"isbn": "3-598-21515-X"}, "expected": false},
+  {"args": {"isbn": ""}, "expected": false},
+  {"args": {"isbn": "134456729"}, "expected": false},
+  {"args": {"isbn": "3132P34035"}, "expected": false},
+  {"args": {"isbn": "3598P215088"}, "expected": false},
+  {"args": {"isbn": "98245726788"}, "expected": false}
+]

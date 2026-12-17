@@ -1,0 +1,36 @@
+{
+  "slug": "roman-numerals",
+  "title": "Roman Numerals",
+  "difficulty": "easy",
+  "topics": [
+    "greedy",
+    "math"
+  ],
+  "entrypoint": "roman",
+  "functions": [
+    "roman"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "roman(1)",
+      "output": "'I'",
+      "explanation": null
+    },
+    {
+      "input": "roman(2)",
+      "output": "'II'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 124,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/roman-numerals",
+    "license": "MIT",
+    "originalSource": "The Roman Numeral Kata",
+    "originalSourceUrl": "https://codingdojo.org/kata/RomanNumerals/"
+  }
+}

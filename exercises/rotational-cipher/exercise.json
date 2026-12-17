@@ -1,0 +1,36 @@
+{
+  "slug": "rotational-cipher",
+  "title": "Rotational Cipher",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "math"
+  ],
+  "entrypoint": "rotate",
+  "functions": [
+    "rotate"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "rotate('a', 0)",
+      "output": "'a'",
+      "explanation": null
+    },
+    {
+      "input": "rotate('a', 1)",
+      "output": "'b'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 110,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/rotational-cipher",
+    "license": "MIT",
+    "originalSource": "Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Caesar_cipher"
+  }
+}

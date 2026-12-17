@@ -1,0 +1,4 @@
+[
+  {"args": {"maximum_weight": 100, "items": []}, "expected": 0},
+  {"args": {"maximum_weight": 10, "items": [{"weight": 100, "value": 1}]}, "expected": 0}
+]

@@ -1,0 +1,4 @@
+[
+  {"args": {"input_grid": [" _ ", "| |", "|_|", "   "]}, "expected": "0"},
+  {"args": {"input_grid": ["   ", "  |", "  |", "   "]}, "expected": "1"}
+]

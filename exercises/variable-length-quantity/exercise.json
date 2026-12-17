@@ -1,0 +1,36 @@
+{
+  "slug": "variable-length-quantity",
+  "title": "Variable Length Quantity",
+  "difficulty": "medium",
+  "topics": [
+    "bit-manipulation"
+  ],
+  "entrypoint": "encode",
+  "functions": [
+    "encode",
+    "decode"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "encode([0])",
+      "output": "[0]",
+      "explanation": null
+    },
+    {
+      "input": "encode([64])",
+      "output": "[64]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 134,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/variable-length-quantity",
+    "license": "MIT",
+    "originalSource": "A poor Splice developer having to implement MIDI encoding/decoding.",
+    "originalSourceUrl": "https://splice.com"
+  }
+}

@@ -1,0 +1,4 @@
+[
+  {"args": {"preorder": [], "inorder": []}, "expected": {}},
+  {"args": {"preorder": ["a"], "inorder": ["a"]}, "expected": {"v": "a", "l": {}, "r": {}}}
+]

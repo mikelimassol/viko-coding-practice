@@ -1,0 +1,35 @@
+{
+  "slug": "prime-factors",
+  "title": "Prime Factors",
+  "difficulty": "easy",
+  "topics": [
+    "math"
+  ],
+  "entrypoint": "factors",
+  "functions": [
+    "factors"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "factors(1)",
+      "output": "[]",
+      "explanation": null
+    },
+    {
+      "input": "factors(2)",
+      "output": "[2]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 114,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/prime-factors",
+    "license": "MIT",
+    "originalSource": "The Prime Factors Kata by Uncle Bob",
+    "originalSourceUrl": "https://web.archive.org/web/20221026171801/http://butunclebob.com/ArticleS.UncleBob.ThePrimeFactorsKata"
+  }
+}

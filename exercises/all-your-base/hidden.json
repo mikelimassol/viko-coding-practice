@@ -1,0 +1,21 @@
+[
+  {"args": {"input_base": 10, "digits": [5], "output_base": 2}, "expected": [1, 0, 1]},
+  {"args": {"input_base": 2, "digits": [1, 0, 1, 0, 1, 0], "output_base": 10}, "expected": [4, 2]},
+  {"args": {"input_base": 10, "digits": [4, 2], "output_base": 2}, "expected": [1, 0, 1, 0, 1, 0]},
+  {"args": {"input_base": 3, "digits": [1, 1, 2, 0], "output_base": 16}, "expected": [2, 10]},
+  {"args": {"input_base": 16, "digits": [2, 10], "output_base": 3}, "expected": [1, 1, 2, 0]},
+  {"args": {"input_base": 97, "digits": [3, 46, 60], "output_base": 73}, "expected": [6, 10, 45]},
+  {"args": {"input_base": 2, "digits": [], "output_base": 10}, "expected": [0]},
+  {"args": {"input_base": 10, "digits": [0], "output_base": 2}, "expected": [0]},
+  {"args": {"input_base": 10, "digits": [0, 0, 0], "output_base": 2}, "expected": [0]},
+  {"args": {"input_base": 7, "digits": [0, 6, 0], "output_base": 10}, "expected": [4, 2]},
+  {"args": {"input_base": 1, "digits": [0], "output_base": 10}, "error": {"type": "ValueError", "message": "input base must be >= 2"}},
+  {"args": {"input_base": 0, "digits": [], "output_base": 10}, "error": {"type": "ValueError", "message": "input base must be >= 2"}},
+  {"args": {"input_base": -2, "digits": [1], "output_base": 10}, "error": {"type": "ValueError", "message": "input base must be >= 2"}},
+  {"args": {"input_base": 2, "digits": [1, -1, 1, 0, 1, 0], "output_base": 10}, "error": {"type": "ValueError", "message": "all digits must satisfy 0 <= d < input base"}},
+  {"args": {"input_base": 2, "digits": [1, 2, 1, 0, 1, 0], "output_base": 10}, "error": {"type": "ValueError", "message": "all digits must satisfy 0 <= d < input base"}},
+  {"args": {"input_base": 2, "digits": [1, 0, 1, 0, 1, 0], "output_base": 1}, "error": {"type": "ValueError", "message": "output base must be >= 2"}},
+  {"args": {"input_base": 10, "digits": [7], "output_base": 0}, "error": {"type": "ValueError", "message": "output base must be >= 2"}},
+  {"args": {"input_base": 2, "digits": [1], "output_base": -7}, "error": {"type": "ValueError", "message": "output base must be >= 2"}},
+  {"args": {"input_base": -2, "digits": [1], "output_base": -7}, "error": {"type": "ValueError", "message": "input base must be >= 2"}}
+]

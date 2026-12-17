@@ -1,0 +1,4 @@
+[
+  {"args": {"puzzle": "I + BB == ILL"}, "expected": {"I": 1, "B": 9, "L": 0}},
+  {"args": {"puzzle": "A == B"}, "expected": null}
+]

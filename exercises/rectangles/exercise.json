@@ -1,0 +1,35 @@
+{
+  "slug": "rectangles",
+  "title": "Rectangles",
+  "difficulty": "easy",
+  "topics": [
+    "matrix"
+  ],
+  "entrypoint": "rectangles",
+  "functions": [
+    "rectangles"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "rectangles([])",
+      "output": "0",
+      "explanation": null
+    },
+    {
+      "input": "rectangles([''])",
+      "output": "0",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 146,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/rectangles",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

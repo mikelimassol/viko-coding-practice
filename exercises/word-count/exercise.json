@@ -1,0 +1,37 @@
+{
+  "slug": "word-count",
+  "title": "Word Count",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "dictionaries",
+    "parsing"
+  ],
+  "entrypoint": "count_words",
+  "functions": [
+    "count_words"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "count_words('word')",
+      "output": "{'word': 1}",
+      "explanation": null
+    },
+    {
+      "input": "count_words('one of each')",
+      "output": "{'one': 1, 'of': 1, 'each': 1}",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 103,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/word-count",
+    "license": "MIT",
+    "originalSource": "This is a classic toy problem, but we were reminded of it by seeing it in the Go Tour.",
+    "originalSourceUrl": null
+  }
+}

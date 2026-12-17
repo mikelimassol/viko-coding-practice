@@ -1,0 +1,6 @@
+[
+  {"args": {"number": 25}, "expected": 5},
+  {"args": {"number": 81}, "expected": 9},
+  {"args": {"number": 196}, "expected": 14},
+  {"args": {"number": 65025}, "expected": 255}
+]

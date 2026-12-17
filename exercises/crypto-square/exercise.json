@@ -1,0 +1,36 @@
+{
+  "slug": "crypto-square",
+  "title": "Crypto Square",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "matrix"
+  ],
+  "entrypoint": "cipher_text",
+  "functions": [
+    "cipher_text"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "cipher_text('')",
+      "output": "''",
+      "explanation": null
+    },
+    {
+      "input": "cipher_text('... --- ...')",
+      "output": "''",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 132,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/crypto-square",
+    "license": "MIT",
+    "originalSource": "J Dalbey's Programming Practice problems",
+    "originalSourceUrl": "https://users.csc.calpoly.edu/~jdalbey/103/Projects/ProgrammingPractice.html"
+  }
+}

@@ -1,0 +1,13 @@
+[
+  {"args": {"target": 3, "size": 1, "exclude": []}, "expected": [[3]]},
+  {"args": {"target": 4, "size": 1, "exclude": []}, "expected": [[4]]},
+  {"args": {"target": 5, "size": 1, "exclude": []}, "expected": [[5]]},
+  {"args": {"target": 6, "size": 1, "exclude": []}, "expected": [[6]]},
+  {"args": {"target": 7, "size": 1, "exclude": []}, "expected": [[7]]},
+  {"args": {"target": 8, "size": 1, "exclude": []}, "expected": [[8]]},
+  {"args": {"target": 9, "size": 1, "exclude": []}, "expected": [[9]]},
+  {"args": {"target": 45, "size": 9, "exclude": []}, "expected": [[1, 2, 3, 4, 5, 6, 7, 8, 9]]},
+  {"args": {"target": 7, "size": 3, "exclude": []}, "expected": [[1, 2, 4]]},
+  {"args": {"target": 10, "size": 2, "exclude": []}, "expected": [[1, 9], [2, 8], [3, 7], [4, 6]]},
+  {"args": {"target": 10, "size": 2, "exclude": [1, 4]}, "expected": [[2, 8], [3, 7]]}
+]
