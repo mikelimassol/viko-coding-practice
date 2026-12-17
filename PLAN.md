@@ -16,14 +16,15 @@ The spec comes first, then the phased implementation checklist. Tick the checkbo
 - **AI tutor:** "Give me a hint", "Review my attempt" and "Mock interview", plus a chat box for follow-up questions. It reveals a full solution only on an explicit request. It never sees the hidden tests. The provider is configurable, and the app works without one.
 - **Accounts:** email and password, for a single local owner.
 - **Attempt history:** per problem, and across all problems with a progress summary.
+- **Timed test mode:** practice has no clock by default. A timed test lets you check that you can solve an exercise on your own within a time limit.
 
 **Versions:**
 
 | Version | Scope | Exercises |
 |---|---|---|
-| **v1** | The complete app: library, editor and runner, sandbox, AI tutor, accounts, attempt history and end-to-end tests | The 51 imported function-style exercises |
-| **v2** | Class-based exercises through script cases | About 37 more imported, about 88 in total |
-| **v3** | Original pattern exercises with shared list and tree types | 60 more, about 148 in total |
+| **v1** | The complete app: library, editor and runner, sandbox, AI tutor, accounts, attempt history, timed test mode and end-to-end tests | The 51 imported function-style exercises |
+| **v2** | Core pattern exercises, then class-based exercises through script cases | 8 original and about 37 more imported, about 96 in total |
+| **v3** | Original pattern exercises with shared list and tree types | 52 more, about 148 in total |
 
 Features marked v2 or v3 in this spec are designed now, so the v1 formats don't change later, but they are built in their version.
 
@@ -103,7 +104,7 @@ exercises/<slug>/
 | `slug` | Equals the folder name, and is unique |
 | `difficulty` | `easy`, `medium` or `hard` |
 | `topics` | From the fixed list in `services/models.py`: `dictionaries`, `grouping`, `sorting`, `intervals`, `sliding-window`, `queues`, `simulation`, `strings`, `math`, `stack`, `recursion`, `binary-search`, `dynamic-programming`, `backtracking`, `greedy`, `matrix`, `bit-manipulation`, `parsing`, `trees`, `graphs`, `two-pointers`, `prefix-sums`, `linked-lists`, `heaps`, `tries`, `union-find`, `topological-sort`, `shortest-paths`, `design` |
-| `pattern` | One of the 18 pattern categories (§12). Optional until v3 (Phase 9), then required. |
+| `pattern` | One of the 18 pattern categories (§12). Optional until v3 (Phase 12), then required; the original exercises set it from the start. |
 | `entrypoint` | The default function. `exports` lists every top-level name the cases use (functions, classes, constants), and all of them must be defined in both `starter.py` and `solution.py`. |
 | `support` | Shared helper modules from `exercises/_support/`, loaded before the user's code (v3) |
 | `examples` | `explanation` may be `null`. `constraints` may be empty. |
@@ -176,8 +177,10 @@ A step with neither `expected` nor `error` must not raise.
    - **Expected outputs never enter the sandbox.**
 3. **Start the container.** A fresh container from `coding-practice-runner:latest`, with the settings below, receives the payload on stdin.
 4. **Run the cases.** The harness loads the support modules, executes the code in a fresh namespace, and runs each case under a per-case timer.
+   - Docker only exposes a container's stdout and stderr, so the harness first saves the real stdout as fd 3 (`os.dup2(1, 3)`), then redirects fds 1 and 2 into the per-case capture. The app reads the results from the container's stdout.
    - Each result goes to fd 3, separate from user output: `{index, status: ok|error|timeout, value | steps, stdout, error: {type, message, line, traceback}, durationMs}`, where `message` is `str(args[0])`.
    - A script stops at its first raise.
+   - The harness stops after the first case that times out, so an infinite loop costs one case limit rather than all of them. The remaining cases are reported as not run.
 5. **Judge outside the sandbox.** The app discards malformed or oversized output as a `runner_error`.
    - A value case compares `value` with `expected` using the case's or the exercise's `compare` mode.
    - An exception case passes only on a matching raise. A value case that raises is a runtime error, and an exception case that returns is a wrong answer.
@@ -194,10 +197,10 @@ A step with neither `expected` nor `error` must not raise.
 | Filesystem | `read_only=True`, `tmpfs={"/tmp": "size=16m,noexec,nosuid"}`, no mounts |
 | Memory | `mem_limit="256m"`, `memswap_limit="256m"`. An OOM kill gives `memory_exceeded`. |
 | CPU and processes | `nano_cpus=1_000_000_000`, `pids_limit=64`, ulimits `nofile=64`, `fsize=1 MB` |
-| Time | Per case: `timeLimitMs`, enforced by the harness. Per container: the sum of the case limits plus 3 s, capped at 30 s, enforced by the app. Cases with no result count as `timeout`. |
+| Time | Per case: `timeLimitMs`, enforced by the harness. Per container: the sum of the case limits plus 3 s, capped at 30 s, enforced by the app and measured from the container's start. If the app stops the container, the first case with no result counts as `timeout` and the rest as not run. |
 | Output | User stdout and stderr are captured at 4 KB per case, and the result channel is read up to 512 KB |
 | Environment and secrets | Empty environment, no Docker socket, no exercise files. The image contains only `harness.py`. |
-| Concurrency | At most 2 sandboxes at once. The queue wait counts toward the timeout. |
+| Concurrency | At most 2 sandboxes at once. Time spent queueing never counts toward a time limit. A request that waits 30 s for a slot gets a 503 "runner busy", and no attempt is saved. |
 
 **Docker access:** the `app` container never mounts the Docker socket. It connects through a `docker-proxy` compose service (`DOCKER_HOST=tcp://docker-proxy:2375`) on an internal network with no published port, limited to the container and image-inspect endpoints. The proxy can create containers with any settings, so the app must only be reachable on `127.0.0.1`.
 
@@ -207,8 +210,8 @@ A step with neither `expected` nor `error` must not raise.
 
 **Verdicts:**
 - The possible verdicts are `accepted`, `wrong_answer`, `runtime_error`, `timeout`, `memory_exceeded`, `syntax_error` and `runner_error`.
-- The first failing case decides the verdict.
-- **Hidden cases** are reported only as `{total, passed, failed, errors, timeouts}` and the ordinal of the first failing case. No API field can carry their data.
+- The first failing case decides the verdict. Cases that were not run are never counted as passed or failed.
+- **Hidden cases** are reported only as `{total, passed, failed, errors, timeouts, notRun}` and the ordinal of the first failing case. No API field can carry their data.
 
 ## 6. Database
 
@@ -226,6 +229,7 @@ PostgreSQL 17, SQLAlchemy 2.x and Alembic. `.claude/rules/database.md` is the sc
 | `drafts` | `user_id`; `exercise_slug varchar(100)`; `code text` (at most 20 KB); `updated_at` | PK `(user_id, exercise_slug)`, FK cascade |
 | `attempts` | `id`; `user_id`; `exercise_slug`; `kind` (`run`/`submit`); `code`; `verdict`; `passed_count`; `total_count`; `sample_results jsonb`; `hidden_summary jsonb` (null for a run); `duration_ms`; `created_at` | FK cascade. CHECKs on `kind`, `verdict` and `0 <= passed_count <= total_count`. `ix_attempts_user_id_exercise_slug_id`, `ix_attempts_user_id_id` |
 | `tutor_messages` | `id`; `user_id`; `exercise_slug`; `role` (`user`/`assistant`); `action` (`hint`/`review`/`mock`/`chat`/`solution`); `content`; `created_at` | FK cascade. CHECKs on `role` and `action`. Index on `(user_id, exercise_slug, id)`, which is the conversation order |
+| `timed_runs` (Phase 8) | `id`; `user_id`; `exercise_slug`; `time_limit_seconds`; `started_at`; `finished_at` (null until the test ends); `outcome` (`solved`/`not_finished`, null until the test ends) | FK cascade. CHECKs on `outcome` and `time_limit_seconds > 0`. Index on `(user_id, exercise_slug, id)`. At most one open test per user |
 
 All timestamps are `timestamptz` with a server default of `now()`.
 
@@ -250,13 +254,14 @@ All JSON is camelCase through a shared `CamelModel`. Unknown `/api/*` paths retu
 | `POST /api/exercises/{slug}/run` · `POST /api/exercises/{slug}/submit` | Judge `{code}`, then save the draft and the attempt |
 | `GET /api/attempts?slug=&verdict=&kind=&before=&limit=` · `GET /api/attempts/{id}` | History (§11) |
 | `GET /api/progress?tz=` | Progress summary (§11) |
-| `GET /api/exercises/{slug}/solution` | The reference solution, shown after a confirm step |
+| `GET /api/exercises/{slug}/solution` | The reference solution, for the workspace's **Show solution** button (§9). Independent of the tutor. |
 | `GET /api/runner/status` · `GET /api/tutor/status` | Availability |
 | `GET /api/exercises/{slug}/tutor/messages` · `POST /api/exercises/{slug}/tutor` · `DELETE /api/exercises/{slug}/tutor/messages` | Tutor (§8) |
+| `GET /api/timed-run` · `POST /api/exercises/{slug}/timed-run` · `POST /api/timed-run/end` | The open timed test, start one, and end it early (§16) |
 
 **Errors:**
 - 404: an unknown slug, or another user's data.
-- 503: the runner is unavailable, or the tutor isn't configured.
+- 503: the runner is unavailable or busy, or the tutor isn't configured.
 - 502: the LLM provider failed.
 - 422: code over 20 KB, or a message over 4000 characters.
 
@@ -268,7 +273,7 @@ All JSON is camelCase through a shared `CamelModel`. Unknown `/api/*` paths retu
 - `LLM_API_KEY`. When it is empty, the tutor is disabled and the rest of the app works normally. `GET /api/tutor/status` returns `{enabled: false}`, and every tutor endpoint returns 503 without calling the provider.
 
 **Tutor button:** the tutor lives behind an **AI tutor** button in the workspace toolbar, next to Run and Submit.
-- **Configured:** the button toggles a chat drawer on the right of the workspace, holding the Hint, Review, Mock interview and "Show full solution" actions, the conversation and the chat box. The drawer's open or closed state is remembered per browser.
+- **Configured:** the button toggles a chat drawer on the right of the workspace, holding the Hint, Review, Mock interview and "Ask AI for a full solution" actions, the conversation and the chat box. The drawer's open or closed state is remembered per browser.
 - **Not configured** (`enabled: false`): the button is shown **greyed out**, with the tooltip "AI tutor not configured". It stays clickable (`aria-disabled`, not `disabled`). A click opens a **warning popup**, "AI tutor is not configured. Set `LLM_API_KEY` in `.env` and restart the app.", with an OK button. No drawer opens and no tutor request is sent.
 - The frontend reads `GET /api/tutor/status` once per page load, so changing `.env` takes effect after a restart and a reload.
 
@@ -289,9 +294,9 @@ Hidden cases, the hidden summary and `solution.py` are never included. A sentine
 | `review` | Reviews reasoning, edge cases (including ones the samples miss), readability, and time and space complexity, plus one concrete improvement. It doesn't rewrite the solution. |
 | `mock` | An interviewer who asks one question at a time and waits for the answer before giving feedback. It persists across `chat` turns until the conversation is cleared. |
 | `chat` | A follow-up answered under the same no-spoiler rules |
-| `solution` | Only from the "Show full solution" button, after a confirm step. It is the only prompt that allows a full solution. |
+| `solution` | Only from the "Ask AI for a full solution" button, after a confirm step. The tutor writes its own solution, building on the current code. It is the only prompt that allows a full solution, and it is separate from the reference solution (§9). |
 
-If the user asks for the answer in chat, the tutor points them to the button.
+If the user asks for the answer in chat, the tutor points them to that button or to **Show solution**.
 
 ## 9. Frontend
 
@@ -303,7 +308,8 @@ Static export, so pages take query parameters instead of dynamic routes.
   - filters kept in the URL.
 - **`/problem/?slug=`, the workspace:**
   - **Left tabs:** Description (with the attribution line) and Attempts (§11).
-  - **Toolbar:** Reset, Run, Submit and the **AI tutor** button, which opens the chat drawer (§8).
+  - **Toolbar:** Reset, Run, Submit, **Show solution** and the **AI tutor** button, which opens the chat drawer (§8).
+  - **Show solution:** shows the exercise's reference `solution.py` read-only, after a confirm step. It works without an `LLM_API_KEY`.
   - **Right pane:** the CodeMirror editor with Reset, Run and Submit, and a results panel with the verdict banner, expandable sample cases and the hidden summary.
   - **Autosave:** 800 ms after the last edit, one save at a time with the newest winning, flushed on page hide, and a Saved / Saving… / Not saved indicator.
   - **Unavailable states:** a disabled runner disables Run and Submit and shows its setup message. An unconfigured tutor greys out the AI tutor button and shows the warning popup on click (§8).
@@ -350,8 +356,9 @@ The target is about 150 exercises across 18 pattern categories:
 | Source | Count | When |
 |---|---|---|
 | Imported Exercism function-style exercises (MIT) | 51 | v1 (already imported) |
-| Imported Exercism class-based exercises, using script cases | about 37 | v2, Phase 8 |
-| Original pattern exercises | 60 | v3, Phase 9 |
+| Imported Exercism class-based exercises, using script cases | about 37 | v2, Phase 11 |
+| Original core pattern exercises | 8 | v2, Phase 10 |
+| Original pattern exercises | 52 | v3, Phase 12 |
 
 **Exercism import (`scripts/import_exercism.py`):**
 - **What it does:** it reads a local clone of `github.com/exercism/python` using only the standard library. It parses the generated unittest files with `ast` and never runs code from the clone.
@@ -364,7 +371,7 @@ The target is about 150 exercises across 18 pattern categories:
 - **Re-runs:** re-running rewrites only the curated slugs.
 - **Selection:** interview-relevant, non-deprecated exercises only.
 - **Excluded:** trivia and songs; randomness (`robot-name`, `simple-cipher`); floats and operator overloading (`darts`, `space-age`, `rational-numbers`, `complex-numbers`); callbacks (`react`); I/O (`grep`, `paasio`); dates (`meetup`, `gigasecond`); refactoring exercises (`ledger`, `markdown`).
-- **Class-based tests (v2, Phase 8):** a straight-line test method becomes a script.
+- **Class-based tests (v2, Phase 11):** a straight-line test method becomes a script.
   - `x = Name(...)` becomes a `let` step, and a bare `x.method(...)` becomes a step.
   - Assertions on a call chain, optionally wrapped in `repr`, `str`, `len`, `bool` or `list`, become a step with a `view` and `expected`.
   - `assertIn` and `assertNotIn` become a `contains` view, and `assertTrue` and `assertFalse` become a `bool` view.
@@ -372,7 +379,7 @@ The target is about 150 exercises across 18 pattern categories:
   - Expected values built from stub classes (such as `TreeNode` and `Point`) are converted to the `__class__` form.
   - Tests the importer can't convert go into hand-written files in `scripts/exercism_manual/<slug>.json`, or the exercise is left out.
 
-| Phase 8 area | Exercises |
+| Phase 11 area | Exercises |
 |---|---|
 | Linked structures | `linked-list`, `simple-linked-list`, `circular-buffer` |
 | Trees | `binary-search-tree`, `zipper`, `pov`, `tree-building` |
@@ -380,7 +387,7 @@ The target is about 150 exercises across 18 pattern categories:
 | Design and state | `custom-set`, `clock`, `bank-account`, `grade-school`, `high-scores`, `matrix`, `kindergarten-garden`, `bowling`, `scale-generator`, `allergies`, `rest-api` |
 | Validation and parsing | `luhn`, `phone-number`, `sublist`, `yacht`, `proverb`, `pascals-triangle`, `palindrome-products`, `relative-distance`, `save-the-cow` |
 
-**Pattern coverage and original exercises (v3, Phase 9):**
+**Pattern coverage and original exercises.** The eight core pattern exercises come first, in v2 (Phase 10): `top-k-tags`, `nearest-depots`, `insert-maintenance-window`, `rooms-needed`, `island-survey`, `course-prerequisites`, `longest-unique-session` and `pair-within-budget`. They are plain functions, so they need neither script cases nor support types. The other 52 follow in v3 (Phase 12).
 
 | Pattern | Existing | New | Original exercises |
 |---|---|---|---|
@@ -494,9 +501,10 @@ uv run --locked pytest tests/unit/test_judge.py::test_unordered_compare
 **E2E** (`e2e/`, Playwright against the compose stack on a fresh volume):
 - accounts and the sign-up gate;
 - an accepted submit, a wrong answer, a timeout and a syntax error;
-- the tutor disabled: with no `LLM_API_KEY`, the AI tutor button is greyed out, a click shows the warning popup and opens no drawer, and Run and Submit still work;
+- the tutor disabled: with no `LLM_API_KEY`, the AI tutor button is greyed out, a click shows the warning popup and opens no drawer, and Run, Submit and Show solution still work;
 - the runner unavailable;
 - history and Load into editor;
+- a timed test: solved within the limit, and one that runs over;
 - a class-based exercise (added in v2).
 
 **Exercise page check** (`e2e/exercise-pages.spec.ts`). One test per exercise is generated from the `exercises/` folder. For each one, it:
@@ -515,16 +523,27 @@ It runs headless with `npx playwright test exercise-pages`, or `--grep <slug>` f
 
 Claude reads page text (`get_page_text` or `read_page`) where it can, takes screenshots only to judge layout, and attaches its findings to the PR.
 
+## 16. Timed test mode
+
+Practice without a clock is the default, with the tutor and Show solution available. A timed test is for checking that you can solve an exercise on your own.
+
+- **Starting:** a **Start timed test** button in the workspace asks for a time limit in minutes. You choose it, and the recommended time for the exercise's difficulty is shown next to it: 15 minutes for easy, 25 for medium and 40 for hard. The editor starts from the starter code, after a confirm step if there is a draft.
+- **During a test:** a countdown is shown, and the AI tutor and Show solution buttons are hidden. Run and Submit work as usual. The clock runs from the server's `started_at`, so a reload doesn't reset it.
+- **Solved:** an accepted Submit within the limit ends the test and records the time. The time of the Submit is when the request arrives, so judging time doesn't count.
+- **Not finished:** a test that reaches its limit, or that you end early, is marked **Not finished**.
+- **When time runs out:** the test ends and a message offers **Keep going**. It returns you to normal practice with your code kept and the AI tutor and Show solution back. Solving the exercise after that counts as a normal submit, and the test stays **Not finished**.
+- **Best time:** the shortest solved test for the exercise, derived from `timed_runs` and never stored. It is shown in the workspace and the library. Tests that were not finished never count.
+
 ---
 
 # Implementation plan
 
-Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: build, test, review the backend diff, open the PR, and update `CLAUDE.md`. Tickets are labelled `v1`, `v2` or `v3`. Phase 9's setup and batches are subtasks of VCP-11.
+Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: build, test, review the backend diff, open the PR, and update `CLAUDE.md`. Tickets are labelled `v1`, `v2` or `v3`. Phase 12's setup and batches are subtasks of VCP-11.
 
 ## v1: the complete app with 51 exercises
 
 ### Phase 0: Project setup · VCP-1
-- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, with the Phase 9 subtasks VCP-12 to VCP-18; VCP-9 is closed).
+- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-21, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
 - [x] Create the git repository, `.gitignore` and the GitHub repository.
 - [x] Add `.gitattributes` (`* text=auto`, `*.sh text eol=lf`) and `.dockerignore`.
 - [x] Add `.env.example` and a local `.env` (§13).
@@ -560,40 +579,48 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 - [ ] Tests: unit, API, integration (expiry, revocation, cascade, concurrent first sign-up) and vitest.
 - [ ] Verify on a fresh volume: sign up, reload, sign out, see sign-up closed, sign in, and run the reset command.
 
-### Phase 3: Vertical slice, `binary-search` end to end · VCP-4
+### Phase 3: Run and Submit backend, `binary-search` end to end through the API · VCP-4
+- [ ] **Prototype first:** through `docker-proxy`, create a locked-down container, send a payload on stdin, read the result from its stdout, and remove it. This is the riskiest unknown, so settle it before building on it, and record the outcome in `CLAUDE.md`.
+- [ ] Add the `docker-proxy` service and `DOCKER_HOST`. The start scripts build the runner image.
 - [ ] Rename `functions` to `exports` in `scripts/import_exercism.py` and re-import, so the v1 files already use the final format.
 - [ ] `services/catalog.py`: load and validate every exercise at startup, including the imported ones, and keep the catalog on `app.state`.
-- [ ] `GET /api/exercises` (filters, search, status) and `GET /api/exercises/{slug}`.
-- [ ] `runner/Dockerfile` and `harness.py`: value and exception cases, positional args, the per-case timer, per-case stdout capture, and results on fd 3.
-- [ ] `services/sandbox.py`: create, write stdin, wait with a wall clock, read, and remove in `finally`.
-- [ ] `services/judge.py`: the syntax pre-check, comparison modes, exception cases, verdicts and the hidden summary.
+- [ ] `GET /api/exercises` (filters, search, status), `GET /api/exercises/{slug}` and `GET /api/exercises/{slug}/solution`.
+- [ ] `runner/Dockerfile` and `harness.py`: value and exception cases, positional args, the per-case timer, stopping after the first timeout, per-case stdout capture, and results on fd 3 mapped to the container's stdout (§5).
+- [ ] `services/sandbox.py`: create, write stdin, wait with a wall clock that starts with the container, read, and remove in `finally`. **Every container setting in §5 applies from the first run.**
+- [ ] `services/judge.py`: the syntax pre-check, comparison modes, exception cases, verdicts, cases not run, and the hidden summary.
 - [ ] Run, Submit and draft endpoints (draft and attempt in one transaction), plus a basic `GET /api/attempts?slug=` and `GET /api/attempts/{id}`.
 - [ ] `GET /api/runner/status`, with 503 when the runner is unavailable.
-- [ ] Add the `docker-proxy` service and `DOCKER_HOST`. The start scripts build the runner image.
-- [ ] Frontend: the library (filters, search, status) and the workspace (prompt, editor, Run and Submit, results, autosave, the runner-unavailable state, and a basic Attempts tab).
-- [ ] Tests: unit, API (including hidden-data leaks and 503), integration, and sandbox (the solution accepted, the starter rejected, a timeout, non-root, no network).
+- [ ] Tests: unit, API (including hidden-data leaks and 503), integration, and sandbox (every solution accepted and every starter rejected, an infinite loop that ends after one case limit, every container setting, non-root, no network).
+- [ ] Verify through the API: `binary-search`'s starter fails, and its solution is accepted, including the `ValueError` cases.
+
+### Phase 4: Library and workspace UI · VCP-19
+- [ ] The library (filters, search, status).
+- [ ] The workspace: prompt, editor, Run and Submit, results (including cases not run), autosave, the runner-unavailable state, and a basic Attempts tab.
+- [ ] The **Show solution** button with its confirm step (§9).
 - [ ] Set up Playwright in `e2e/` (config, a sign-in fixture, and `e2e/screenshots/` git-ignored), plus the exercise page check (§15). It passes for every exercise.
+- [ ] Tests: vitest for the library, the workspace and Show solution.
 - [ ] Verify in the browser: the starter fails, the solution is accepted, and after a reload the draft is kept and the problem shows as solved.
 
-### Phase 4: Sandbox hardening · VCP-5
-- [ ] Apply and test every container setting (§5).
+### Phase 5: Sandbox hardening · VCP-5
+The container settings themselves ship in Phase 3. This phase attacks them and adds the remaining limits.
+- [ ] Abuse tests: a memory bomb, a fork bomb, network access, writes to the root filesystem, and secrets in the environment.
 - [ ] Output caps. Malformed or oversized output gives `runner_error`.
 - [ ] Prove that output on stdout and stderr can't forge results.
-- [ ] The concurrency limit of 2, with the queue wait counted.
+- [ ] The concurrency limit of 2. Queue time never counts toward a time limit, and a 30 s wait gives 503 "runner busy".
 - [ ] Container cleanup on every path, checked by the runner label.
 - [ ] OOM kill → `memory_exceeded`; wall-clock kill → `timeout`.
 - [ ] Restrict the proxy to the endpoints the app uses, and confirm the app has no socket mounted.
 - [ ] Complete the sandbox suite (§15).
 
-### Phase 5: AI tutor (§8) · VCP-6
+### Phase 6: AI tutor (§8) · VCP-6
 - [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
 - [ ] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
-- [ ] The solution endpoint and the "Show full solution" confirm flow.
+- [ ] The `solution` action and the "Ask AI for a full solution" confirm flow.
 - [ ] Frontend: the **AI tutor** toolbar button and chat drawer (actions, the conversation in Markdown, chat, New conversation, a pending indicator). When `enabled` is false, the button is greyed out (`aria-disabled`, with a tooltip) and a click shows the "not configured" warning popup instead of opening the drawer.
 - [ ] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, every tutor endpoint returning 503 without a provider call when the key is empty, and vitest for the button (greyed out, popup on click, no drawer and no request when disabled; drawer toggles when enabled).
 - [ ] Smoke test with a real key: a hint gives no code, a review covers complexity, and the mock interview asks one question at a time.
 
-### Phase 6: Attempt history (§11) · VCP-7
+### Phase 7: Attempt history (§11) · VCP-7
 - [ ] Complete `GET /api/attempts` (filters and paging) and `GET /api/attempts/{id}`.
 - [ ] `GET /api/progress?tz=`.
 - [ ] `AttemptDetail`: read-only code, the results, the hidden summary, Load into editor and Compare with current.
@@ -601,7 +628,14 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 - [ ] `/submissions/`: the progress header, filters in the URL, the table, Load more and Open in workspace.
 - [ ] Tests: API (filters, paging, 404 isolation, no hidden data), integration (the streak across time zones) and vitest.
 
-### Phase 7: End-to-end verification and documentation · VCP-10
+### Phase 8: Timed test mode (§16) · VCP-21
+- [ ] The `timed_runs` table, its migration and repository, with `.claude/rules/database.md` updated in the same commit.
+- [ ] The endpoints to read, start and end a timed test. An accepted Submit within the limit ends the open test as solved.
+- [ ] The best time in the exercise and library responses.
+- [ ] Frontend: Start timed test with the time limit and the recommended time, the countdown, no tutor or Show solution during a test, the result, Keep going when time runs out, and the best time.
+- [ ] Tests: unit, API, integration (best time, over-time tests, one open test, per-user isolation) and vitest (the hidden buttons, the countdown after a reload, Keep going).
+
+### Phase 9: End-to-end verification and documentation · VCP-10
 - [ ] Playwright scenarios (§15), and the exercise page check across all 51 exercises.
 - [ ] Run the page check in CI on every PR that touches `exercises/`, `runner/` or `frontend/`.
 - [ ] The full check suite passes: backend, frontend and e2e.
@@ -611,37 +645,46 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
   - enabling the tutor;
   - adding an exercise.
 
-## v2: class-based exercises
+## v2: core pattern and class-based exercises
 
-### Phase 8: Class-based exercises (§4, §12) · VCP-8
+### Phase 10: Core pattern exercises (§12) · VCP-20
+- [ ] Add the new topics.
+- [ ] `scripts/new_exercise.py` and `scripts/build_cases.py`, with a `build_cases.py` dry-run test.
+- [ ] Add the authoring workflow to the README.
+- [ ] Heaps: `top-k-tags`, `nearest-depots`
+- [ ] Intervals: `insert-maintenance-window`, `rooms-needed`
+- [ ] Graphs: `island-survey`, `course-prerequisites`
+- [ ] Sliding window and two pointers: `longest-unique-session`, `pair-within-budget`
+- [ ] Every exercise sets `pattern` and passes `build_cases.py`, the sandbox suite and the exercise page check. Claude browser-checks 1–2 of them (§15).
+
+### Phase 11: Class-based exercises (§4, §12) · VCP-8
 - [ ] Catalog: the value, exception and script case union, and script name validation against `exports` and earlier `let` variables.
 - [ ] Harness: script execution (`call`, `args: null`, `then`, `let`, `$ref`, `view`) and serialisation.
 - [ ] Judge: per-step checks, expected and unexpected raises, and the first failing step.
 - [ ] Frontend and tutor: render scripts as Python and highlight the failing step. Extend the sentinel test to scripts.
-- [ ] Importer: script conversion, the extra assertions, the `__class__` expected values, `scripts/exercism_manual/`, and the Phase 8 exercise list.
+- [ ] Importer: script conversion, the extra assertions, the `__class__` expected values, `scripts/exercism_manual/`, and the Phase 11 exercise list.
 - [ ] Re-import, then run the sandbox suite and the exercise page check on every exercise.
 - [ ] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
 - [ ] Tests: script validation, serialisation, `view`, `$ref`, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
 
 ## v3: original pattern exercises
 
-### Phase 9: Original pattern exercises (§12) · VCP-11
+### Phase 12: Original pattern exercises (§12) · VCP-11
 
 **Setup · VCP-12**
-- [ ] Make the `pattern` field required, add the new topics, and add the coverage test.
+- [ ] Make the `pattern` field required for every exercise, and add the coverage test.
 - [ ] `exercises/_support/linked_list.py` and `tree.py`, loaded by the harness and validated by the catalog.
 - [ ] Render `$list` and `$tree` values in the UI and in the tutor context.
-- [ ] `scripts/new_exercise.py` and `scripts/build_cases.py`.
-- [ ] Tests: support builders and serialisers (including cycles), the `_` folder skip, support types end to end in the sandbox, and a `build_cases.py` dry run.
-- [ ] Add the authoring workflow to the README.
+- [ ] Tests: support builders and serialisers (including cycles), the `_` folder skip, and support types end to end in the sandbox.
+- [ ] Extend the authoring scripts and the README workflow to script cases and support types.
 
 **Batches.** Each batch is one PR. Every exercise passes `build_cases.py`, the sandbox suite and the exercise page check. Claude browser-checks 1–2 exercises per batch, plus the first `$list` and `$tree` exercises and anything the page check flags (§15).
-- [ ] **A. Arrays, two pointers, sliding window (9) · VCP-13:** `running-balance-queries`, `longest-version-streak`, `ticket-code-palindrome`, `pair-within-budget`, `zero-sum-adjustments`, `gutter-capacity`, `longest-unique-session`, `skills-covering-shift`, `rolling-max-latency`
+- [ ] **A. Arrays, two pointers, sliding window (7) · VCP-13:** `running-balance-queries`, `longest-version-streak`, `ticket-code-palindrome`, `zero-sum-adjustments`, `gutter-capacity`, `skills-covering-shift`, `rolling-max-latency`
 - [ ] **B. Stack, binary search, bits (8) · VCP-14:** `next-warmer-reading`, `largest-billboard`, `undoable-editor`, `rotated-log-search`, `minimum-truck-capacity`, `sorted-seat-map`, `versioned-config-store`, `odd-badge-out`
-- [ ] **C. Linked lists, heaps (10) · VCP-15:** `reverse-playlist`, `loop-detector`, `drop-nth-from-end`, `merge-sorted-feeds`, `lru-session-cache`, `kth-highest-score`, `nearest-depots`, `cooldown-scheduler`, `streaming-lower-median`, `top-k-tags`
+- [ ] **C. Linked lists, heaps (8) · VCP-15:** `reverse-playlist`, `loop-detector`, `drop-nth-from-end`, `merge-sorted-feeds`, `lru-session-cache`, `kth-highest-score`, `cooldown-scheduler`, `streaming-lower-median`
 - [ ] **D. Trees, tries (10) · VCP-16:** `org-chart-levels`, `catalog-bst-check`, `kth-cheapest-item`, `common-manager`, `longest-reporting-chain`, `best-route-sum`, `org-chart-codec`, `autocomplete-index`, `wildcard-dictionary`, `grid-word-hunt`
-- [ ] **E. Backtracking, graphs (10) · VCP-17:** `budget-combinations`, `team-seating`, `n-guards`, `island-survey`, `course-prerequisites`, `spreading-outage`, `redundant-cable`, `network-latency`, `cheapest-wiring`, `budget-flights`
-- [ ] **F. DP, greedy, intervals (13) · VCP-18:** `staircase-steps`, `house-heist-planner`, `message-decodings`, `longest-rising-trend`, `grid-routes`, `shared-subsequence`, `weighted-edit-cost`, `change-combinations`, `relay-reachability`, `fuel-loop`, `insert-maintenance-window`, `rooms-needed`, `cancel-fewest-bookings`
+- [ ] **E. Backtracking, graphs (8) · VCP-17:** `budget-combinations`, `team-seating`, `n-guards`, `spreading-outage`, `redundant-cable`, `network-latency`, `cheapest-wiring`, `budget-flights`
+- [ ] **F. DP, greedy, intervals (11) · VCP-18:** `staircase-steps`, `house-heist-planner`, `message-decodings`, `longest-rising-trend`, `grid-routes`, `shared-subsequence`, `weighted-edit-cost`, `change-combinations`, `relay-reachability`, `fuel-loop`, `cancel-fewest-bookings`
 - [ ] The coverage test passes for all 18 patterns.
 
 ### Later

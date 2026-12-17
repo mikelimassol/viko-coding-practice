@@ -6,13 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A local-first Python coding interview practice app for the owner's senior Python interview prep. `AGENTS.md` imports this file.
 
-`PLAN.md`, included below, holds the spec (§1–15) and the phased implementation checklist. Tick the checkboxes as work is done, and keep the spec in sync when a decision changes.
+`PLAN.md`, included below, holds the spec (§1–16) and the phased implementation checklist. Tick the checkboxes as work is done, and keep the spec in sync when a decision changes.
 
 ## Development process
 
 Follow the development process and the rules for keeping this file up to date in the user-level `~/.claude/CLAUDE.md`. The Python backend will be `backend/`, and one Jira ticket and PR covers each PLAN.md phase.
 
-**Jira project:** VCP on mikelimassol.atlassian.net (board: VCP board). Tickets are labelled `v1`, `v2` or `v3`; the phase-to-ticket mapping is in the status table below. Phase 9's setup and batches A–F are subtasks VCP-12 to VCP-18.
+**Jira project:** VCP on mikelimassol.atlassian.net (board: VCP board). Tickets are labelled `v1`, `v2` or `v3`; the phase-to-ticket mapping is in the status table below. Phase 12's setup and batches A–F are subtasks VCP-12 to VCP-18.
 
 ## Implementation status
 
@@ -20,18 +20,21 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 
 | Version | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|---|
-| v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged | #1, #2, #3, #5 |
-| v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | PR open | #6 |
+| v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged | #1, #2, #3, #5, #7 |
+| v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Merged | #6 |
 | v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Not started | – |
-| v1 | 3 | Vertical slice: `binary-search` end to end, library, editor, sandbox Run/Submit, `exports` rename | VCP-4 | Not started | – |
-| v1 | 4 | Sandbox hardening and limits | VCP-5 | Not started | – |
-| v1 | 5 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
-| v1 | 6 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
-| v1 | 7 | E2E verification and README (v1 release) | VCP-10 | Not started | – |
-| v2 | 8 | Class-based exercises: script cases, about 37 more Exercism exercises | VCP-8 | Not started | – |
-| v3 | 9 | About 60 original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Not started | – |
+| v1 | 3 | Run and Submit backend: `binary-search` end to end through the API, sandbox, judge, `exports` rename | VCP-4 | Not started | – |
+| v1 | 4 | Library and workspace UI, Show solution button, Playwright and the exercise page check | VCP-19 | Not started | – |
+| v1 | 5 | Sandbox hardening and limits | VCP-5 | Not started | – |
+| v1 | 6 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
+| v1 | 7 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
+| v1 | 8 | Timed test mode: your own time limit, no tutor or solution, best time per exercise | VCP-21 | Not started | – |
+| v1 | 9 | E2E verification and README (v1 release) | VCP-10 | Not started | – |
+| v2 | 10 | 8 core pattern exercises (heaps, intervals, graphs, sliding window, two pointers) and the authoring scripts | VCP-20 | Not started | – |
+| v2 | 11 | Class-based exercises: script cases, about 37 more Exercism exercises | VCP-8 | Not started | – |
+| v3 | 12 | 52 more original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Not started | – |
 
-VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises.
+VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises. The 8 core pattern exercises in VCP-20 are different ones, moved up from v3.
 
 ## Commands
 
@@ -62,6 +65,9 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Exercises** (2026-12-17): no LeetCode or NeetCode content, because of copyright and LeetCode's terms. 51 Exercism Python exercises (MIT) are imported by `scripts/import_exercism.py`, which parses the track's tests with `ast` and never runs the clone. Keep `exercises/LICENSE-exercism`. To re-check the reference solutions, run them in a `python:3.14-slim` container with `--network none --read-only` until the sandbox suite exists. The system `python3` is 3.9, so the script keeps `from __future__ import annotations`.
 - **Port `127.0.0.1:8002`**, because 8000 is taken by `viko-prelegal` and `pm-app-1`.
 - **LLM:** LiteLLM with `model="openai/<LLM_MODEL>"`, `api_base=LLM_BASE_URL` and `api_key=LLM_API_KEY`, so any OpenAI-compatible provider works, OpenRouter included. An empty key disables the tutor only.
+- **Plan review** (2026-12-17): the old Phase 3 was split into a backend (VCP-4) and a UI ticket (VCP-19), and later phases were renumbered. All container settings ship with the first sandbox run. The harness stops at the first timeout, and queue time never counts toward a limit.
+- **Timed test mode** (2026-12-17): its own ticket (VCP-21) after attempt history, because it needs stored results. Practice without a clock stays the default.
+- **Two kinds of full solution:** **Show solution** in the workspace shows the stored `solution.py` and works without the tutor. "Ask AI for a full solution" in the tutor drawer is written by the LLM.
 - **Sandbox:** the app reaches Docker through a `docker-proxy` compose service and never mounts the socket itself. Expected outputs never enter the sandbox, and comparison happens in the app (PLAN.md §5).
 
 @PLAN.md
