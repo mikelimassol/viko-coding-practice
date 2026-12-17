@@ -12,10 +12,10 @@ The general rules for Python code are in the user-level `~/.claude/rules/python-
 - The camelCase base model is `CamelModel` in `backend/services/models.py`. API schemas and the exercise file models (`exercise.json`) subclass it. Argument names inside test cases are data and stay as written.
 - Exercises come from the repo-root `exercises/` folder (`/app/exercises` in Docker), loaded and validated at startup by `services/catalog.py`. Add or change an exercise there, never in code.
 - Hidden cases never leave the backend: no response schema, LLM message or sandbox payload carries their expected outputs, and responses carry only their summary. Tests enforce this.
-- Untrusted code runs only through `services/sandbox.py`, which holds every container setting in one place (PLAN.md §2.5). Comparison with expected outputs happens in `services/judge.py`, outside the sandbox.
+- Untrusted code runs only through `services/sandbox.py`, which holds every container setting in one place (PLAN.md §5). Comparison with expected outputs happens in `services/judge.py`, outside the sandbox.
 - Stub the LLM at `services.tutor._complete` and Docker at the client factory in `services.sandbox`. No unit or API test calls a provider or needs Docker.
 - Persistence follows [database.md](database.md) and the user-level database rule; integration tests cover their guarantees against PostgreSQL.
 - Routes live in one module per feature under `api/` (`health`, `auth`, `exercises`, `attempts`, `runner`, `tutor`), assembled in `api/__init__.py`. Each route maps service exceptions to `HTTPException` itself.
-- Every router except `health` and `auth` takes `CurrentUser` (`api/dependencies.py`), which reads the `practice_session` cookie with its own short database session. Services and repositories receive the user id explicitly, and every user-data query filters by it (PLAN.md §2.13).
+- Every router except `health` and `auth` takes `CurrentUser` (`api/dependencies.py`), which reads the `practice_session` cookie with its own short database session. Services and repositories receive the user id explicitly, and every user-data query filters by it (PLAN.md §10).
 - API tests run without a database: the `signed_in` fixture overrides the current-user dependency, and limit tests swap the sign-in limiter on `app.state`. Anything that needs real rows is an integration test.
 - Test markers: `integration` (PostgreSQL via testcontainers) and `sandbox` (the real runner image). Both need Docker. Shared builders go in `tests/helpers.py`.

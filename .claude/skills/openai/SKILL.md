@@ -69,5 +69,5 @@ result_as_object = MyBaseModelSubclass.model_validate_json(result)
 
 ## Rules for this app
 
-- Messages contain only the problem statement, the user's current code, the latest sample-test results and the tutor conversation. Hidden test cases, the hidden summary and `solution.py` never go into a request (PLAN.md §2.8).
+- Messages contain only the problem statement, the user's current code, the latest sample-test results and the tutor conversation. Hidden test cases, the hidden summary and `solution.py` never go into a request (PLAN.md §8).
 - Map a missing key to 503 and a provider error to 502 in the route.

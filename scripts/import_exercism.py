@@ -32,7 +32,7 @@ ORDER_START = 100
 # Reference solutions for these take over 0.25 s on some cases; leave room for slower attempts.
 TIME_LIMITS_MS = {"alphametics": 5000, "killer-sudoku-helper": 5000}
 
-# Curated, interview-relevant, function-style exercises and their topics (PLAN.md §2.4).
+# Curated, interview-relevant, function-style exercises and their topics (PLAN.md §4).
 CURATED: dict[str, list[str]] = {
     "anagram": ["strings", "dictionaries", "sorting"],
     "isogram": ["strings", "dictionaries"],

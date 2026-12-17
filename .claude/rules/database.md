@@ -24,7 +24,7 @@ Status: planned. No migration exists yet. The first migration must create exactl
 
 ## Schema
 
-Accounts (PLAN.md §2.13): every user-data row has a `user_id` FK → `users.id` `ON DELETE CASCADE`, and every repository query filters by it, so another user's rows read as missing (404). `exercise_slug` is a folder name under `exercises/`. The API validates it; there is no FK, because the catalog is files. All timestamps are `timestamptz` in UTC.
+Accounts (PLAN.md §10): every user-data row has a `user_id` FK → `users.id` `ON DELETE CASCADE`, and every repository query filters by it, so another user's rows read as missing (404). `exercise_slug` is a folder name under `exercises/`. The API validates it; there is no FK, because the catalog is files. All timestamps are `timestamptz` in UTC.
 
 ### users
 
@@ -110,7 +110,6 @@ Index: `ix_tutor_messages_user_id_exercise_slug_created_at` on `(user_id, exerci
 ## Reasons for non-obvious choices
 
 - **Opaque DB-backed sessions, not JWTs:** sign-out really revokes, and the cookie holds nothing readable.
-- **Slug, not FK:** exercises are version-controlled files (the brief), so the database cannot own their ids.
+- **Slug, not FK:** exercises are version-controlled files, so the database cannot own their ids.
 - **JSONB for results:** they are only read back whole, in the shape the UI shows, and they follow the judge's output shape.
 - **Derived status:** a stored status could disagree with the attempts.
-- **PostgreSQL rather than the brief's SQLite:** this matches the user-level rules and the sibling `viko-*` projects (decided 2026-12-17).
