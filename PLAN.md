@@ -495,21 +495,37 @@ uv run --locked pytest tests/unit/test_judge.py::test_unordered_compare
 - history and Load into editor;
 - a class-based exercise.
 
+**Exercise page check** (`e2e/exercise-pages.spec.ts`). One test per exercise is generated from the `exercises/` folder. For each one, it:
+- opens `/problem/?slug=…`;
+- checks that the title, prompt, examples and constraints render, that the editor holds the starter code, that the sample cases render (including scripts, `$list` and `$tree`), and that imported exercises show the attribution line;
+- checks that the browser console has no errors;
+- pastes in `solution.py`, clicks **Run** and expects every sample to pass;
+- saves a full-page screenshot to `e2e/screenshots/<slug>.png` (git-ignored) for manual review.
+
+It runs headless with `npx playwright test exercise-pages`, or `--grep <slug>` for one exercise. It uses no LLM tokens.
+
+**Browser checks by Claude** (Claude in Chrome) are kept to the cases where human-style judgement pays off, because every screenshot costs tokens:
+- the first exercise that uses a new rendering feature (the first script case, the first `$list` and `$tree` exercise, the first prompt with tables or blockquotes);
+- any exercise the page check flags;
+- 1–2 sample exercises per new batch.
+
+Claude reads page text (`get_page_text` or `read_page`) where it can, takes screenshots only to judge layout, and attaches its findings to the PR.
+
 ---
 
 # Implementation plan
 
-Each phase is one ticket and one PR: build, test, review the backend diff, open the PR, and update `CLAUDE.md`.
+Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: build, test, review the backend diff, open the PR, and update `CLAUDE.md`. Phase 10's setup and batches are subtasks of VCP-11.
 
-### Phase 0: Project setup
-- [ ] Create the Jira project and one ticket per phase, and record them in `CLAUDE.md`.
+### Phase 0: Project setup · VCP-1
+- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, with the Phase 10 subtasks VCP-12 to VCP-18).
 - [x] Create the git repository, `.gitignore` and the GitHub repository.
 - [ ] Add `.gitattributes` (`* text=auto`, `*.sh eol=lf`) and `.dockerignore`.
 - [x] Add `.env.example` and a local `.env` (§13).
 - [x] Add `.claude/rules/database.md`, `.claude/rules/python-api-conventions.md` and `.claude/skills/openai/SKILL.md` (§13).
 - [x] Import 51 Exercism exercises and verify every reference solution in a locked-down container (§12).
 
-### Phase 1: Foundation
+### Phase 1: Foundation · VCP-2
 - [ ] `backend/`: a uv project on Python 3.14.
   - Dependencies: `fastapi`, `uvicorn`, `sqlalchemy`, `alembic`, `psycopg[binary]`, `pydantic`, `litellm`, `docker`, `pwdlib[argon2]`.
   - Dev dependencies: `pytest`, `httpx`, `ruff`, `mypy`, `testcontainers[postgres]`.
@@ -525,7 +541,7 @@ Each phase is one ticket and one PR: build, test, review the backend diff, open 
 - [ ] Tests: health, the JSON 404, the camelCase OpenAPI test, and the migration round trip with `alembic check`.
 - [ ] Verify: the stack starts healthy, `http://localhost:8002` serves the shell, data survives a restart, and the stop script works.
 
-### Phase 2: Accounts (§10)
+### Phase 2: Accounts (§10) · VCP-3
 - [ ] `services/auth.py`: email normalisation, password rules, Argon2 hashing, the dummy verify, and session creation and revocation.
 - [ ] The sign-up gate under `pg_advisory_xact_lock` (403 when closed, 409 for a duplicate).
 - [ ] `services/rate_limit.py`: the failed sign-in limiter on `app.state`.
@@ -538,7 +554,7 @@ Each phase is one ticket and one PR: build, test, review the backend diff, open 
 - [ ] Tests: unit, API, integration (expiry, revocation, cascade, concurrent first sign-up) and vitest.
 - [ ] Verify on a fresh volume: sign up, reload, sign out, see sign-up closed, sign in, and run the reset command.
 
-### Phase 3: Vertical slice, `merge-inventory-counts` end to end
+### Phase 3: Vertical slice, `merge-inventory-counts` end to end · VCP-4
 - [ ] Write `exercises/merge-inventory-counts/` with at least 2 samples and at least 8 hidden cases (empty input, a threshold tie, duplicate SKUs, zero counts).
 - [ ] `services/catalog.py`: load and validate every exercise at startup, including the imported ones, and keep the catalog on `app.state`.
 - [ ] `GET /api/exercises` (filters, search, status) and `GET /api/exercises/{slug}`.
@@ -550,9 +566,10 @@ Each phase is one ticket and one PR: build, test, review the backend diff, open 
 - [ ] Add the `docker-proxy` service and `DOCKER_HOST`. The start scripts build the runner image.
 - [ ] Frontend: the library (filters, search, status) and the workspace (prompt, editor, Run and Submit, results, autosave, the runner-unavailable state, and a basic Attempts tab).
 - [ ] Tests: unit, API (including hidden-data leaks and 503), integration, and sandbox (the solution accepted, the starter rejected, a timeout, non-root, no network).
+- [ ] Set up Playwright in `e2e/` (config, a sign-in fixture, and `e2e/screenshots/` git-ignored), plus the exercise page check (§15). It passes for every exercise.
 - [ ] Verify in the browser: the starter fails, the solution is accepted, and after a reload the draft is kept and the problem shows as solved.
 
-### Phase 4: Sandbox hardening
+### Phase 4: Sandbox hardening · VCP-5
 - [ ] Apply and test every container setting (§5).
 - [ ] Output caps. Malformed or oversized output gives `runner_error`.
 - [ ] Prove that output on stdout and stderr can't forge results.
@@ -562,7 +579,7 @@ Each phase is one ticket and one PR: build, test, review the backend diff, open 
 - [ ] Restrict the proxy to the endpoints the app uses, and confirm the app has no socket mounted.
 - [ ] Complete the sandbox suite (§15).
 
-### Phase 5: AI tutor (§8)
+### Phase 5: AI tutor (§8) · VCP-6
 - [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
 - [ ] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
 - [ ] The solution endpoint and the "Show full solution" confirm flow.
@@ -570,7 +587,7 @@ Each phase is one ticket and one PR: build, test, review the backend diff, open 
 - [ ] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, and everything working with the tutor disabled.
 - [ ] Smoke test with a real key: a hint gives no code, a review covers complexity, and the mock interview asks one question at a time.
 
-### Phase 6: Attempt history (§11)
+### Phase 6: Attempt history (§11) · VCP-7
 - [ ] Complete `GET /api/attempts` (filters and paging) and `GET /api/attempts/{id}`.
 - [ ] `GET /api/progress?tz=`.
 - [ ] `AttemptDetail`: read-only code, the results, the hidden summary, Load into editor and Compare with current.
@@ -578,25 +595,28 @@ Each phase is one ticket and one PR: build, test, review the backend diff, open 
 - [ ] `/submissions/`: the progress header, filters in the URL, the table, Load more and Open in workspace.
 - [ ] Tests: API (filters, paging, 404 isolation, no hidden data), integration (the streak across time zones) and vitest.
 
-### Phase 7: Class-based exercises (§4, §12)
+### Phase 7: Class-based exercises (§4, §12) · VCP-8
 - [ ] Catalog: the value, exception and script case union, `exports` (renamed from `functions` in the imported exercises), and script name validation.
 - [ ] Harness: script execution (`call`, `args: null`, `then`, `let`, `$ref`, `view`) and serialisation.
 - [ ] Judge: per-step checks, expected and unexpected raises, and the first failing step.
 - [ ] Frontend and tutor: render scripts as Python and highlight the failing step. Extend the sentinel test to scripts.
 - [ ] Importer: script conversion, the extra assertions, the `__class__` expected values, `scripts/exercism_manual/`, and the Phase 7 exercise list.
-- [ ] Re-import, then run the sandbox suite on every exercise.
+- [ ] Re-import, then run the sandbox suite and the exercise page check on every exercise.
+- [ ] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
 - [ ] Tests: script validation, serialisation, `view`, `$ref`, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
 
-### Phase 8: Seed exercises
+### Phase 8: Seed exercises · VCP-9
 - [ ] `group-customer-emails`
 - [ ] `common-free-windows`
 - [ ] `peak-request-window`
 - [ ] `round-robin-jobs`
 - [ ] `settle-transactions` (at least 10 hidden cases: duplicates, overdrafts, out-of-order timestamps, unknown accounts)
-- [ ] Each has at least 2 samples and at least 8 hidden cases, including a performance case where the topic needs one. The solution is accepted and the starter rejected, and the diff touches only `exercises/`.
+- [ ] Each has at least 2 samples and at least 8 hidden cases, including a performance case where the topic needs one. The solution is accepted and the starter rejected, the exercise page check passes, and the diff touches only `exercises/`.
+- [ ] Claude browser check of 1–2 of the five (§15).
 
-### Phase 9: End-to-end verification and documentation
-- [ ] Playwright scenarios (§15).
+### Phase 9: End-to-end verification and documentation · VCP-10
+- [ ] Playwright scenarios (§15), and the exercise page check across the whole library.
+- [ ] Run the page check in CI on every PR that touches `exercises/`, `runner/` or `frontend/`.
 - [ ] The full check suite passes: backend, frontend and e2e.
 - [ ] A minimal `README.md` covering:
   - prerequisites, `.env` setup, the start and stop scripts, and the URL;
@@ -604,9 +624,9 @@ Each phase is one ticket and one PR: build, test, review the backend diff, open 
   - enabling the tutor;
   - adding an exercise.
 
-### Phase 10: Original pattern exercises (§12)
+### Phase 10: Original pattern exercises (§12) · VCP-11
 
-**Setup**
+**Setup · VCP-12**
 - [ ] Make the `pattern` field required, add the new topics, and add the coverage test.
 - [ ] `exercises/_support/linked_list.py` and `tree.py`, loaded by the harness and validated by the catalog.
 - [ ] Render `$list` and `$tree` values in the UI and in the tutor context.
@@ -614,13 +634,13 @@ Each phase is one ticket and one PR: build, test, review the backend diff, open 
 - [ ] Tests: support builders and serialisers (including cycles), the `_` folder skip, support types end to end in the sandbox, and a `build_cases.py` dry run.
 - [ ] Add the authoring workflow to the README.
 
-**Batches** (one PR each; every exercise passes `build_cases.py` and the sandbox suite)
-- [ ] **A. Arrays, two pointers, sliding window (9):** `running-balance-queries`, `longest-version-streak`, `ticket-code-palindrome`, `pair-within-budget`, `zero-sum-adjustments`, `gutter-capacity`, `longest-unique-session`, `skills-covering-shift`, `rolling-max-latency`
-- [ ] **B. Stack, binary search, bits (8):** `next-warmer-reading`, `largest-billboard`, `undoable-editor`, `rotated-log-search`, `minimum-truck-capacity`, `sorted-seat-map`, `versioned-config-store`, `odd-badge-out`
-- [ ] **C. Linked lists, heaps (10):** `reverse-playlist`, `loop-detector`, `drop-nth-from-end`, `merge-sorted-feeds`, `lru-session-cache`, `kth-highest-score`, `nearest-depots`, `cooldown-scheduler`, `streaming-lower-median`, `top-k-tags`
-- [ ] **D. Trees, tries (10):** `org-chart-levels`, `catalog-bst-check`, `kth-cheapest-item`, `common-manager`, `longest-reporting-chain`, `best-route-sum`, `org-chart-codec`, `autocomplete-index`, `wildcard-dictionary`, `grid-word-hunt`
-- [ ] **E. Backtracking, graphs (10):** `budget-combinations`, `team-seating`, `n-guards`, `island-survey`, `course-prerequisites`, `spreading-outage`, `redundant-cable`, `network-latency`, `cheapest-wiring`, `budget-flights`
-- [ ] **F. DP, greedy, intervals (13):** `staircase-steps`, `house-heist-planner`, `message-decodings`, `longest-rising-trend`, `grid-routes`, `shared-subsequence`, `weighted-edit-cost`, `change-combinations`, `relay-reachability`, `fuel-loop`, `insert-maintenance-window`, `rooms-needed`, `cancel-fewest-bookings`
+**Batches.** Each batch is one PR. Every exercise passes `build_cases.py`, the sandbox suite and the exercise page check. Claude browser-checks 1–2 exercises per batch, plus the first `$list` and `$tree` exercises and anything the page check flags (§15).
+- [ ] **A. Arrays, two pointers, sliding window (9) · VCP-13:** `running-balance-queries`, `longest-version-streak`, `ticket-code-palindrome`, `pair-within-budget`, `zero-sum-adjustments`, `gutter-capacity`, `longest-unique-session`, `skills-covering-shift`, `rolling-max-latency`
+- [ ] **B. Stack, binary search, bits (8) · VCP-14:** `next-warmer-reading`, `largest-billboard`, `undoable-editor`, `rotated-log-search`, `minimum-truck-capacity`, `sorted-seat-map`, `versioned-config-store`, `odd-badge-out`
+- [ ] **C. Linked lists, heaps (10) · VCP-15:** `reverse-playlist`, `loop-detector`, `drop-nth-from-end`, `merge-sorted-feeds`, `lru-session-cache`, `kth-highest-score`, `nearest-depots`, `cooldown-scheduler`, `streaming-lower-median`, `top-k-tags`
+- [ ] **D. Trees, tries (10) · VCP-16:** `org-chart-levels`, `catalog-bst-check`, `kth-cheapest-item`, `common-manager`, `longest-reporting-chain`, `best-route-sum`, `org-chart-codec`, `autocomplete-index`, `wildcard-dictionary`, `grid-word-hunt`
+- [ ] **E. Backtracking, graphs (10) · VCP-17:** `budget-combinations`, `team-seating`, `n-guards`, `island-survey`, `course-prerequisites`, `spreading-outage`, `redundant-cable`, `network-latency`, `cheapest-wiring`, `budget-flights`
+- [ ] **F. DP, greedy, intervals (13) · VCP-18:** `staircase-steps`, `house-heist-planner`, `message-decodings`, `longest-rising-trend`, `grid-routes`, `shared-subsequence`, `weighted-edit-cost`, `change-combinations`, `relay-reachability`, `fuel-loop`, `insert-maintenance-window`, `rooms-needed`, `cancel-fewest-bookings`
 - [ ] The coverage test passes for all 18 patterns.
 
 ### Later

@@ -62,6 +62,7 @@ next-env.d.ts
 # Frontend testing
 coverage/
 playwright-report/
+e2e/screenshots/
 test-results/
 blob-report/
 
