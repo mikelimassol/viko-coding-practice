@@ -16,11 +16,11 @@ Follow the development process and the rules for keeping this file up to date in
 
 ## Implementation status
 
-No application code yet. Phase 0 was merged in PR #1, except `.gitattributes` and `.dockerignore`: `.gitignore` (copied from `viko-prelegal`), `.env.example`, `.env`, `.claude/rules/database.md`, `.claude/rules/python-api-conventions.md` and `.claude/skills/openai/SKILL.md` exist. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP. Add the build, lint and test commands here once they exist (the planned ones are in PLAN.md §15).
+No application code yet. Phase 0 is in PRs #1–#3 and #5: `.gitattributes`, `.dockerignore`, `.gitignore` (copied from `viko-prelegal`), `.env.example`, `.env`, `.claude/rules/database.md`, `.claude/rules/python-api-conventions.md` and `.claude/skills/openai/SKILL.md` exist. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP. Add the build, lint and test commands here once they exist (the planned ones are in PLAN.md §15).
 
 | Version | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|---|
-| v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged (`.gitattributes`, `.dockerignore` open) | #1, #2, #3 |
+| v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | PR open (`.gitattributes`, `.dockerignore`); the rest merged | #1, #2, #3, #5 |
 | v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Not started | – |
 | v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Not started | – |
 | v1 | 3 | Vertical slice: `binary-search` end to end, library, editor, sandbox Run/Submit, `exports` rename | VCP-4 | Not started | – |
@@ -35,6 +35,8 @@ VCP-9 (the six seed exercises) was closed without doing: they were dropped as to
 
 ## Decisions and local setup
 
+- **GitHub Actions** (PR #4): `claude-code-review.yml` reviews every PR on open and on each push, and `claude.yml` answers `@claude` mentions.
+- **Docker build context:** the repo root, trimmed by `.dockerignore` to `backend/` (without tests), `exercises/` and `frontend/`. A new top-level folder is sent to the build unless it is added there.
 - **Database:** PostgreSQL 17 with SQLAlchemy 2.x and Alembic. Integration tests run against real PostgreSQL through testcontainers; unit and API tests use no database.
 - **Frontend:** a Next.js static export served by FastAPI.
 - **`.env`:** `LLM_API_KEY` is the OpenAI key copied from `viko-prelegal/.env`. `POSTGRES_PASSWORD` is a fresh random hex value, so it is safe in a URL.

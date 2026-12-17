@@ -1,0 +1,45 @@
+# Build context for the app image (PLAN.md §14): backend/, exercises/ and frontend/.
+# Patterns match from the repo root, so nested files need a leading **/.
+
+# Secrets and environment
+**/.env
+**/.env.*
+**/*.pem
+
+# Repository files the image doesn't use
+.git
+.gitattributes
+.gitignore
+.github
+.claude
+.vscode
+.idea
+.dockerignore
+Dockerfile
+compose.yaml
+/*.md
+e2e
+runner
+scripts
+
+# Python
+**/__pycache__
+**/*.py[cod]
+**/.venv
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.coverage
+**/htmlcov
+backend/tests
+
+# Node and Next.js (built inside the image)
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+frontend/out
+frontend/coverage
+
+# Logs and OS files
+**/*.log
+**/.DS_Store
