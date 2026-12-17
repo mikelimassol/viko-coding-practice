@@ -225,7 +225,7 @@ PostgreSQL 17, SQLAlchemy 2.x and Alembic. `.claude/rules/database.md` is the sc
 | `sessions` | `id`; `user_id`; `token_hash varchar(64)` (SHA-256 of the cookie token); `expires_at`; `created_at` | FK cascade, `ix_sessions_user_id`, `uq_sessions_token_hash` |
 | `drafts` | `user_id`; `exercise_slug varchar(100)`; `code text` (at most 20 KB); `updated_at` | PK `(user_id, exercise_slug)`, FK cascade |
 | `attempts` | `id`; `user_id`; `exercise_slug`; `kind` (`run`/`submit`); `code`; `verdict`; `passed_count`; `total_count`; `sample_results jsonb`; `hidden_summary jsonb` (null for a run); `duration_ms`; `created_at` | FK cascade. CHECKs on `kind`, `verdict` and `0 <= passed_count <= total_count`. `ix_attempts_user_id_exercise_slug_id`, `ix_attempts_user_id_id` |
-| `tutor_messages` | `id`; `user_id`; `exercise_slug`; `role` (`user`/`assistant`); `action` (`hint`/`review`/`mock`/`chat`/`solution`); `content`; `created_at` | FK cascade. CHECKs on `role` and `action`. Index on `(user_id, exercise_slug, created_at)` |
+| `tutor_messages` | `id`; `user_id`; `exercise_slug`; `role` (`user`/`assistant`); `action` (`hint`/`review`/`mock`/`chat`/`solution`); `content`; `created_at` | FK cascade. CHECKs on `role` and `action`. Index on `(user_id, exercise_slug, id)`, which is the conversation order |
 
 All timestamps are `timestamptz` with a server default of `now()`.
 
@@ -532,20 +532,20 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 - [x] Import 51 Exercism exercises and verify every reference solution in a locked-down container (§12).
 
 ### Phase 1: Foundation · VCP-2
-- [ ] `backend/`: a uv project on Python 3.14.
+- [x] `backend/`: a uv project on Python 3.14.
   - Dependencies: `fastapi`, `uvicorn`, `sqlalchemy`, `alembic`, `psycopg[binary]`, `pydantic`, `litellm`, `docker`, `pwdlib[argon2]`.
-  - Dev dependencies: `pytest`, `httpx`, `ruff`, `mypy`, `testcontainers[postgres]`.
+  - Dev dependencies: `pytest`, `httpx2`, `ruff`, `mypy`, `testcontainers[postgres]`.
   - Configure ruff, mypy and pytest, with the `integration` and `sandbox` markers.
-- [ ] `main.py` `create_app()`: the `/api` router, JSON 404s, and the static frontend mounted at `/`.
-- [ ] `exceptions.py`, `services/models.py` (`CamelModel`) and `api/schemas.py`.
-- [ ] `repositories/database.py`, the `DbSession` dependency, and a `Base` with a naming convention.
-- [ ] Set up Alembic `env.py` (`DATABASE_URL`, `compare_type=True`). Write the first migration with all five tables (§6), and review it by hand.
-- [ ] `GET /api/health` with a database ping.
-- [ ] `frontend/`: Next.js static export, the base layout, a placeholder library page, `lib/api.ts`, vitest and eslint.
-- [ ] `Dockerfile`, `entrypoint.sh`, and `compose.yaml` with `db` and `app`.
-- [ ] Start and stop scripts for mac, linux and windows.
-- [ ] Tests: health, the JSON 404, the camelCase OpenAPI test, and the migration round trip with `alembic check`.
-- [ ] Verify: the stack starts healthy, `http://localhost:8002` serves the shell, data survives a restart, and the stop script works.
+- [x] `main.py` `create_app()`: the `/api` router, JSON 404s, and the static frontend mounted at `/`.
+- [x] `exceptions.py`, `services/models.py` (`CamelModel`) and `api/schemas.py`.
+- [x] `repositories/database.py`, the `DbSession` dependency, and a `Base` with a naming convention.
+- [x] Set up Alembic `env.py` (`DATABASE_URL`, `compare_type=True`). Write the first migration with all five tables (§6), and review it by hand.
+- [x] `GET /api/health` with a database ping.
+- [x] `frontend/`: Next.js static export, the base layout, a placeholder library page, `lib/api.ts`, vitest and eslint.
+- [x] `Dockerfile`, `entrypoint.sh`, and `compose.yaml` with `db` and `app`.
+- [x] Start and stop scripts for mac, linux and windows.
+- [x] Tests: health, the JSON 404, the camelCase OpenAPI test, and the migration round trip with `alembic check`.
+- [x] Verify: the stack starts healthy, `http://localhost:8002` serves the shell, data survives a restart, and the stop script works.
 
 ### Phase 2: Accounts (§10) · VCP-3
 - [ ] `services/auth.py`: email normalisation, password rules, Argon2 hashing, the dummy verify, and session creation and revocation.

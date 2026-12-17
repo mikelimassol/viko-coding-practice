@@ -16,12 +16,12 @@ Follow the development process and the rules for keeping this file up to date in
 
 ## Implementation status
 
-No application code yet. Phase 0 is in PRs #1–#3 and #5: `.gitattributes`, `.dockerignore`, `.gitignore` (copied from `viko-prelegal`), `.env.example`, `.env`, `.claude/rules/database.md`, `.claude/rules/python-api-conventions.md` and `.claude/skills/openai/SKILL.md` exist. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP. Add the build, lint and test commands here once they exist (the planned ones are in PLAN.md §15).
+The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell with a placeholder library page), the Docker stack and the start and stop scripts. There are no accounts, exercises API or sandbox yet. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
 
 | Version | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|---|
-| v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | PR open (`.gitattributes`, `.dockerignore`); the rest merged | #1, #2, #3, #5 |
-| v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Not started | – |
+| v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged | #1, #2, #3, #5 |
+| v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | PR open | #6 |
 | v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Not started | – |
 | v1 | 3 | Vertical slice: `binary-search` end to end, library, editor, sandbox Run/Submit, `exports` rename | VCP-4 | Not started | – |
 | v1 | 4 | Sandbox hardening and limits | VCP-5 | Not started | – |
@@ -33,12 +33,30 @@ No application code yet. Phase 0 is in PRs #1–#3 and #5: `.gitattributes`, `.d
 
 VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises.
 
+## Commands
+
+`scripts/start-mac.sh` builds and starts the stack on http://localhost:8002, and `scripts/stop-mac.sh` stops it (linux and windows versions sit beside them).
+
+Backend, from `backend/` (integration tests need Docker):
+
+```bash
+uv run --locked ruff check . && uv run --locked ruff format --check . && uv run --locked mypy
+uv run --locked pytest -m "not integration and not sandbox"
+uv run --locked pytest -m integration
+```
+
+Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For `npm run dev`, set `CORS_ORIGINS=http://localhost:3000` in `.env`, restart the stack, and run it with `NEXT_PUBLIC_API_BASE=http://localhost:8002`.
+
 ## Decisions and local setup
 
 - **GitHub Actions** (PR #4): `claude-code-review.yml` reviews every PR on open and on each push, and `claude.yml` answers `@claude` mentions.
 - **Docker build context:** the repo root, trimmed by `.dockerignore` to `backend/` (without tests), `exercises/` and `frontend/`. A new top-level folder is sent to the build unless it is added there.
 - **Database:** PostgreSQL 17 with SQLAlchemy 2.x and Alembic. Integration tests run against real PostgreSQL through testcontainers; unit and API tests use no database.
-- **Frontend:** a Next.js static export served by FastAPI.
+- **Reference project:** the app factory, sessions, migrations setup, Docker files and scripts follow `viko-prelegal` (`~/Workspace/projects/viko-prelegal`).
+- **Frontend:** a Next.js static export served by FastAPI, styled with Tailwind 4, with the source in `frontend/src/`. TypeScript stays on 6.0.x until `eslint-config-next` supports 7.
+- **Health check:** `/api/health` queries the database and returns 503 when it is down, so the `app` container turns unhealthy with it.
+- **Deferred from the VCP-2 review:** tests for `uq_sessions_token_hash` (VCP-3) and for the `drafts` key and `updated_at` (VCP-4), and a possible CHECK that `hidden_summary` is null for runs (VCP-4).
+- **Node image:** Docker Hub can lag behind Node releases, so check that a `node:` tag exists before raising it in the `Dockerfile`.
 - **`.env`:** `LLM_API_KEY` is the OpenAI key copied from `viko-prelegal/.env`. `POSTGRES_PASSWORD` is a fresh random hex value, so it is safe in a URL.
 - **Accounts** (2026-12-17): email and password with DB-backed sessions, modelled on `viko-prelegal`'s VIKO-7. The owner is the only user for now, so sign-up closes once the first account exists (`ALLOW_SIGNUP=true` reopens it), only failed sign-ins are rate limited, and password reset is a CLI command. Every run and submit is stored, and the history shows only submits by default.
 - **Exercises** (2026-12-17): no LeetCode or NeetCode content, because of copyright and LeetCode's terms. 51 Exercism Python exercises (MIT) are imported by `scripts/import_exercism.py`, which parses the track's tests with `ast` and never runs the clone. Keep `exercises/LICENSE-exercism`. To re-check the reference solutions, run them in a `python:3.14-slim` container with `--network none --read-only` until the sandbox suite exists. The system `python3` is 3.9, so the script keeps `from __future__ import annotations`.
