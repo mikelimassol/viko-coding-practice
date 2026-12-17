@@ -17,6 +17,16 @@ The spec comes first, then the phased implementation checklist. Tick the checkbo
 - **Accounts:** email and password, for a single local owner.
 - **Attempt history:** per problem, and across all problems with a progress summary.
 
+**Versions:**
+
+| Version | Scope | Exercises |
+|---|---|---|
+| **v1** | The complete app: library, editor and runner, sandbox, AI tutor, accounts, attempt history and end-to-end tests | The 51 imported function-style exercises |
+| **v2** | Class-based exercises through script cases | About 37 more imported, about 88 in total |
+| **v3** | Original pattern exercises with shared list and tree types | 60 more, about 148 in total |
+
+Features marked v2 or v3 in this spec are designed now, so the v1 formats don't change later, but they are built in their version.
+
 ## 2. Stack
 
 | Layer | Choice |
@@ -71,20 +81,20 @@ exercises/<slug>/
 
 ```json
 {
-  "slug": "merge-inventory-counts",
-  "title": "Merge Inventory Counts",
+  "slug": "binary-search",
+  "title": "Binary Search",
   "difficulty": "easy",
-  "topics": ["dictionaries"],
-  "pattern": "arrays-hashing",
-  "entrypoint": "merge_counts",
-  "exports": ["merge_counts"],
+  "topics": ["binary-search"],
+  "pattern": "binary-search",
+  "entrypoint": "find",
+  "exports": ["find"],
   "support": [],
-  "constraints": ["1 <= len(warehouses) <= 50"],
-  "examples": [{"input": "merge_counts([[\"a\", 2]], 5)", "output": "[\"a\"]", "explanation": null}],
+  "constraints": [],
+  "examples": [{"input": "find([1, 3, 4, 6, 8, 9, 11], 6)", "output": "3", "explanation": null}],
   "compare": "exact",
   "timeLimitMs": 2000,
-  "order": 1,
-  "source": null
+  "order": 118,
+  "source": {"name": "Exercism", "url": "https://github.com/exercism/python/tree/main/exercises/practice/binary-search", "license": "MIT", "originalSource": "Wikipedia", "originalSourceUrl": "https://en.wikipedia.org/wiki/Binary_search_algorithm"}
 }
 ```
 
@@ -93,9 +103,9 @@ exercises/<slug>/
 | `slug` | Equals the folder name, and is unique |
 | `difficulty` | `easy`, `medium` or `hard` |
 | `topics` | From the fixed list in `services/models.py`: `dictionaries`, `grouping`, `sorting`, `intervals`, `sliding-window`, `queues`, `simulation`, `strings`, `math`, `stack`, `recursion`, `binary-search`, `dynamic-programming`, `backtracking`, `greedy`, `matrix`, `bit-manipulation`, `parsing`, `trees`, `graphs`, `two-pointers`, `prefix-sums`, `linked-lists`, `heaps`, `tries`, `union-find`, `topological-sort`, `shortest-paths`, `design` |
-| `pattern` | One of the 18 pattern categories (§12). Optional until Phase 10, then required. |
+| `pattern` | One of the 18 pattern categories (§12). Optional until v3 (Phase 9), then required. |
 | `entrypoint` | The default function. `exports` lists every top-level name the cases use (functions, classes, constants), and all of them must be defined in both `starter.py` and `solution.py`. |
-| `support` | Shared helper modules from `exercises/_support/`, loaded before the user's code |
+| `support` | Shared helper modules from `exercises/_support/`, loaded before the user's code (v3) |
 | `examples` | `explanation` may be `null`. `constraints` may be empty. |
 | `compare` | `exact` (deep equality after a JSON round trip, so a tuple equals a list) or `unordered` (the top-level list is compared as a multiset) |
 | `source` | `null` for original exercises. For imported ones: `{name, url, license, originalSource, originalSourceUrl}`, shown as an attribution line under the prompt. |
@@ -106,14 +116,14 @@ exercises/<slug>/
 |---|---|
 | Value | `{"args": {"param": value, ...}, "expected": value}` |
 | Exception | `{"args": {...}, "error": {"type": "ValueError", "message": "..." \| null}}`. The class name must match, and `args[0]` must too unless `message` is `null`. |
-| Script | `{"script": [step, ...]}`, for class-based exercises (below) |
+| Script | `{"script": [step, ...]}`, for class-based exercises (below; v2) |
 
 - **Optional fields on value and exception cases:**
   - `"function": "decode"` calls another exported function instead of `entrypoint`;
   - `"compare": "unordered"` overrides the exercise's comparison mode.
 - **Arguments:** `args` lists the parameters in signature order, and the harness passes them positionally, so renaming a parameter doesn't break a test. Values are plain JSON, a support value (`$list`, `$tree`), or `{"$ref": "NAME"}` for an exported name.
 
-**Script steps.** A script runs its steps in order, in one fresh namespace per case.
+**Script steps (v2).** A script runs its steps in order, in one fresh namespace per case.
 
 | Field | Meaning |
 |---|---|
@@ -147,7 +157,7 @@ A step with neither `expected` nor `error` must not raise.
 | Instances of the user's own classes | `{"__class__": "Point", <public attributes>}` |
 | Anything else | `{"__repr__": "..."}` |
 
-**Support types (`exercises/_support/`):**
+**Support types (`exercises/_support/`, v3):**
 - **`linked_list.py`:** `ListNode(val, next)`. In `args`, `{"$list": [1, 2, 3]}` builds a chain, and `{"$list": [3, 0, 1, 2], "$cycleAt": 1}` builds one with a cycle. Serialisation stops after 10,000 nodes, so a cycle can't hang it.
 - **`tree.py`:** `TreeNode(val, left, right)`, built from `{"$tree": [1, null, 2]}` in level order with `null` gaps.
 - **In the starter:** the class definition appears as a comment, because the real class comes from the support module.
@@ -255,7 +265,12 @@ All JSON is camelCase through a shared `CamelModel`. Unknown `/api/*` paths retu
 **Configuration** (server-side, in `.env`):
 - `LLM_BASE_URL`, which must include `/v1`;
 - `LLM_MODEL`;
-- `LLM_API_KEY`. When it is empty, the tutor is disabled and the rest of the app works normally.
+- `LLM_API_KEY`. When it is empty, the tutor is disabled and the rest of the app works normally. `GET /api/tutor/status` returns `{enabled: false}`, and every tutor endpoint returns 503 without calling the provider.
+
+**Tutor button:** the tutor lives behind an **AI tutor** button in the workspace toolbar, next to Run and Submit.
+- **Configured:** the button toggles a chat drawer on the right of the workspace, holding the Hint, Review, Mock interview and "Show full solution" actions, the conversation and the chat box. The drawer's open or closed state is remembered per browser.
+- **Not configured** (`enabled: false`): the button is shown **greyed out**, with the tooltip "AI tutor not configured". It stays clickable (`aria-disabled`, not `disabled`). A click opens a **warning popup**, "AI tutor is not configured. Set `LLM_API_KEY` in `.env` and restart the app.", with an OK button. No drawer opens and no tutor request is sent.
+- The frontend reads `GET /api/tutor/status` once per page load, so changing `.env` takes effect after a restart and a reload.
 
 The call is `litellm.completion(model=f"openai/{LLM_MODEL}", api_base=LLM_BASE_URL, api_key=LLM_API_KEY, messages=..., reasoning_effort="low")`, made only through `services.tutor._complete`, which every test stubs.
 
@@ -287,10 +302,11 @@ Static export, so pages take query parameters instead of dynamic routes.
   - a table showing status, title, difficulty and topics;
   - filters kept in the URL.
 - **`/problem/?slug=`, the workspace:**
-  - **Left tabs:** Description (with the attribution line), Attempts (§11) and Tutor (the action buttons, "Show full solution", the conversation and a chat box).
+  - **Left tabs:** Description (with the attribution line) and Attempts (§11).
+  - **Toolbar:** Reset, Run, Submit and the **AI tutor** button, which opens the chat drawer (§8).
   - **Right pane:** the CodeMirror editor with Reset, Run and Submit, and a results panel with the verdict banner, expandable sample cases and the hidden summary.
   - **Autosave:** 800 ms after the last edit, one save at a time with the newest winning, flushed on page hide, and a Saved / Saving… / Not saved indicator.
-  - **Unavailable states:** a disabled runner or tutor shows its notice.
+  - **Unavailable states:** a disabled runner disables Run and Submit and shows its setup message. An unconfigured tutor greys out the AI tutor button and shows the warning popup on click (§8).
   - **Keyboard:** `Ctrl/Cmd+Enter` runs and `Ctrl/Cmd+Shift+Enter` submits.
 - **`/login/` and `/signup/`:** `/signup/` shows "Sign-up is closed" when it is closed. Any 401 redirects to `/login/`.
 - **`/submissions/`:** history across problems (§11).
@@ -333,21 +349,9 @@ The target is about 150 exercises across 18 pattern categories:
 
 | Source | Count | When |
 |---|---|---|
-| Imported Exercism function-style exercises (MIT) | 51 | Imported |
-| Imported Exercism class-based exercises, using script cases | about 37 | Phase 7 |
-| Seed exercises | 6 | Phases 3 and 8 |
-| Original pattern exercises | 60 | Phase 10 |
-
-**Seed exercises:**
-
-| Slug | Difficulty | Topics | Gist |
-|---|---|---|---|
-| `merge-inventory-counts` | easy | dictionaries | Combine `(sku, qty)` counts from several warehouses. Return the SKUs whose total is below a reorder threshold, sorted by total and then by SKU. **The vertical-slice exercise.** |
-| `group-customer-emails` | medium | grouping, dictionaries | Normalise email addresses (case, dots and `+tag` in the local part for listed providers) and group customer ids that share one inbox |
-| `common-free-windows` | medium | sorting, intervals | Free windows of at least `duration` minutes shared by every attendee within a working day |
-| `peak-request-window` | medium | sliding-window | The most requests in any window of `w` seconds, and the earliest start that reaches it |
-| `round-robin-jobs` | medium | queues, simulation | A time-quantum scheduler with jobs arriving over time. Return the completion order and the finish times. |
-| `settle-transactions` | hard | simulation, dictionaries, sorting | Apply deposits, withdrawals and transfers in timestamp order, ignore duplicate ids, reject overdrafts, and return the balances and the rejections with reasons |
+| Imported Exercism function-style exercises (MIT) | 51 | v1 (already imported) |
+| Imported Exercism class-based exercises, using script cases | about 37 | v2, Phase 8 |
+| Original pattern exercises | 60 | v3, Phase 9 |
 
 **Exercism import (`scripts/import_exercism.py`):**
 - **What it does:** it reads a local clone of `github.com/exercism/python` using only the standard library. It parses the generated unittest files with `ast` and never runs code from the clone.
@@ -360,7 +364,7 @@ The target is about 150 exercises across 18 pattern categories:
 - **Re-runs:** re-running rewrites only the curated slugs.
 - **Selection:** interview-relevant, non-deprecated exercises only.
 - **Excluded:** trivia and songs; randomness (`robot-name`, `simple-cipher`); floats and operator overloading (`darts`, `space-age`, `rational-numbers`, `complex-numbers`); callbacks (`react`); I/O (`grep`, `paasio`); dates (`meetup`, `gigasecond`); refactoring exercises (`ledger`, `markdown`).
-- **Class-based tests (Phase 7):** a straight-line test method becomes a script.
+- **Class-based tests (v2, Phase 8):** a straight-line test method becomes a script.
   - `x = Name(...)` becomes a `let` step, and a bare `x.method(...)` becomes a step.
   - Assertions on a call chain, optionally wrapped in `repr`, `str`, `len`, `bool` or `list`, become a step with a `view` and `expected`.
   - `assertIn` and `assertNotIn` become a `contains` view, and `assertTrue` and `assertFalse` become a `bool` view.
@@ -368,7 +372,7 @@ The target is about 150 exercises across 18 pattern categories:
   - Expected values built from stub classes (such as `TreeNode` and `Point`) are converted to the `__class__` form.
   - Tests the importer can't convert go into hand-written files in `scripts/exercism_manual/<slug>.json`, or the exercise is left out.
 
-| Phase 7 area | Exercises |
+| Phase 8 area | Exercises |
 |---|---|
 | Linked structures | `linked-list`, `simple-linked-list`, `circular-buffer` |
 | Trees | `binary-search-tree`, `zipper`, `pov`, `tree-building` |
@@ -376,13 +380,13 @@ The target is about 150 exercises across 18 pattern categories:
 | Design and state | `custom-set`, `clock`, `bank-account`, `grade-school`, `high-scores`, `matrix`, `kindergarten-garden`, `bowling`, `scale-generator`, `allergies`, `rest-api` |
 | Validation and parsing | `luhn`, `phone-number`, `sublist`, `yacht`, `proverb`, `pascals-triangle`, `palindrome-products`, `relative-distance`, `save-the-cow` |
 
-**Pattern coverage and original exercises (Phase 10):**
+**Pattern coverage and original exercises (v3, Phase 9):**
 
 | Pattern | Existing | New | Original exercises |
 |---|---|---|---|
-| Arrays & hashing | anagram, isogram, pangram, word-count, scrabble-score, tournament, poker, custom-set, high-scores, grade-school, two seeds | 2 | `running-balance-queries` (prefix sums for the net change between days), `longest-version-streak` (the longest run of consecutive versions, O(n)) |
+| Arrays & hashing | anagram, isogram, pangram, word-count, scrabble-score, tournament, poker, custom-set, high-scores, grade-school | 2 | `running-balance-queries` (prefix sums for the net change between days), `longest-version-streak` (the longest run of consecutive versions, O(n)) |
 | Two pointers | pythagorean-triplet | 4 | `ticket-code-palindrome` (allowing one deletion), `pair-within-budget`, `zero-sum-adjustments` (unique triples), `gutter-capacity` (water held between roof heights) |
-| Sliding window | series, largest-series-product, peak-request-window | 3 | `longest-unique-session`, `skills-covering-shift` (the shortest window covering required counts), `rolling-max-latency` (monotonic deque) |
+| Sliding window | series, largest-series-product | 3 | `longest-unique-session`, `skills-covering-shift` (the shortest window covering required counts), `rolling-max-latency` (monotonic deque) |
 | Stack | matching-brackets, forth | 3 | `next-warmer-reading` (monotonic stack), `largest-billboard` (the largest rectangle under a histogram), `undoable-editor` (undo and redo, script) |
 | Binary search | binary-search, square-root | 4 | `rotated-log-search`, `minimum-truck-capacity` (search on the answer), `sorted-seat-map` (a row- and column-sorted grid), `versioned-config-store` (get at a timestamp, script) |
 | Linked lists | linked-list, simple-linked-list, circular-buffer | 5 | `reverse-playlist`, `loop-detector` (cycle start), `drop-nth-from-end`, `merge-sorted-feeds` (k-way merge with a heap), `lru-session-cache` (script) |
@@ -395,7 +399,7 @@ The target is about 150 exercises across 18 pattern categories:
 | 1-D DP | change, book-store | 4 | `staircase-steps`, `house-heist-planner` (with a circular-street flag), `message-decodings`, `longest-rising-trend` (LIS in O(n log n)) |
 | 2-D DP | knapsack | 4 | `grid-routes` (with blocked cells), `shared-subsequence` (LCS), `weighted-edit-cost`, `change-combinations` |
 | Greedy | roman-numerals, book-store | 2 | `relay-reachability` (reachable, and the minimum hops), `fuel-loop` (the circular route's starting station) |
-| Intervals | common-free-windows | 3 | `insert-maintenance-window`, `rooms-needed` (sweep line), `cancel-fewest-bookings` |
+| Intervals | none | 3 | `insert-maintenance-window`, `rooms-needed` (sweep line), `cancel-fewest-bookings` |
 | Math & geometry | prime-factors, sieve, all-your-base, perfect-numbers, spiral-matrix, game-of-life, affine-cipher and others | 0 | none |
 | Bit manipulation | secret-handshake, variable-length-quantity | 1 | `odd-badge-out` (the single unpaired id, in O(1) space) |
 
@@ -490,10 +494,10 @@ uv run --locked pytest tests/unit/test_judge.py::test_unordered_compare
 **E2E** (`e2e/`, Playwright against the compose stack on a fresh volume):
 - accounts and the sign-up gate;
 - an accepted submit, a wrong answer, a timeout and a syntax error;
-- the tutor disabled;
+- the tutor disabled: with no `LLM_API_KEY`, the AI tutor button is greyed out, a click shows the warning popup and opens no drawer, and Run and Submit still work;
 - the runner unavailable;
 - history and Load into editor;
-- a class-based exercise.
+- a class-based exercise (added in v2).
 
 **Exercise page check** (`e2e/exercise-pages.spec.ts`). One test per exercise is generated from the `exercises/` folder. For each one, it:
 - opens `/problem/?slug=…`;
@@ -515,10 +519,12 @@ Claude reads page text (`get_page_text` or `read_page`) where it can, takes scre
 
 # Implementation plan
 
-Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: build, test, review the backend diff, open the PR, and update `CLAUDE.md`. Phase 10's setup and batches are subtasks of VCP-11.
+Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: build, test, review the backend diff, open the PR, and update `CLAUDE.md`. Tickets are labelled `v1`, `v2` or `v3`. Phase 9's setup and batches are subtasks of VCP-11.
+
+## v1: the complete app with 51 exercises
 
 ### Phase 0: Project setup · VCP-1
-- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, with the Phase 10 subtasks VCP-12 to VCP-18).
+- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, with the Phase 9 subtasks VCP-12 to VCP-18; VCP-9 is closed).
 - [x] Create the git repository, `.gitignore` and the GitHub repository.
 - [ ] Add `.gitattributes` (`* text=auto`, `*.sh eol=lf`) and `.dockerignore`.
 - [x] Add `.env.example` and a local `.env` (§13).
@@ -554,8 +560,8 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 - [ ] Tests: unit, API, integration (expiry, revocation, cascade, concurrent first sign-up) and vitest.
 - [ ] Verify on a fresh volume: sign up, reload, sign out, see sign-up closed, sign in, and run the reset command.
 
-### Phase 3: Vertical slice, `merge-inventory-counts` end to end · VCP-4
-- [ ] Write `exercises/merge-inventory-counts/` with at least 2 samples and at least 8 hidden cases (empty input, a threshold tie, duplicate SKUs, zero counts).
+### Phase 3: Vertical slice, `binary-search` end to end · VCP-4
+- [ ] Rename `functions` to `exports` in `scripts/import_exercism.py` and re-import, so the v1 files already use the final format.
 - [ ] `services/catalog.py`: load and validate every exercise at startup, including the imported ones, and keep the catalog on `app.state`.
 - [ ] `GET /api/exercises` (filters, search, status) and `GET /api/exercises/{slug}`.
 - [ ] `runner/Dockerfile` and `harness.py`: value and exception cases, positional args, the per-case timer, per-case stdout capture, and results on fd 3.
@@ -583,8 +589,8 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 - [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
 - [ ] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
 - [ ] The solution endpoint and the "Show full solution" confirm flow.
-- [ ] Frontend Tutor tab: actions, the conversation (Markdown), chat, New conversation, the disabled state and a pending indicator.
-- [ ] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, and everything working with the tutor disabled.
+- [ ] Frontend: the **AI tutor** toolbar button and chat drawer (actions, the conversation in Markdown, chat, New conversation, a pending indicator). When `enabled` is false, the button is greyed out (`aria-disabled`, with a tooltip) and a click shows the "not configured" warning popup instead of opening the drawer.
+- [ ] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, every tutor endpoint returning 503 without a provider call when the key is empty, and vitest for the button (greyed out, popup on click, no drawer and no request when disabled; drawer toggles when enabled).
 - [ ] Smoke test with a real key: a hint gives no code, a review covers complexity, and the mock interview asks one question at a time.
 
 ### Phase 6: Attempt history (§11) · VCP-7
@@ -595,27 +601,8 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 - [ ] `/submissions/`: the progress header, filters in the URL, the table, Load more and Open in workspace.
 - [ ] Tests: API (filters, paging, 404 isolation, no hidden data), integration (the streak across time zones) and vitest.
 
-### Phase 7: Class-based exercises (§4, §12) · VCP-8
-- [ ] Catalog: the value, exception and script case union, `exports` (renamed from `functions` in the imported exercises), and script name validation.
-- [ ] Harness: script execution (`call`, `args: null`, `then`, `let`, `$ref`, `view`) and serialisation.
-- [ ] Judge: per-step checks, expected and unexpected raises, and the first failing step.
-- [ ] Frontend and tutor: render scripts as Python and highlight the failing step. Extend the sentinel test to scripts.
-- [ ] Importer: script conversion, the extra assertions, the `__class__` expected values, `scripts/exercism_manual/`, and the Phase 7 exercise list.
-- [ ] Re-import, then run the sandbox suite and the exercise page check on every exercise.
-- [ ] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
-- [ ] Tests: script validation, serialisation, `view`, `$ref`, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
-
-### Phase 8: Seed exercises · VCP-9
-- [ ] `group-customer-emails`
-- [ ] `common-free-windows`
-- [ ] `peak-request-window`
-- [ ] `round-robin-jobs`
-- [ ] `settle-transactions` (at least 10 hidden cases: duplicates, overdrafts, out-of-order timestamps, unknown accounts)
-- [ ] Each has at least 2 samples and at least 8 hidden cases, including a performance case where the topic needs one. The solution is accepted and the starter rejected, the exercise page check passes, and the diff touches only `exercises/`.
-- [ ] Claude browser check of 1–2 of the five (§15).
-
-### Phase 9: End-to-end verification and documentation · VCP-10
-- [ ] Playwright scenarios (§15), and the exercise page check across the whole library.
+### Phase 7: End-to-end verification and documentation · VCP-10
+- [ ] Playwright scenarios (§15), and the exercise page check across all 51 exercises.
 - [ ] Run the page check in CI on every PR that touches `exercises/`, `runner/` or `frontend/`.
 - [ ] The full check suite passes: backend, frontend and e2e.
 - [ ] A minimal `README.md` covering:
@@ -624,7 +611,21 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
   - enabling the tutor;
   - adding an exercise.
 
-### Phase 10: Original pattern exercises (§12) · VCP-11
+## v2: class-based exercises
+
+### Phase 8: Class-based exercises (§4, §12) · VCP-8
+- [ ] Catalog: the value, exception and script case union, and script name validation against `exports` and earlier `let` variables.
+- [ ] Harness: script execution (`call`, `args: null`, `then`, `let`, `$ref`, `view`) and serialisation.
+- [ ] Judge: per-step checks, expected and unexpected raises, and the first failing step.
+- [ ] Frontend and tutor: render scripts as Python and highlight the failing step. Extend the sentinel test to scripts.
+- [ ] Importer: script conversion, the extra assertions, the `__class__` expected values, `scripts/exercism_manual/`, and the Phase 8 exercise list.
+- [ ] Re-import, then run the sandbox suite and the exercise page check on every exercise.
+- [ ] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
+- [ ] Tests: script validation, serialisation, `view`, `$ref`, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
+
+## v3: original pattern exercises
+
+### Phase 9: Original pattern exercises (§12) · VCP-11
 
 **Setup · VCP-12**
 - [ ] Make the `pattern` field required, add the new topics, and add the coverage test.
