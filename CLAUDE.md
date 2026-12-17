@@ -20,7 +20,7 @@ No application code yet. Phase 0 was merged in PR #1, except `.gitattributes` an
 
 | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|
-| 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged (`.gitattributes`, `.dockerignore` open) | #1 |
+| 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged (`.gitattributes`, `.dockerignore` open) | #1, #2 |
 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Not started | – |
 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Not started | – |
 | 3 | Vertical slice: exercise 1, library, editor, sandbox Run/Submit | VCP-4 | Not started | – |
