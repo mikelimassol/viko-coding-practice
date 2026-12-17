@@ -1,0 +1,12 @@
+[
+  {"args": {"sentence": "the quick brown fox jumps over the lazy dog"}, "expected": true},
+  {"args": {"sentence": "a quick movement of the enemy will jeopardize five gunboats"}, "expected": false},
+  {"args": {"sentence": "five boxing wizards jump quickly at it"}, "expected": false},
+  {"args": {"sentence": "the_quick_brown_fox_jumps_over_the_lazy_dog"}, "expected": true},
+  {"args": {"sentence": "the 1 quick brown fox jumps over the 2 lazy dogs"}, "expected": true},
+  {"args": {"sentence": "7h3 qu1ck brown fox jumps ov3r 7h3 lazy dog"}, "expected": false},
+  {"args": {"sentence": "\"Five quacking Zephyrs jolt my wax bed.\""}, "expected": true},
+  {"args": {"sentence": "abcdefghijklm ABCDEFGHIJKLM"}, "expected": false},
+  {"args": {"sentence": "bcdefghijklmnopqrstuvwxyz"}, "expected": false},
+  {"args": {"sentence": "abcdefghijklmnopqrstuvwxy"}, "expected": false}
+]

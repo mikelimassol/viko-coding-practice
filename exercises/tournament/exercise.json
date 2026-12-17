@@ -1,0 +1,37 @@
+{
+  "slug": "tournament",
+  "title": "Tournament",
+  "difficulty": "medium",
+  "topics": [
+    "dictionaries",
+    "sorting",
+    "parsing"
+  ],
+  "entrypoint": "tally",
+  "functions": [
+    "tally"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "tally([])",
+      "output": "['Team                           | MP |  W |  D |  L |  P']",
+      "explanation": null
+    },
+    {
+      "input": "tally(['Allegoric Alaskans;Blithering Badgers;win'])",
+      "output": "['Team                           | MP |  W |  D |  L |  P', 'Allegoric Alaskans             |  1 |  1 |  0 |  0 |  3', 'Blithering Badgers             |  1 |  0 |  0 |  1 |  0']",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 138,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/tournament",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

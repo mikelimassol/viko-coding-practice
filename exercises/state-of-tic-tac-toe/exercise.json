@@ -1,0 +1,36 @@
+{
+  "slug": "state-of-tic-tac-toe",
+  "title": "State of Tic-Tac-Toe",
+  "difficulty": "easy",
+  "topics": [
+    "matrix",
+    "simulation"
+  ],
+  "entrypoint": "gamestate",
+  "functions": [
+    "gamestate"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "gamestate(['XOO', 'X  ', 'X  '])",
+      "output": "'win'",
+      "explanation": null
+    },
+    {
+      "input": "gamestate(['OXO', ' X ', ' X '])",
+      "output": "'win'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 145,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/state-of-tic-tac-toe",
+    "license": "MIT",
+    "originalSource": "Created by Sascha Mann for the Julia track of the Exercism Research Experiment.",
+    "originalSourceUrl": "https://github.com/exercism/research_experiment_1/tree/julia-dev/exercises/julia-1-a"
+  }
+}

@@ -1,0 +1,4 @@
+[
+  {"args": {"sentence": "word"}, "expected": {"word": 1}},
+  {"args": {"sentence": "one of each"}, "expected": {"one": 1, "of": 1, "each": 1}}
+]

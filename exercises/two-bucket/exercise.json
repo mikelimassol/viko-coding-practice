@@ -1,0 +1,35 @@
+{
+  "slug": "two-bucket",
+  "title": "Two Bucket",
+  "difficulty": "medium",
+  "topics": [
+    "graphs"
+  ],
+  "entrypoint": "measure",
+  "functions": [
+    "measure"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "measure(3, 5, 1, 'one')",
+      "output": "[4, 'one', 5]",
+      "explanation": null
+    },
+    {
+      "input": "measure(3, 5, 1, 'two')",
+      "output": "[8, 'two', 3]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 149,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/two-bucket",
+    "license": "MIT",
+    "originalSource": "Water Pouring Problem",
+    "originalSourceUrl": "https://demonstrations.wolfram.com/WaterPouringProblem/"
+  }
+}

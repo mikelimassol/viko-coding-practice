@@ -1,0 +1,4 @@
+[
+  {"args": {"limit": 1, "multiples": [3, 5]}, "expected": 0},
+  {"args": {"limit": 4, "multiples": [3, 5]}, "expected": 3}
+]

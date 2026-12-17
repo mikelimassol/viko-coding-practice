@@ -1,0 +1,37 @@
+{
+  "slug": "rail-fence-cipher",
+  "title": "Rail Fence Cipher",
+  "difficulty": "medium",
+  "topics": [
+    "strings",
+    "simulation"
+  ],
+  "entrypoint": "encode",
+  "functions": [
+    "encode",
+    "decode"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "encode('XOXOXOXOXOXOXOXOXO', 2)",
+      "output": "'XXXXXXXXXOOOOOOOOO'",
+      "explanation": null
+    },
+    {
+      "input": "encode('WEAREDISCOVEREDFLEEATONCE', 3)",
+      "output": "'WECRLTEERDSOEEFEAOCAIVDEN'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 133,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/rail-fence-cipher",
+    "license": "MIT",
+    "originalSource": "Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Transposition_cipher#Rail_Fence_cipher"
+  }
+}

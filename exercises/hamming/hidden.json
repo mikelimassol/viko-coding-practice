@@ -1,0 +1,9 @@
+[
+  {"args": {"strand_a": "G", "strand_b": "T"}, "expected": 1},
+  {"args": {"strand_a": "GGACTGAAATCTG", "strand_b": "GGACTGAAATCTG"}, "expected": 0},
+  {"args": {"strand_a": "GGACGGATTCTG", "strand_b": "AGGACGGATTCT"}, "expected": 9},
+  {"args": {"strand_a": "AATG", "strand_b": "AAA"}, "error": {"type": "ValueError", "message": "Strands must be of equal length."}},
+  {"args": {"strand_a": "ATA", "strand_b": "AGTG"}, "error": {"type": "ValueError", "message": "Strands must be of equal length."}},
+  {"args": {"strand_a": "", "strand_b": "G"}, "error": {"type": "ValueError", "message": "Strands must be of equal length."}},
+  {"args": {"strand_a": "G", "strand_b": ""}, "error": {"type": "ValueError", "message": "Strands must be of equal length."}}
+]

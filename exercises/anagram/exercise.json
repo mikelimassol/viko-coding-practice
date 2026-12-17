@@ -1,0 +1,37 @@
+{
+  "slug": "anagram",
+  "title": "Anagram",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "dictionaries",
+    "sorting"
+  ],
+  "entrypoint": "find_anagrams",
+  "functions": [
+    "find_anagrams"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "find_anagrams('diaper', ['hello', 'world', 'zombies', 'pants'])",
+      "output": "[]",
+      "explanation": null
+    },
+    {
+      "input": "find_anagrams('solemn', ['lemons', 'cherry', 'melons'])",
+      "output": "['lemons', 'melons']",
+      "explanation": null
+    }
+  ],
+  "compare": "unordered",
+  "timeLimitMs": 2000,
+  "order": 100,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/anagram",
+    "license": "MIT",
+    "originalSource": "Inspired by the Extreme Startup game",
+    "originalSourceUrl": "https://github.com/rchatley/extreme_startup"
+  }
+}

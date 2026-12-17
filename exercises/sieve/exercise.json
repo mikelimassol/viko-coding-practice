@@ -1,0 +1,35 @@
+{
+  "slug": "sieve",
+  "title": "Sieve",
+  "difficulty": "easy",
+  "topics": [
+    "math"
+  ],
+  "entrypoint": "primes",
+  "functions": [
+    "primes"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "primes(1)",
+      "output": "[]",
+      "explanation": null
+    },
+    {
+      "input": "primes(2)",
+      "output": "[2]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 115,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/sieve",
+    "license": "MIT",
+    "originalSource": "Sieve of Eratosthenes at Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Sieve_of_Eratosthenes"
+  }
+}

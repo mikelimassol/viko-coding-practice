@@ -1,0 +1,17 @@
+[
+  {"args": {"sentence": "one fish two fish red fish blue fish"}, "expected": {"one": 1, "fish": 4, "two": 1, "red": 1, "blue": 1}},
+  {"args": {"sentence": "one,two,three"}, "expected": {"one": 1, "two": 1, "three": 1}},
+  {"args": {"sentence": "one,\ntwo,\nthree"}, "expected": {"one": 1, "two": 1, "three": 1}},
+  {"args": {"sentence": "car: carpet as java: javascript!!&@$%^&"}, "expected": {"car": 1, "carpet": 1, "as": 1, "java": 1, "javascript": 1}},
+  {"args": {"sentence": "testing, 1, 2 testing"}, "expected": {"testing": 2, "1": 1, "2": 1}},
+  {"args": {"sentence": "go Go GO Stop stop"}, "expected": {"go": 3, "stop": 2}},
+  {"args": {"sentence": "'First: don't laugh. Then: don't cry. You're getting it.'"}, "expected": {"first": 1, "don't": 2, "laugh": 1, "then": 1, "cry": 1, "you're": 1, "getting": 1, "it": 1}},
+  {"args": {"sentence": "Joe can't tell between 'large' and large."}, "expected": {"joe": 1, "can't": 1, "tell": 1, "between": 1, "large": 2, "and": 1}},
+  {"args": {"sentence": "Joe can't tell between app, apple and a."}, "expected": {"joe": 1, "can't": 1, "tell": 1, "between": 1, "app": 1, "apple": 1, "and": 1, "a": 1}},
+  {"args": {"sentence": " multiple   whitespaces"}, "expected": {"multiple": 1, "whitespaces": 1}},
+  {"args": {"sentence": ",\n,one,\n ,two \n 'three'"}, "expected": {"one": 1, "two": 1, "three": 1}},
+  {"args": {"sentence": "can, can't, 'can't'"}, "expected": {"can": 1, "can't": 2}},
+  {"args": {"sentence": "rah rah ah ah ah\troma roma ma\tga ga oh la la\twant your bad romance"}, "expected": {"rah": 2, "ah": 3, "roma": 2, "ma": 1, "ga": 2, "oh": 1, "la": 2, "want": 1, "your": 1, "bad": 1, "romance": 1}},
+  {"args": {"sentence": "hey,my_spacebar_is_broken"}, "expected": {"hey": 1, "my": 1, "spacebar": 1, "is": 1, "broken": 1}},
+  {"args": {"sentence": "''hey''"}, "expected": {"hey": 1}}
+]

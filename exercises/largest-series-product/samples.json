@@ -1,0 +1,4 @@
+[
+  {"args": {"series": "29", "size": 2}, "expected": 18},
+  {"args": {"series": "0123456789", "size": 2}, "expected": 72}
+]

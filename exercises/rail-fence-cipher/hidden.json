@@ -1,0 +1,6 @@
+[
+  {"function": "encode", "args": {"message": "EXERCISES", "rails": 4}, "expected": "ESXIEECSR"},
+  {"function": "decode", "args": {"encoded_message": "TEITELHDVLSNHDTISEIIEA", "rails": 3}, "expected": "THEDEVILISINTHEDETAILS"},
+  {"function": "decode", "args": {"encoded_message": "EIEXMSMESAORIWSCE", "rails": 5}, "expected": "EXERCISMISAWESOME"},
+  {"function": "decode", "args": {"encoded_message": "133714114238148966225439541018335470986172518171757571896261", "rails": 6}, "expected": "112358132134558914423337761098715972584418167651094617711286"}
+]

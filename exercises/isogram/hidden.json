@@ -1,0 +1,14 @@
+[
+  {"args": {"phrase": "eleven"}, "expected": false},
+  {"args": {"phrase": "zzyzx"}, "expected": false},
+  {"args": {"phrase": "subdermatoglyphic"}, "expected": true},
+  {"args": {"phrase": "Alphabet"}, "expected": false},
+  {"args": {"phrase": "alphAbet"}, "expected": false},
+  {"args": {"phrase": "thumbscrew-japingly"}, "expected": true},
+  {"args": {"phrase": "thumbscrew-jappingly"}, "expected": false},
+  {"args": {"phrase": "six-year-old"}, "expected": true},
+  {"args": {"phrase": "Emily Jung Schwartzkopf"}, "expected": true},
+  {"args": {"phrase": "accentor"}, "expected": false},
+  {"args": {"phrase": "angola"}, "expected": false},
+  {"args": {"phrase": "up-to-date"}, "expected": false}
+]

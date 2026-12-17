@@ -1,0 +1,4 @@
+[
+  {"args": {"number": 6}, "expected": "perfect"},
+  {"args": {"number": 28}, "expected": "perfect"}
+]

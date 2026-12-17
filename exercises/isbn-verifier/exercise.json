@@ -1,0 +1,36 @@
+{
+  "slug": "isbn-verifier",
+  "title": "ISBN Verifier",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "math"
+  ],
+  "entrypoint": "is_valid",
+  "functions": [
+    "is_valid"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "is_valid('3-598-21508-8')",
+      "output": "True",
+      "explanation": null
+    },
+    {
+      "input": "is_valid('3-598-21508-9')",
+      "output": "False",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 109,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/isbn-verifier",
+    "license": "MIT",
+    "originalSource": "Converting a string into a number and some basic processing utilizing a relatable real world example.",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/International_Standard_Book_Number#ISBN-10_check_digit_calculation"
+  }
+}

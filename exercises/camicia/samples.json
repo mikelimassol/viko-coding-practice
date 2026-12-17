@@ -1,0 +1,4 @@
+[
+  {"args": {"player_a": ["2"], "player_b": ["3"]}, "expected": {"status": "finished", "cards": 2, "tricks": 1}},
+  {"args": {"player_a": ["2", "4"], "player_b": ["3"]}, "expected": {"status": "finished", "cards": 3, "tricks": 1}}
+]

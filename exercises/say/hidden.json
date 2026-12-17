@@ -1,0 +1,20 @@
+[
+  {"args": {"number": 14}, "expected": "fourteen"},
+  {"args": {"number": 20}, "expected": "twenty"},
+  {"args": {"number": 22}, "expected": "twenty-two"},
+  {"args": {"number": 30}, "expected": "thirty"},
+  {"args": {"number": 99}, "expected": "ninety-nine"},
+  {"args": {"number": 100}, "expected": "one hundred"},
+  {"args": {"number": 123}, "expected": "one hundred twenty-three"},
+  {"args": {"number": 200}, "expected": "two hundred"},
+  {"args": {"number": 999}, "expected": "nine hundred ninety-nine"},
+  {"args": {"number": 1000}, "expected": "one thousand"},
+  {"args": {"number": 1234}, "expected": "one thousand two hundred thirty-four"},
+  {"args": {"number": 1000000}, "expected": "one million"},
+  {"args": {"number": 1002345}, "expected": "one million two thousand three hundred forty-five"},
+  {"args": {"number": 1000000000}, "expected": "one billion"},
+  {"args": {"number": 987654321123}, "expected": "nine hundred eighty-seven billion six hundred fifty-four million three hundred twenty-one thousand one hundred twenty-three"},
+  {"args": {"number": -1}, "error": {"type": "ValueError", "message": "input out of range"}},
+  {"args": {"number": 1000000000000}, "error": {"type": "ValueError", "message": "input out of range"}},
+  {"args": {"number": 170}, "expected": "one hundred seventy"}
+]

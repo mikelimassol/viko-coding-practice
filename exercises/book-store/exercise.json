@@ -1,0 +1,36 @@
+{
+  "slug": "book-store",
+  "title": "Book Store",
+  "difficulty": "hard",
+  "topics": [
+    "dynamic-programming",
+    "greedy"
+  ],
+  "entrypoint": "total",
+  "functions": [
+    "total"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "total([1])",
+      "output": "800",
+      "explanation": null
+    },
+    {
+      "input": "total([2, 2])",
+      "output": "1600",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 142,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/book-store",
+    "license": "MIT",
+    "originalSource": "Inspired by the harry potter kata from Cyber-Dojo.",
+    "originalSourceUrl": "https://cyber-dojo.org/creator/home"
+  }
+}

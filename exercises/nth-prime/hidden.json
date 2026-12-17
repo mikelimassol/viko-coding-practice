@@ -1,0 +1,5 @@
+[
+  {"args": {"number": 6}, "expected": 13},
+  {"args": {"number": 10001}, "expected": 104743},
+  {"args": {"number": 0}, "error": {"type": "ValueError", "message": "there is no zeroth prime"}}
+]

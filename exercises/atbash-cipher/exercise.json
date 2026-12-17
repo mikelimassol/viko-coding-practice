@@ -1,0 +1,36 @@
+{
+  "slug": "atbash-cipher",
+  "title": "Atbash Cipher",
+  "difficulty": "easy",
+  "topics": [
+    "strings"
+  ],
+  "entrypoint": "encode",
+  "functions": [
+    "encode",
+    "decode"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "encode('yes')",
+      "output": "'bvh'",
+      "explanation": null
+    },
+    {
+      "input": "encode('no')",
+      "output": "'ml'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 111,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/atbash-cipher",
+    "license": "MIT",
+    "originalSource": "Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Atbash"
+  }
+}

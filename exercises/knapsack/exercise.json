@@ -1,0 +1,35 @@
+{
+  "slug": "knapsack",
+  "title": "Knapsack",
+  "difficulty": "medium",
+  "topics": [
+    "dynamic-programming"
+  ],
+  "entrypoint": "maximum_value",
+  "functions": [
+    "maximum_value"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "maximum_value(100, [])",
+      "output": "0",
+      "explanation": null
+    },
+    {
+      "input": "maximum_value(10, [{'weight': 100, 'value': 1}])",
+      "output": "0",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 141,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/knapsack",
+    "license": "MIT",
+    "originalSource": "Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Knapsack_problem"
+  }
+}

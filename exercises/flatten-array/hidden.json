@@ -1,0 +1,11 @@
+[
+  {"args": {"iterable": [[[]]]}, "expected": []},
+  {"args": {"iterable": [1, [2, 3, 4, 5, 6, 7], 8]}, "expected": [1, 2, 3, 4, 5, 6, 7, 8]},
+  {"args": {"iterable": [0, 2, [[2, 3], 8, 100, 4, [[[50]]]], -2]}, "expected": [0, 2, 2, 3, 8, 100, 4, 50, -2]},
+  {"args": {"iterable": [1, [2, [[3]], [4, [[5]]], 6, 7], 8]}, "expected": [1, 2, 3, 4, 5, 6, 7, 8]},
+  {"args": {"iterable": [1, 2, null]}, "expected": [1, 2]},
+  {"args": {"iterable": [null, null, 3]}, "expected": [3]},
+  {"args": {"iterable": [1, null, null, 4]}, "expected": [1, 4]},
+  {"args": {"iterable": [0, 2, [[2, 3], 8, [[100]], null, [[null]]], -2]}, "expected": [0, 2, 2, 3, 8, 100, -2]},
+  {"args": {"iterable": [null, [[[null]]], null, null, [[null, null], null], null]}, "expected": []}
+]

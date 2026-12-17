@@ -1,0 +1,36 @@
+{
+  "slug": "game-of-life",
+  "title": "Conway's Game of Life",
+  "difficulty": "easy",
+  "topics": [
+    "matrix",
+    "simulation"
+  ],
+  "entrypoint": "tick",
+  "functions": [
+    "tick"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "tick([])",
+      "output": "[]",
+      "explanation": null
+    },
+    {
+      "input": "tick([[0, 0, 0], [0, 1, 0], [0, 0, 0]])",
+      "output": "[[0, 0, 0], [0, 0, 0], [0, 0, 0]]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 128,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/game-of-life",
+    "license": "MIT",
+    "originalSource": "Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life"
+  }
+}

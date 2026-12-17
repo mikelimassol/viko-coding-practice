@@ -1,0 +1,4 @@
+[
+  {"args": {"strand_a": "", "strand_b": ""}, "expected": 0},
+  {"args": {"strand_a": "A", "strand_b": "A"}, "expected": 0}
+]

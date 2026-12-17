@@ -1,0 +1,36 @@
+{
+  "slug": "satellite",
+  "title": "Satellite",
+  "difficulty": "hard",
+  "topics": [
+    "trees",
+    "recursion"
+  ],
+  "entrypoint": "tree_from_traversals",
+  "functions": [
+    "tree_from_traversals"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "tree_from_traversals([], [])",
+      "output": "{}",
+      "explanation": null
+    },
+    {
+      "input": "tree_from_traversals(['a'], ['a'])",
+      "output": "{'v': 'a', 'l': {}, 'r': {}}",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 147,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/satellite",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

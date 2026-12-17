@@ -1,0 +1,4 @@
+[
+  {"args": {"input_base": 2, "digits": [1], "output_base": 10}, "expected": [1]},
+  {"args": {"input_base": 2, "digits": [1, 0, 1], "output_base": 10}, "expected": [5]}
+]

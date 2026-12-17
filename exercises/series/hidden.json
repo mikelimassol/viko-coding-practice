@@ -1,0 +1,11 @@
+[
+  {"args": {"series": "35", "length": 2}, "expected": ["35"]},
+  {"args": {"series": "9142", "length": 2}, "expected": ["91", "14", "42"]},
+  {"args": {"series": "777777", "length": 3}, "expected": ["777", "777", "777", "777"]},
+  {"args": {"series": "918493904243", "length": 5}, "expected": ["91849", "18493", "84939", "49390", "93904", "39042", "90424", "04243"]},
+  {"args": {"series": "12345", "length": 6}, "error": {"type": "ValueError", "message": "slice length cannot be greater than series length"}},
+  {"args": {"series": "12345", "length": 42}, "error": {"type": "ValueError", "message": "slice length cannot be greater than series length"}},
+  {"args": {"series": "12345", "length": 0}, "error": {"type": "ValueError", "message": "slice length cannot be zero"}},
+  {"args": {"series": "123", "length": -1}, "error": {"type": "ValueError", "message": "slice length cannot be negative"}},
+  {"args": {"series": "", "length": 1}, "error": {"type": "ValueError", "message": "series cannot be empty"}}
+]

@@ -1,0 +1,116 @@
+---
+paths:
+  - "backend/**"
+  - "**/compose*.yaml"
+---
+
+# Coding practice database
+
+PostgreSQL 17 through SQLAlchemy 2.x (sync engine, psycopg 3) and Alembic. The user-level `~/.claude/rules/database.md` and the `alembic-migrations` skill apply; where they differ, this file wins.
+
+Status: planned. No migration exists yet. The first migration must create exactly the schema below, and every later migration updates this file in the same change.
+
+## Connection and storage
+
+- The backend and Alembic read `DATABASE_URL` (`postgresql+psycopg://user:password@db:5432/practice`), which `compose.yaml` builds from `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` in the root `.env`.
+- Credentials live only in the git-ignored `.env`; `.env.example` holds placeholders.
+- Data lives in the named Docker volume `practice_pgdata`. Only `docker compose down --volumes` deletes it, and the stop scripts never pass that flag.
+- The `app` service waits for the `db` health check (`pg_isready`). `backend/entrypoint.sh` runs `alembic upgrade head`, then starts Uvicorn.
+
+## Sessions
+
+- Routes take a `Session` from the request-scoped `DbSession` dependency (`backend/api/dependencies.py`): commit after the route returns and before the response is sent, rollback if it raises.
+- Repositories in `backend/repositories/` take the session as an argument; mapped models live in `backend/repositories/models.py`, with the `Base` naming convention from the `alembic-migrations` skill.
+
+## Schema
+
+Accounts (PLAN.md §2.13): every user-data row has a `user_id` FK → `users.id` `ON DELETE CASCADE`, and every repository query filters by it, so another user's rows read as missing (404). `exercise_slug` is a folder name under `exercises/`. The API validates it; there is no FK, because the catalog is files. All timestamps are `timestamptz` in UTC.
+
+### users
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `integer` | Primary key `pk_users`, identity |
+| `email` | `varchar(320)` | Not null, unique `uq_users_email`. Stored trimmed and lowercase by `services/auth.py`, so uniqueness ignores case |
+| `password_hash` | `varchar(255)` | Not null. Argon2 hash (pwdlib) |
+| `created_at` | `timestamptz` | Not null, server default `now()` |
+
+### sessions
+
+One row per signed-in browser.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `integer` | Primary key `pk_sessions`, identity |
+| `user_id` | `integer` | Not null, FK `fk_sessions_user_id_users` → `users.id` `ON DELETE CASCADE`, index `ix_sessions_user_id` |
+| `token_hash` | `varchar(64)` | Not null, unique `uq_sessions_token_hash`. SHA-256 hex of the `practice_session` cookie; the token itself is never stored |
+| `expires_at` | `timestamptz` | Not null. 30 days after sign-in; expired rows are ignored and deleted at the user's next sign-in |
+| `created_at` | `timestamptz` | Not null, server default `now()` |
+
+### drafts
+
+The latest editor contents per user and exercise.
+
+| Column | Type | Notes |
+|---|---|---|
+| `user_id` | `integer` | FK `fk_drafts_user_id_users` → `users.id` `ON DELETE CASCADE` |
+| `exercise_slug` | `varchar(100)` | Primary key `pk_drafts` on `(user_id, exercise_slug)` |
+| `code` | `text` | Not null. At most 20 KB, enforced by the API |
+| `updated_at` | `timestamptz` | Not null, server default `now()`, bumped by SQLAlchemy `onupdate` |
+
+### attempts
+
+One row per Run or Submit that reached the judge, syntax errors included.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `integer` | Primary key `pk_attempts`, identity |
+| `user_id` | `integer` | Not null, FK `fk_attempts_user_id_users` → `users.id` `ON DELETE CASCADE` |
+| `exercise_slug` | `varchar(100)` | Not null |
+| `kind` | `varchar(10)` | Not null, CHECK `kind IN ('run', 'submit')` |
+| `code` | `text` | Not null. The exact code that was judged |
+| `verdict` | `varchar(20)` | Not null, CHECK `verdict IN ('accepted', 'wrong_answer', 'runtime_error', 'timeout', 'memory_exceeded', 'syntax_error', 'runner_error')` |
+| `passed_count` | `integer` | Not null, CHECK `passed_count >= 0` |
+| `total_count` | `integer` | Not null, CHECK `passed_count <= total_count` |
+| `sample_results` | `jsonb` | Not null. The per-case sample details exactly as shown to the user |
+| `hidden_summary` | `jsonb` | Null for `run`. `{total, passed, failed, errors, timeouts, firstFailedOrdinal}` only |
+| `duration_ms` | `integer` | Not null |
+| `created_at` | `timestamptz` | Not null, server default `now()` |
+
+Indexes:
+- `ix_attempts_user_id_exercise_slug_id` on `(user_id, exercise_slug, id)`, for the per-problem history and status;
+- `ix_attempts_user_id_id` on `(user_id, id)`, for the cross-problem history paged by `id`.
+
+### tutor_messages
+
+One tutor conversation per user and exercise.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `integer` | Primary key `pk_tutor_messages`, identity |
+| `user_id` | `integer` | Not null, FK `fk_tutor_messages_user_id_users` → `users.id` `ON DELETE CASCADE` |
+| `exercise_slug` | `varchar(100)` | Not null |
+| `role` | `varchar(10)` | Not null, CHECK `role IN ('user', 'assistant')` |
+| `action` | `varchar(20)` | Not null, CHECK `action IN ('hint', 'review', 'mock', 'chat', 'solution')` |
+| `content` | `text` | Not null |
+| `created_at` | `timestamptz` | Not null, server default `now()` |
+
+Index: `ix_tutor_messages_user_id_exercise_slug_created_at` on `(user_id, exercise_slug, created_at)`.
+
+## Invariants the app relies on
+
+- Every query on `drafts`, `attempts` and `tutor_messages` filters by the current user's id.
+- Sign-up is allowed only while `users` is empty, unless `ALLOW_SIGNUP=true`. The check and the insert run under `pg_advisory_xact_lock` (raw SQL, because the lock is PostgreSQL-specific), so two first sign-ups can't both succeed.
+- No column ever holds hidden-case inputs, expected outputs, actual values or stdout.
+- `attempts` is append-only: rows are never updated or deleted.
+- Run and Submit save the draft and the attempt in one transaction.
+- An exercise's status is derived per user, never stored. It is `solved` if any `submit` attempt is `accepted`, `attempted` if any attempt exists, and `not_started` otherwise. The library computes it in one grouped query.
+- If a slug leaves `exercises/`, its rows are kept and skipped in lists (logged), not deleted.
+
+## Reasons for non-obvious choices
+
+- **Opaque DB-backed sessions, not JWTs:** sign-out really revokes, and the cookie holds nothing readable.
+- **Slug, not FK:** exercises are version-controlled files (the brief), so the database cannot own their ids.
+- **JSONB for results:** they are only read back whole, in the shape the UI shows, and they follow the judge's output shape.
+- **Derived status:** a stored status could disagree with the attempts.
+- **PostgreSQL rather than the brief's SQLite:** this matches the user-level rules and the sibling `viko-*` projects (decided 2026-12-17).

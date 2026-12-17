@@ -1,0 +1,4 @@
+[
+  {"args": {"plain_text": ""}, "expected": ""},
+  {"args": {"plain_text": "... --- ..."}, "expected": ""}
+]

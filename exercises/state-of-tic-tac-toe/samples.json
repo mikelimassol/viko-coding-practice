@@ -1,0 +1,4 @@
+[
+  {"args": {"board": ["XOO", "X  ", "X  "]}, "expected": "win"},
+  {"args": {"board": ["OXO", " X ", " X "]}, "expected": "win"}
+]

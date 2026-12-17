@@ -1,0 +1,4 @@
+[
+  {"args": {"strand": "AUG"}, "expected": ["Methionine"]},
+  {"args": {"strand": "UUU"}, "expected": ["Phenylalanine"]}
+]

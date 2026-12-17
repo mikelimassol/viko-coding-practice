@@ -1,0 +1,20 @@
+[
+  {"args": {"basket": []}, "expected": 0},
+  {"args": {"basket": [1, 2]}, "expected": 1520},
+  {"args": {"basket": [1, 2, 3]}, "expected": 2160},
+  {"args": {"basket": [1, 2, 3, 4]}, "expected": 2560},
+  {"args": {"basket": [1, 2, 3, 4, 5]}, "expected": 3000},
+  {"args": {"basket": [1, 1, 2, 2, 3, 3, 4, 5]}, "expected": 5120},
+  {"args": {"basket": [1, 1, 2, 3, 4, 4, 5, 5]}, "expected": 5120},
+  {"args": {"basket": [1, 1, 2, 2, 3, 4]}, "expected": 4080},
+  {"args": {"basket": [1, 1, 2, 2, 3, 3, 4, 4, 5]}, "expected": 5560},
+  {"args": {"basket": [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]}, "expected": 6000},
+  {"args": {"basket": [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 1]}, "expected": 6800},
+  {"args": {"basket": [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 1, 2]}, "expected": 7520},
+  {"args": {"basket": [1, 1, 2, 2, 3, 3, 4, 5, 1, 1, 2, 2, 3, 3, 4, 5]}, "expected": 10240},
+  {"args": {"basket": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5]}, "expected": 14560},
+  {"args": {"basket": [1, 1, 2, 3, 4]}, "expected": 3360},
+  {"args": {"basket": [1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5]}, "expected": 10000},
+  {"args": {"basket": [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5]}, "expected": 8120},
+  {"args": {"basket": [1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 1, 2, 3]}, "expected": 8120}
+]

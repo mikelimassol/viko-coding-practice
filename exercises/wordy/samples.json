@@ -1,0 +1,4 @@
+[
+  {"args": {"question": "What is 5?"}, "expected": 5},
+  {"args": {"question": "What is 0?"}, "expected": 0}
+]

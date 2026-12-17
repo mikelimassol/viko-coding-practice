@@ -1,0 +1,36 @@
+{
+  "slug": "isogram",
+  "title": "Isogram",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "dictionaries"
+  ],
+  "entrypoint": "is_isogram",
+  "functions": [
+    "is_isogram"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "is_isogram('')",
+      "output": "True",
+      "explanation": null
+    },
+    {
+      "input": "is_isogram('isogram')",
+      "output": "True",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 101,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/isogram",
+    "license": "MIT",
+    "originalSource": "Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Isogram"
+  }
+}

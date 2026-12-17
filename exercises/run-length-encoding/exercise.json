@@ -1,0 +1,36 @@
+{
+  "slug": "run-length-encoding",
+  "title": "Run-Length Encoding",
+  "difficulty": "easy",
+  "topics": [
+    "strings"
+  ],
+  "entrypoint": "decode",
+  "functions": [
+    "encode",
+    "decode"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "encode('')",
+      "output": "''",
+      "explanation": null
+    },
+    {
+      "input": "encode('XYZ')",
+      "output": "'XYZ'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 125,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/run-length-encoding",
+    "license": "MIT",
+    "originalSource": "Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Run-length_encoding"
+  }
+}

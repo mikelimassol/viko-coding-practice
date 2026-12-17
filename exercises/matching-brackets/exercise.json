@@ -1,0 +1,36 @@
+{
+  "slug": "matching-brackets",
+  "title": "Matching Brackets",
+  "difficulty": "easy",
+  "topics": [
+    "stack",
+    "strings"
+  ],
+  "entrypoint": "is_paired",
+  "functions": [
+    "is_paired"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "is_paired('[]')",
+      "output": "True",
+      "explanation": null
+    },
+    {
+      "input": "is_paired('')",
+      "output": "True",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 119,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/matching-brackets",
+    "license": "MIT",
+    "originalSource": "Ginna Baker",
+    "originalSourceUrl": null
+  }
+}

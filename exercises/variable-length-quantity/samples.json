@@ -1,0 +1,4 @@
+[
+  {"function": "encode", "args": {"numbers": [0]}, "expected": [0]},
+  {"function": "encode", "args": {"numbers": [64]}, "expected": [64]}
+]

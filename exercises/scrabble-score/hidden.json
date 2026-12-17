@@ -1,0 +1,11 @@
+[
+  {"args": {"word": "f"}, "expected": 4},
+  {"args": {"word": "at"}, "expected": 2},
+  {"args": {"word": "zoo"}, "expected": 12},
+  {"args": {"word": "street"}, "expected": 6},
+  {"args": {"word": "quirky"}, "expected": 22},
+  {"args": {"word": "OxyphenButazone"}, "expected": 41},
+  {"args": {"word": "pinata"}, "expected": 8},
+  {"args": {"word": ""}, "expected": 0},
+  {"args": {"word": "abcdefghijklmnopqrstuvwxyz"}, "expected": 87}
+]

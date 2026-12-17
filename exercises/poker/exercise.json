@@ -1,0 +1,36 @@
+{
+  "slug": "poker",
+  "title": "Poker",
+  "difficulty": "easy",
+  "topics": [
+    "sorting",
+    "grouping"
+  ],
+  "entrypoint": "best_hands",
+  "functions": [
+    "best_hands"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "best_hands(['4S 5S 7H 8D JC'])",
+      "output": "['4S 5S 7H 8D JC']",
+      "explanation": null
+    },
+    {
+      "input": "best_hands(['4D 5S 6S 8D 3C', '2S 4C 7S 9H 10H', '3S 4S 5D 6H JH'])",
+      "output": "['3S 4S 5D 6H JH']",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 139,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/poker",
+    "license": "MIT",
+    "originalSource": "Inspired by the training course from Udacity.",
+    "originalSourceUrl": "https://www.udacity.com/course/design-of-computer-programs--cs212"
+  }
+}

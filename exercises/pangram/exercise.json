@@ -1,0 +1,36 @@
+{
+  "slug": "pangram",
+  "title": "Pangram",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "dictionaries"
+  ],
+  "entrypoint": "is_pangram",
+  "functions": [
+    "is_pangram"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "is_pangram('')",
+      "output": "False",
+      "explanation": null
+    },
+    {
+      "input": "is_pangram('abcdefghijklmnopqrstuvwxyz')",
+      "output": "True",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 102,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/pangram",
+    "license": "MIT",
+    "originalSource": "Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Pangram"
+  }
+}

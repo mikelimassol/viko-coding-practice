@@ -1,0 +1,4 @@
+[
+  {"args": {"word": "diaper", "candidates": ["hello", "world", "zombies", "pants"]}, "expected": []},
+  {"args": {"word": "solemn", "candidates": ["lemons", "cherry", "melons"]}, "expected": ["lemons", "melons"]}
+]

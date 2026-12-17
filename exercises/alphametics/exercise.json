@@ -1,0 +1,35 @@
+{
+  "slug": "alphametics",
+  "title": "Alphametics",
+  "difficulty": "medium",
+  "topics": [
+    "backtracking"
+  ],
+  "entrypoint": "solve",
+  "functions": [
+    "solve"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "solve('I + BB == ILL')",
+      "output": "{'I': 1, 'B': 9, 'L': 0}",
+      "explanation": null
+    },
+    {
+      "input": "solve('A == B')",
+      "output": "None",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 5000,
+  "order": 144,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/alphametics",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "slug": "say",
+  "title": "Say",
+  "difficulty": "easy",
+  "topics": [
+    "recursion",
+    "strings"
+  ],
+  "entrypoint": "say",
+  "functions": [
+    "say"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "say(0)",
+      "output": "'zero'",
+      "explanation": null
+    },
+    {
+      "input": "say(1)",
+      "output": "'one'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 135,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/say",
+    "license": "MIT",
+    "originalSource": "A variation on the JavaRanch CattleDrive, Assignment 4",
+    "originalSourceUrl": "https://web.archive.org/web/20240907035912/https://coderanch.com/wiki/718804"
+  }
+}
