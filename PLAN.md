@@ -526,7 +526,7 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 ### Phase 0: Project setup · VCP-1
 - [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, with the Phase 9 subtasks VCP-12 to VCP-18; VCP-9 is closed).
 - [x] Create the git repository, `.gitignore` and the GitHub repository.
-- [ ] Add `.gitattributes` (`* text=auto`, `*.sh eol=lf`) and `.dockerignore`.
+- [x] Add `.gitattributes` (`* text=auto`, `*.sh text eol=lf`) and `.dockerignore`.
 - [x] Add `.env.example` and a local `.env` (§13).
 - [x] Add `.claude/rules/database.md`, `.claude/rules/python-api-conventions.md` and `.claude/skills/openai/SKILL.md` (§13).
 - [x] Import 51 Exercism exercises and verify every reference solution in a locked-down container (§12).
