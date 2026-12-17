@@ -8,7 +8,7 @@ paths:
 
 PostgreSQL 17 through SQLAlchemy 2.x (sync engine, psycopg 3) and Alembic. The user-level `~/.claude/rules/database.md` and the `alembic-migrations` skill apply; where they differ, this file wins.
 
-Status: planned. No migration exists yet. The first migration must create exactly the schema below, and every later migration updates this file in the same change.
+Status: the first migration (`96e804253a75`) creates exactly the schema below. Every later migration updates this file in the same change.
 
 ## Connection and storage
 
@@ -95,7 +95,7 @@ One tutor conversation per user and exercise.
 | `content` | `text` | Not null |
 | `created_at` | `timestamptz` | Not null, server default `now()` |
 
-Index: `ix_tutor_messages_user_id_exercise_slug_created_at` on `(user_id, exercise_slug, created_at)`.
+Index: `ix_tutor_messages_user_id_exercise_slug_id` on `(user_id, exercise_slug, id)`. Conversations are ordered by `id`, not `created_at`: `now()` is the transaction start, so a question and its reply saved together share a timestamp.
 
 ## Invariants the app relies on
 
