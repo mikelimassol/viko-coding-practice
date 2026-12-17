@@ -12,25 +12,26 @@ A local-first Python coding interview practice app for the owner's senior Python
 
 Follow the development process and the rules for keeping this file up to date in the user-level `~/.claude/CLAUDE.md`. The Python backend will be `backend/`, and one Jira ticket and PR covers each PLAN.md phase.
 
-**Jira project:** VCP on mikelimassol.atlassian.net (board: VCP board). Phases 0–10 are VCP-1 to VCP-11, and Phase 10's setup and batches A–F are subtasks VCP-12 to VCP-18.
+**Jira project:** VCP on mikelimassol.atlassian.net (board: VCP board). Tickets are labelled `v1`, `v2` or `v3`; the phase-to-ticket mapping is in the status table below. Phase 9's setup and batches A–F are subtasks VCP-12 to VCP-18.
 
 ## Implementation status
 
 No application code yet. Phase 0 was merged in PR #1, except `.gitattributes` and `.dockerignore`: `.gitignore` (copied from `viko-prelegal`), `.env.example`, `.env`, `.claude/rules/database.md`, `.claude/rules/python-api-conventions.md` and `.claude/skills/openai/SKILL.md` exist. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP. Add the build, lint and test commands here once they exist (the planned ones are in PLAN.md §15).
 
-| Phase | Goal | Ticket | Status | PR |
-|---|---|---|---|---|
-| 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged (`.gitattributes`, `.dockerignore` open) | #1, #2 |
-| 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Not started | – |
-| 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Not started | – |
-| 3 | Vertical slice: exercise 1, library, editor, sandbox Run/Submit | VCP-4 | Not started | – |
-| 4 | Sandbox hardening and limits | VCP-5 | Not started | – |
-| 5 | AI tutor | VCP-6 | Not started | – |
-| 6 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
-| 7 | Class-based exercises: script cases, importing about 35–40 more Exercism exercises | VCP-8 | Not started | – |
-| 8 | Remaining five original exercises | VCP-9 | Not started | – |
-| 9 | E2E verification and README | VCP-10 | Not started | – |
-| 10 | About 60 original pattern exercises in 6 batches, towards about 150 (PLAN.md §12) | VCP-11 | Not started | – |
+| Version | Phase | Goal | Ticket | Status | PR |
+|---|---|---|---|---|---|
+| v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged (`.gitattributes`, `.dockerignore` open) | #1, #2 |
+| v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Not started | – |
+| v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Not started | – |
+| v1 | 3 | Vertical slice: `binary-search` end to end, library, editor, sandbox Run/Submit, `exports` rename | VCP-4 | Not started | – |
+| v1 | 4 | Sandbox hardening and limits | VCP-5 | Not started | – |
+| v1 | 5 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
+| v1 | 6 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
+| v1 | 7 | E2E verification and README (v1 release) | VCP-10 | Not started | – |
+| v2 | 8 | Class-based exercises: script cases, about 37 more Exercism exercises | VCP-8 | Not started | – |
+| v3 | 9 | About 60 original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Not started | – |
+
+VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises.
 
 ## Decisions and local setup
 
