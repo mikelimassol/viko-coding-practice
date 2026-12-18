@@ -20,7 +20,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 
 | Version | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|---|
-| v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged | #1, #2, #3, #5, #7 |
+| v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged | #1, #2, #3, #5, #7, #8 |
 | v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Merged | #6 |
 | v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Not started | – |
 | v1 | 3 | Run and Submit backend: `binary-search` end to end through the API, sandbox, judge, `exports` rename | VCP-4 | Not started | – |
