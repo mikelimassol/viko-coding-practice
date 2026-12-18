@@ -10,12 +10,15 @@ from fastapi import (
     Response,
     status,
 )
+from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from repositories.database import session_scope
 from services import auth
+from services.catalog import Catalog
 from services.models import Account
 from services.rate_limit import SlidingWindowLimiter
+from services.sandbox import Sandbox
 
 SESSION_COOKIE = "practice_session"
 
@@ -111,6 +114,50 @@ SignInLimiter = Annotated[
     SlidingWindowLimiter,
     Depends(dependency=get_sign_in_limiter),
 ]
+
+
+def get_catalog(request: Request) -> Catalog:
+    """Provide the loaded exercises.
+
+    Args:
+        request: Incoming request whose app state holds the catalog.
+
+    Returns:
+        The catalog.
+    """
+    catalog: Catalog = request.app.state.catalog
+    return catalog
+
+
+def get_sandbox(request: Request) -> Sandbox:
+    """Provide the code runner.
+
+    Args:
+        request: Incoming request whose app state holds the sandbox.
+
+    Returns:
+        The sandbox.
+    """
+    sandbox: Sandbox = request.app.state.sandbox
+    return sandbox
+
+
+def get_engine(request: Request) -> Engine:
+    """Provide the database engine, for routes that must not hold a session.
+
+    Args:
+        request: Incoming request whose app state holds the engine.
+
+    Returns:
+        The engine.
+    """
+    engine: Engine = request.app.state.engine
+    return engine
+
+
+CatalogDep = Annotated[Catalog, Depends(dependency=get_catalog)]
+SandboxDep = Annotated[Sandbox, Depends(dependency=get_sandbox)]
+EngineDep = Annotated[Engine, Depends(dependency=get_engine)]
 
 
 def set_session_cookie(

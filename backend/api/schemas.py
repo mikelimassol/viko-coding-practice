@@ -1,11 +1,13 @@
 """Pydantic request and response schemas for the HTTP API."""
 
+from datetime import datetime
 from typing import (
     Annotated,
     Literal,
 )
 
 from pydantic import (
+    AfterValidator,
     Field,
     StringConstraints,
 )
@@ -14,7 +16,41 @@ from services.auth import (
     MAX_PASSWORD_LENGTH,
     MIN_PASSWORD_LENGTH,
 )
-from services.models import CamelModel
+from services.judge import MAX_CODE_BYTES
+from services.models import (
+    CamelModel,
+    Difficulty,
+    Example,
+    ExerciseStatus,
+    HiddenSummary,
+    Kind,
+    Pattern,
+    SampleResult,
+    Source,
+    SyntaxErrorInfo,
+    ValueCase,
+    Verdict,
+)
+
+
+def _check_code_size(value: str) -> str:
+    """Reject code over the size limit, measured in UTF-8 bytes.
+
+    Args:
+        value: The code.
+
+    Returns:
+        The code, unchanged.
+
+    Raises:
+        ValueError: If it is longer than ``MAX_CODE_BYTES`` bytes.
+    """
+    if len(value.encode(encoding="utf-8", errors="surrogatepass")) > MAX_CODE_BYTES:
+        raise ValueError(f"code is over {MAX_CODE_BYTES} bytes")
+    return value
+
+
+Code = Annotated[str, AfterValidator(_check_code_size)]
 
 Email = Annotated[
     str,
@@ -63,3 +99,84 @@ class AccountResponse(CamelModel):
 
     id: int
     email: str
+
+
+class ExerciseSummaryResponse(CamelModel):
+    """One exercise in the library list."""
+
+    slug: str
+    title: str
+    difficulty: Difficulty
+    topics: list[str]
+    pattern: Pattern | None
+    status: ExerciseStatus
+
+
+class ExerciseListResponse(CamelModel):
+    """The exercises that match the filters."""
+
+    items: list[ExerciseSummaryResponse]
+
+
+class ExerciseDetailResponse(ExerciseSummaryResponse):
+    """An exercise with everything the workspace shows, and no hidden cases."""
+
+    prompt: str
+    examples: list[Example]
+    constraints: list[str]
+    entrypoint: str
+    starter: str
+    samples: list[ValueCase]
+    draft: str | None
+    source: Source | None
+    time_limit_ms: int
+
+
+class CodeRequest(CamelModel):
+    """Code to save or judge."""
+
+    code: Code
+
+
+class SolutionResponse(CamelModel):
+    """The reference solution."""
+
+    code: str
+
+
+class AttemptSummaryResponse(CamelModel):
+    """One attempt in the history."""
+
+    id: int
+    slug: str
+    title: str
+    difficulty: Difficulty
+    kind: Kind
+    verdict: Verdict
+    passed_count: int
+    total_count: int
+    duration_ms: int
+    created_at: datetime
+
+
+class AttemptListResponse(CamelModel):
+    """A page of the history, newest first."""
+
+    items: list[AttemptSummaryResponse]
+    next_before: int | None
+
+
+class AttemptDetailResponse(AttemptSummaryResponse):
+    """One attempt with its code and results."""
+
+    code: str
+    sample_results: list[SampleResult]
+    hidden_summary: HiddenSummary | None
+    syntax_error: SyntaxErrorInfo | None
+
+
+class RunnerStatusResponse(CamelModel):
+    """Whether Run and Submit can work."""
+
+    available: bool
+    reason: str | None
