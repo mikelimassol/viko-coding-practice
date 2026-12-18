@@ -561,6 +561,17 @@ Practice without a clock is the default, with the tutor and Show solution availa
 - **When time runs out:** the test ends and a message offers **Keep going**. It returns you to normal practice with your code kept and the AI tutor and Show solution back. Solving the exercise after that counts as a normal submit, and the test stays **Not finished**.
 - **Best time:** the shortest solved test for the exercise, derived from `timed_runs` and never stored. It is shown in the workspace and the library. Tests that were not finished never count.
 
+## 17. Essentials course (v3)
+
+A guided path through the most important exercises, to get the hang of each pattern. It reuses existing exercises and adds none.
+
+- **Content:** about 50 exercises, two to four for each of the 18 patterns. The list is agreed with the owner before the lessons are written.
+- **Order:** one chapter per pattern, from basic to advanced patterns, and easy to hard inside each chapter.
+- **Lessons:** each chapter starts with one page, written by us: when to use the pattern, how to spot it, a small code template and common mistakes.
+- **Course page:** the chapters, progress per chapter and overall, and a **Continue** button for the next unsolved exercise. Nothing is locked.
+- **Progress:** comes from the existing solved status (§6) and is never stored, so exercises solved earlier already count.
+- **Format:** a version-controlled file, validated at startup. Every slug exists, appears once and matches its chapter's pattern, and the difficulty never goes down inside a chapter.
+
 ---
 
 # Implementation plan
@@ -570,7 +581,7 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 ## v1: the complete app with 51 exercises
 
 ### Phase 0: Project setup · VCP-1
-- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-23, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
+- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-24, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
 - [x] Create the git repository, `.gitignore` and the GitHub repository.
 - [x] Add `.gitattributes` (`* text=auto`, `*.sh text eol=lf`) and `.dockerignore`.
 - [x] Add `.env.example` and a local `.env` (§13).
@@ -734,6 +745,14 @@ Comes last, once every exercise is written. Batches by pattern, one PR each.
 - [ ] An `explanation.md` in every exercise folder, loaded and validated by the catalog: the idea in plain words, the steps of the code, why it is correct, time and space complexity, edge cases and easy mistakes, and other approaches with their trade-offs. All written by us, for the imported exercises too.
 - [ ] Return it from `GET /api/exercises/{slug}/solution` and show it in the solution view only, after its confirm step, because it gives the approach away. It is never sent to the AI tutor.
 - [ ] Tests: every exercise has one, and the exercise page check covers it.
+
+### Phase 15: Essentials course (§17) · VCP-24
+Comes last, after the solution explanations.
+- [ ] Propose the list of about 50 exercises, and agree it with the owner.
+- [ ] The course file, its validation at startup and the endpoint.
+- [ ] The 18 lessons.
+- [ ] Frontend: the course page with progress and Continue, the lessons, and a link in the header.
+- [ ] Tests: unit (validation), API, vitest, and a Playwright scenario for Continue.
 
 ### Later
 - [ ] Per-exercise notes and a spaced-repetition review queue.

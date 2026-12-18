@@ -35,6 +35,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v3 | 12 | 52 more original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Not started | – |
 | v3 | 13 | 42 original exercises for the NeetCode 150 techniques still missing, in 6 groups | VCP-22 | Not started | – |
 | v3 | 14 | A detailed explanation of every solution, once all exercises are written | VCP-23 | Not started | – |
+| v3 | 15 | Essentials course: about 50 exercises by pattern, easy to hard, with short lessons | VCP-24 | Not started | – |
 
 VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises. The 8 core pattern exercises in VCP-20 are different ones, moved up from v3.
 
