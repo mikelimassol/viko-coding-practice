@@ -7,7 +7,7 @@
     "dictionaries"
   ],
   "entrypoint": "is_pangram",
-  "functions": [
+  "exports": [
     "is_pangram"
   ],
   "constraints": [],

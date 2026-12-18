@@ -7,7 +7,7 @@
     "parsing"
   ],
   "entrypoint": "evaluate",
-  "functions": [
+  "exports": [
     "evaluate"
   ],
   "constraints": [],

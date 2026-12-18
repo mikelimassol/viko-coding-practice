@@ -12,12 +12,14 @@
 .gitignore
 .github
 .claude
+.superpowers
 .vscode
 .idea
 .dockerignore
 Dockerfile
 compose.yaml
 /*.md
+docs
 e2e
 runner
 scripts

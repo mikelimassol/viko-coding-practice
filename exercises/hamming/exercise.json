@@ -6,7 +6,7 @@
     "strings"
   ],
   "entrypoint": "distance",
-  "functions": [
+  "exports": [
     "distance"
   ],
   "constraints": [],

@@ -7,7 +7,7 @@
     "grouping"
   ],
   "entrypoint": "best_hands",
-  "functions": [
+  "exports": [
     "best_hands"
   ],
   "constraints": [],

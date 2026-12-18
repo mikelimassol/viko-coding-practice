@@ -54,7 +54,7 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 ├── backend/
 │   ├── main.py  cli.py  exceptions.py  alembic.ini  entrypoint.sh  pyproject.toml
 │   ├── api/           # health, auth, exercises, attempts, runner, tutor; schemas.py; dependencies.py
-│   ├── services/      # auth, rate_limit, catalog, judge, sandbox, attempts, progress, tutor; models.py
+│   ├── services/      # auth, rate_limit, catalog, judge, sandbox, draft, attempts, text, progress, tutor; models.py
 │   ├── repositories/  # models.py, database.py, user, session, draft, attempt, tutor_message
 │   ├── migrations/
 │   └── tests/{unit,api,integration,sandbox}/  helpers.py
@@ -104,7 +104,7 @@ exercises/<slug>/
 | `slug` | Equals the folder name, and is unique |
 | `difficulty` | `easy`, `medium` or `hard` |
 | `topics` | From the fixed list in `services/models.py`: `dictionaries`, `grouping`, `sorting`, `intervals`, `sliding-window`, `queues`, `simulation`, `strings`, `math`, `stack`, `recursion`, `binary-search`, `dynamic-programming`, `backtracking`, `greedy`, `matrix`, `bit-manipulation`, `parsing`, `trees`, `graphs`, `two-pointers`, `prefix-sums`, `linked-lists`, `heaps`, `tries`, `union-find`, `topological-sort`, `shortest-paths`, `design` |
-| `pattern` | One of the 18 pattern categories (§12). Optional until v3 (Phase 12), then required; the original exercises set it from the start. |
+| `pattern` | One of the 18 pattern categories (§12): `arrays-hashing`, `two-pointers`, `sliding-window`, `stack`, `binary-search`, `linked-lists`, `trees`, `tries`, `heaps`, `backtracking`, `graphs`, `advanced-graphs`, `dp-1d`, `dp-2d`, `greedy`, `intervals`, `math-geometry`, `bit-manipulation`. Optional until v3 (Phase 12), then required; the original exercises set it from the start. |
 | `entrypoint` | The default function. `exports` lists every top-level name the cases use (functions, classes, constants), and all of them must be defined in both `starter.py` and `solution.py`. |
 | `support` | Shared helper modules from `exercises/_support/`, loaded before the user's code (v3) |
 | `examples` | `explanation` may be `null`. `constraints` may be empty. |
@@ -167,25 +167,29 @@ A step with neither `expected` nor `error` must not raise.
 
 ## 5. Sandbox runner
 
-**Run and Submit flow:**
+**Run and Submit flow.** The app checks that the runner is available first, so an unavailable runner gives 503 even for code with a syntax error.
 
-1. **Syntax check in the app.** The app enforces a 20 KB code limit, then calls `ast.parse`, which executes nothing. A `SyntaxError` returns `syntax_error` with its line and column, and no container starts.
+1. **Syntax check in the app.** The app enforces a 20 KB code limit, then calls `compile`, which executes nothing. Anything that doesn't compile returns `syntax_error` with its line and column where known, and no container starts. This includes `return` outside a function, NUL characters and source too complex to parse.
 2. **Build the payload:** `{code, timeLimitMs, support, cases}`.
    - Value and exception cases are sent as `{index, function, args}`.
    - Script cases are sent as `{index, script}` with every `expected` and `error` removed.
    - Run sends the samples; Submit sends the samples and the hidden cases.
    - **Expected outputs never enter the sandbox.**
-3. **Start the container.** A fresh container from `coding-practice-runner:latest`, with the settings below, receives the payload on stdin.
-4. **Run the cases.** The harness loads the support modules, executes the code in a fresh namespace, and runs each case under a per-case timer.
+3. **Start the container.** A fresh container from `coding-practice-runner:latest`, with the settings below, receives the payload on stdin. The app attaches to stdin before the start, sends the payload and closes its side, so the harness reads to the end before any user code runs.
+4. **Run the cases.** The harness loads the support modules, executes the code in a fresh module named `solution`, and runs each case under a per-case timer.
+   - If executing the code itself fails or times out, that is reported on the first case and nothing else runs.
    - Docker only exposes a container's stdout and stderr, so the harness first saves the real stdout as fd 3 (`os.dup2(1, 3)`), then redirects fds 1 and 2 into the per-case capture. The app reads the results from the container's stdout.
    - Each result goes to fd 3, separate from user output: `{index, status: ok|error|timeout, value | steps, stdout, error: {type, message, line, traceback}, durationMs}`, where `message` is `str(args[0])`.
    - A script stops at its first raise.
    - The harness stops after the first case that times out, so an infinite loop costs one case limit rather than all of them. The remaining cases are reported as not run.
+   - A process that exits early (`os._exit`) gives a `runtime_error` on the first case without a result. Nothing reported after the case that ended the run counts.
 5. **Judge outside the sandbox.** The app discards malformed or oversized output as a `runner_error`.
    - A value case compares `value` with `expected` using the case's or the exercise's `compare` mode.
    - An exception case passes only on a matching raise. A value case that raises is a runtime error, and an exception case that returns is a wrong answer.
    - A script passes when every step with `expected` or `error` matches and no other step raised. Its result names the first failing step.
 6. **Clean up.** The container is always removed, in `finally`.
+
+A Docker failure at any point gives a 503, and saves neither the draft nor the attempt.
 
 **Container settings** (all in `services/sandbox.py`):
 
@@ -198,11 +202,11 @@ A step with neither `expected` nor `error` must not raise.
 | Memory | `mem_limit="256m"`, `memswap_limit="256m"`. An OOM kill gives `memory_exceeded`. |
 | CPU and processes | `nano_cpus=1_000_000_000`, `pids_limit=64`, ulimits `nofile=64`, `fsize=1 MB` |
 | Time | Per case: `timeLimitMs`, enforced by the harness. Per container: the sum of the case limits plus 3 s, capped at 30 s, enforced by the app and measured from the container's start. If the app stops the container, the first case with no result counts as `timeout` and the rest as not run. |
-| Output | User stdout and stderr are captured at 4 KB per case, and the result channel is read up to 512 KB |
+| Output | User stdout and stderr are captured at 4 KB per case. Writing more than 1 MB (the `fsize` limit) raises `OSError` in the user's code. The result channel is read up to 512 KB |
 | Environment and secrets | Empty environment, no Docker socket, no exercise files. The image contains only `harness.py`. |
 | Concurrency | At most 2 sandboxes at once. Time spent queueing never counts toward a time limit. A request that waits 30 s for a slot gets a 503 "runner busy", and no attempt is saved. |
 
-**Docker access:** the `app` container never mounts the Docker socket. It connects through a `docker-proxy` compose service (`DOCKER_HOST=tcp://docker-proxy:2375`) on an internal network with no published port, limited to the container and image-inspect endpoints. The proxy can create containers with any settings, so the app must only be reachable on `127.0.0.1`.
+**Docker access:** the `app` container never mounts the Docker socket. It connects through a `docker-proxy` compose service (`DOCKER_HOST=tcp://docker-proxy:2375`) on an internal network with no published port, limited to its `CONTAINERS`, `IMAGES` and `POST` flags. Those are wider than the endpoints the app uses, and Phase 5 narrows them. The proxy can create containers with any settings, so the app must only be reachable on `127.0.0.1`.
 
 **Runner image:** the start scripts build it (`docker build --tag coding-practice-runner:latest runner/`).
 
@@ -211,7 +215,7 @@ A step with neither `expected` nor `error` must not raise.
 **Verdicts:**
 - The possible verdicts are `accepted`, `wrong_answer`, `runtime_error`, `timeout`, `memory_exceeded`, `syntax_error` and `runner_error`.
 - The first failing case decides the verdict. Cases that were not run are never counted as passed or failed.
-- **Hidden cases** are reported only as `{total, passed, failed, errors, timeouts, notRun}` and the ordinal of the first failing case. No API field can carry their data.
+- **Hidden cases** are reported only as `{total, passed, failed, errors, timeouts, notRun, firstFailure}`, where `firstFailure` is the ordinal of the first failing hidden case, or null. No API field can carry their data.
 
 ## 6. Database
 
@@ -227,7 +231,7 @@ PostgreSQL 17, SQLAlchemy 2.x and Alembic. `.claude/rules/database.md` is the sc
 | `users` | `id` identity; `email varchar(320)`, stored trimmed and lowercase; `password_hash varchar(255)` (Argon2); `created_at` | `uq_users_email` |
 | `sessions` | `id`; `user_id`; `token_hash varchar(64)` (SHA-256 of the cookie token); `expires_at`; `created_at` | FK cascade, `ix_sessions_user_id`, `uq_sessions_token_hash` |
 | `drafts` | `user_id`; `exercise_slug varchar(100)`; `code text` (at most 20 KB); `updated_at` | PK `(user_id, exercise_slug)`, FK cascade |
-| `attempts` | `id`; `user_id`; `exercise_slug`; `kind` (`run`/`submit`); `code`; `verdict`; `passed_count`; `total_count`; `sample_results jsonb`; `hidden_summary jsonb` (null for a run); `duration_ms`; `created_at` | FK cascade. CHECKs on `kind`, `verdict` and `0 <= passed_count <= total_count`. `ix_attempts_user_id_exercise_slug_id`, `ix_attempts_user_id_id` |
+| `attempts` | `id`; `user_id`; `exercise_slug`; `kind` (`run`/`submit`); `code`; `verdict`; `passed_count`; `total_count`; `sample_results json`; `hidden_summary jsonb` (null for a run); `duration_ms`; `created_at` | FK cascade. CHECKs on `kind`, `verdict`, `0 <= passed_count <= total_count` and `(kind = 'submit') = (hidden_summary IS NOT NULL)`. `ix_attempts_user_id_exercise_slug_id`, `ix_attempts_user_id_id` |
 | `tutor_messages` | `id`; `user_id`; `exercise_slug`; `role` (`user`/`assistant`); `action` (`hint`/`review`/`mock`/`chat`/`solution`); `content`; `created_at` | FK cascade. CHECKs on `role` and `action`. Index on `(user_id, exercise_slug, id)`, which is the conversation order |
 | `timed_runs` (Phase 8) | `id`; `user_id`; `exercise_slug`; `time_limit_seconds`; `started_at`; `finished_at` (null until the test ends); `outcome` (`solved`/`not_finished`, null until the test ends) | FK cascade. CHECKs on `outcome` and `time_limit_seconds > 0`. Index on `(user_id, exercise_slug, id)`. At most one open test per user |
 
@@ -238,6 +242,10 @@ All timestamps are `timestamptz` with a server default of `now()`.
 - `exercise_slug` has no FK, because exercises are files. Rows for a removed slug are kept and skipped in lists.
 - Status is derived per user, never stored: `solved` (an accepted submit), `attempted`, or `not_started`.
 - `attempts` is append-only. Run and Submit save the draft and the attempt in one transaction.
+- A Run or Submit keeps a draft that was saved after the request arrived, because that draft is newer than the judged code. Autosave always overwrites.
+- `total_count` counts every case sent, including cases not run.
+- `sample_results` is `json`, because `jsonb` re-sorts object keys and would lose the arguments' signature order.
+- PostgreSQL can't store NUL characters, so they are saved as U+FFFD. Judging uses the original code.
 - No column holds hidden-case data.
 
 ## 7. API
@@ -263,7 +271,7 @@ All JSON is camelCase through a shared `CamelModel`. Unknown `/api/*` paths retu
 - 404: an unknown slug, or another user's data.
 - 503: the runner is unavailable or busy, or the tutor isn't configured.
 - 502: the LLM provider failed.
-- 422: code over 20 KB, or a message over 4000 characters.
+- 422: code over 20 KB or not valid Unicode, or a message over 4000 characters. The body gives the location, message and type of each problem, and never repeats the input.
 
 ## 8. AI tutor
 
@@ -581,23 +589,25 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 - [x] Verify on a fresh volume: sign up, reload, sign out, see sign-up closed, sign in, and run the reset command.
 
 ### Phase 3: Run and Submit backend, `binary-search` end to end through the API · VCP-4
-- [ ] **Prototype first:** through `docker-proxy`, create a locked-down container, send a payload on stdin, read the result from its stdout, and remove it. This is the riskiest unknown, so settle it before building on it, and record the outcome in `CLAUDE.md`.
-- [ ] Add the `docker-proxy` service and `DOCKER_HOST`. The start scripts build the runner image.
-- [ ] Rename `functions` to `exports` in `scripts/import_exercism.py` and re-import, so the v1 files already use the final format.
-- [ ] `services/catalog.py`: load and validate every exercise at startup, including the imported ones, and keep the catalog on `app.state`.
-- [ ] `GET /api/exercises` (filters, search, status), `GET /api/exercises/{slug}` and `GET /api/exercises/{slug}/solution`.
-- [ ] `runner/Dockerfile` and `harness.py`: value and exception cases, positional args, the per-case timer, stopping after the first timeout, per-case stdout capture, and results on fd 3 mapped to the container's stdout (§5).
-- [ ] `services/sandbox.py`: create, write stdin, wait with a wall clock that starts with the container, read, and remove in `finally`. **Every container setting in §5 applies from the first run.**
-- [ ] `services/judge.py`: the syntax pre-check, comparison modes, exception cases, verdicts, cases not run, and the hidden summary.
-- [ ] Run, Submit and draft endpoints (draft and attempt in one transaction), plus a basic `GET /api/attempts?slug=` and `GET /api/attempts/{id}`.
-- [ ] `GET /api/runner/status`, with 503 when the runner is unavailable.
-- [ ] Tests: unit, API (including hidden-data leaks and 503), integration, and sandbox (every solution accepted and every starter rejected, an infinite loop that ends after one case limit, every container setting, non-root, no network).
-- [ ] Verify through the API: `binary-search`'s starter fails, and its solution is accepted, including the `ValueError` cases.
+- [x] **Prototype first:** through `docker-proxy`, create a locked-down container, send a payload on stdin, read the result from its stdout, and remove it. This is the riskiest unknown, so settle it before building on it, and record the outcome in `CLAUDE.md`.
+- [x] Add the `docker-proxy` service and `DOCKER_HOST`. The start scripts build the runner image.
+- [x] Rename `functions` to `exports` in `scripts/import_exercism.py` and re-import, so the v1 files already use the final format.
+- [x] `services/catalog.py`: load and validate every exercise at startup, including the imported ones, and keep the catalog on `app.state`.
+- [x] `GET /api/exercises` (filters, search, status), `GET /api/exercises/{slug}` and `GET /api/exercises/{slug}/solution`.
+- [x] `runner/Dockerfile` and `harness.py`: value and exception cases, positional args, the per-case timer, stopping after the first timeout, per-case stdout capture, and results on fd 3 mapped to the container's stdout (§5).
+- [x] `services/sandbox.py`: create, write stdin, wait with a wall clock that starts with the container, read, and remove in `finally`. **Every container setting in §5 applies from the first run.**
+- [x] `services/judge.py`: the syntax pre-check, comparison modes, exception cases, verdicts, cases not run, and the hidden summary.
+- [x] Run, Submit and draft endpoints (draft and attempt in one transaction), plus a basic `GET /api/attempts?slug=` and `GET /api/attempts/{id}`.
+- [x] `GET /api/runner/status`, with 503 when the runner is unavailable.
+- [x] Tests: unit, API (including hidden-data leaks and 503), integration, and sandbox (every solution accepted and every starter rejected, an infinite loop that ends after one case limit, every container setting, non-root, no network).
+- [x] Verify through the API: `binary-search`'s starter fails, and its solution is accepted, including the `ValueError` cases.
 
 ### Phase 4: Library and workspace UI · VCP-19
 - [ ] The library (filters, search, status).
 - [ ] The workspace: prompt, editor, Run and Submit, results (including cases not run), autosave, the runner-unavailable state, and a basic Attempts tab.
 - [ ] The **Show solution** button with its confirm step (§9).
+- [ ] Decide what to do with output printed at the top level of the code, which the harness drops today.
+- [ ] Report every case after a load failure as not run. Today the second sample shows a runtime error.
 - [ ] Set up Playwright in `e2e/` (config, a sign-in fixture, and `e2e/screenshots/` git-ignored), plus the exercise page check (§15). It passes for every exercise.
 - [ ] Tests: vitest for the library, the workspace and Show solution.
 - [ ] Verify in the browser: the starter fails, the solution is accepted, and after a reload the draft is kept and the problem shows as solved.
@@ -606,9 +616,11 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 The container settings themselves ship in Phase 3. This phase attacks them and adds the remaining limits.
 - [ ] Abuse tests: a memory bomb, a fork bomb, network access, writes to the root filesystem, and secrets in the environment.
 - [ ] Output caps. Malformed or oversized output gives `runner_error`.
-- [ ] Prove that output on stdout and stderr can't forge results.
+- [ ] Prove that output on stdout and stderr can't forge results, and stop user code from writing result lines straight to fd 3.
 - [ ] The concurrency limit of 2. Queue time never counts toward a time limit, and a 30 s wait gives 503 "runner busy".
-- [ ] Container cleanup on every path, checked by the runner label.
+- [ ] Container cleanup on every path, checked by the runner label, including containers orphaned by an app crash.
+- [ ] A container log size limit, and a send timeout on the attached stdin socket.
+- [ ] Bound the memory of the in-app syntax check (nested `try/finally` grows exponentially in `compile`), and create the Docker client without holding the sandbox lock.
 - [ ] OOM kill → `memory_exceeded`; wall-clock kill → `timeout`.
 - [ ] Restrict the proxy to the endpoints the app uses, and confirm the app has no socket mounted.
 - [ ] Complete the sandbox suite (§15).

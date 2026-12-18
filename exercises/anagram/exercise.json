@@ -8,7 +8,7 @@
     "sorting"
   ],
   "entrypoint": "find_anagrams",
-  "functions": [
+  "exports": [
     "find_anagrams"
   ],
   "constraints": [],

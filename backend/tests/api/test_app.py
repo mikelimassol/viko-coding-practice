@@ -10,8 +10,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from api.dependencies import get_session
+from exceptions import CatalogError
 from main import create_app
-from tests.helpers import UNUSED_DATABASE_URL
+from tests.helpers import (
+    UNUSED_DATABASE_URL,
+    write_exercise,
+)
 
 
 def test_health_reports_ok_when_the_database_answers(
@@ -211,3 +215,24 @@ def test_allow_signup_is_read_from_the_environment(
         database_url=UNUSED_DATABASE_URL,
     )
     assert app.state.allow_sign_up is allowed
+
+
+def test_app_refuses_to_start_with_an_invalid_exercise(
+    frontend_export: Path,
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "bad"
+    root.mkdir()
+    write_exercise(
+        root=root,
+        topics=["cooking"],
+    )
+    with pytest.raises(
+        CatalogError,
+        match="topics",
+    ):
+        create_app(
+            frontend_export=frontend_export,
+            database_url=UNUSED_DATABASE_URL,
+            exercises_dir=root,
+        )

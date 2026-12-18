@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -145,7 +146,7 @@ class Attempt(Base):
         code: The exact code that was judged.
         verdict: The judge's overall result.
         passed_count: Cases that passed.
-        total_count: Cases that were judged.
+        total_count: Cases sent to the runner, including any not run.
         sample_results: Per-case sample details, as shown to the user.
         hidden_summary: Counts for the hidden cases, or None for a run. Never holds
             hidden inputs or outputs.
@@ -173,6 +174,10 @@ class Attempt(Base):
         CheckConstraint(
             sqltext="passed_count <= total_count",
             name="total_count",
+        ),
+        CheckConstraint(
+            sqltext="(kind = 'submit') = (hidden_summary IS NOT NULL)",
+            name="hidden_summary",
         ),
         Index(
             "ix_attempts_user_id_exercise_slug_id",
@@ -203,7 +208,9 @@ class Attempt(Base):
     verdict: Mapped[str] = mapped_column(String(length=20))
     passed_count: Mapped[int]
     total_count: Mapped[int]
-    sample_results: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    # json, not jsonb: jsonb re-sorts object keys, which would lose the signature
+    # order of the arguments.
+    sample_results: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
     # none_as_null: None is stored as SQL NULL, not as the JSON value null.
     hidden_summary: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB(none_as_null=True)

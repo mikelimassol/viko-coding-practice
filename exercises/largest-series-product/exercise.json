@@ -7,7 +7,7 @@
     "math"
   ],
   "entrypoint": "largest_product",
-  "functions": [
+  "exports": [
     "largest_product"
   ],
   "constraints": [],

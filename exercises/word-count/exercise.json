@@ -8,7 +8,7 @@
     "parsing"
   ],
   "entrypoint": "count_words",
-  "functions": [
+  "exports": [
     "count_words"
   ],
   "constraints": [],

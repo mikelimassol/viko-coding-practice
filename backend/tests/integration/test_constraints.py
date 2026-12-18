@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import psycopg
 import pytest
 from sqlalchemy import (
     Engine,
@@ -19,6 +20,19 @@ from repositories.models import (
     User,
     UserSession,
 )
+
+
+def _constraint_name(error: IntegrityError) -> str | None:
+    """Name the constraint that rejected a row.
+
+    Args:
+        error: What the insert raised.
+
+    Returns:
+        The constraint's exact name in the database.
+    """
+    assert isinstance(error.orig, psycopg.Error)
+    return error.orig.diag.constraint_name
 
 
 def _add_user(engine: Engine) -> int:
@@ -83,10 +97,7 @@ def test_rejects_invalid_attempts(
 ) -> None:
     user_id = _add_user(engine=engine)
     with (
-        pytest.raises(
-            expected_exception=IntegrityError,
-            match=constraint,
-        ),
+        pytest.raises(expected_exception=IntegrityError) as caught,
         session_scope(engine=engine) as session,
     ):
         session.add(
@@ -95,6 +106,7 @@ def test_rejects_invalid_attempts(
                 **changes,
             )
         )
+    assert _constraint_name(error=caught.value) == constraint
 
 
 @pytest.mark.parametrize(
@@ -112,10 +124,7 @@ def test_rejects_invalid_tutor_messages(
 ) -> None:
     user_id = _add_user(engine=engine)
     with (
-        pytest.raises(
-            expected_exception=IntegrityError,
-            match=constraint,
-        ),
+        pytest.raises(expected_exception=IntegrityError) as caught,
         session_scope(engine=engine) as session,
     ):
         session.add(
@@ -127,15 +136,14 @@ def test_rejects_invalid_tutor_messages(
                 content="Hello",
             )
         )
+    assert _constraint_name(error=caught.value) == constraint
 
 
 def test_rejects_a_duplicate_email(engine: Engine) -> None:
     _add_user(engine=engine)
-    with pytest.raises(
-        expected_exception=IntegrityError,
-        match="uq_users_email",
-    ):
+    with pytest.raises(expected_exception=IntegrityError) as caught:
         _add_user(engine=engine)
+    assert _constraint_name(error=caught.value) == "uq_users_email"
 
 
 def test_a_run_stores_its_hidden_summary_as_sql_null(engine: Engine) -> None:
@@ -199,4 +207,36 @@ def test_two_sessions_cannot_share_a_token_hash(engine: Engine) -> None:
                     )
                 )
                 session.flush()
-    assert "uq_sessions_token_hash" in str(caught.value)
+    assert _constraint_name(error=caught.value) == "uq_sessions_token_hash"
+
+
+def test_run_with_hidden_summary_is_rejected(engine: Engine) -> None:
+    user_id = _add_user(engine=engine)
+    with (
+        pytest.raises(expected_exception=IntegrityError) as caught,
+        session_scope(engine=engine) as session,
+    ):
+        session.add(
+            instance=_attempt(
+                user_id=user_id,
+                kind="run",
+                hidden_summary={"total": 0},
+            )
+        )
+    assert _constraint_name(error=caught.value) == "ck_attempts_hidden_summary"
+
+
+def test_submit_without_hidden_summary_is_rejected(engine: Engine) -> None:
+    user_id = _add_user(engine=engine)
+    with (
+        pytest.raises(expected_exception=IntegrityError) as caught,
+        session_scope(engine=engine) as session,
+    ):
+        session.add(
+            instance=_attempt(
+                user_id=user_id,
+                kind="submit",
+                hidden_summary=None,
+            )
+        )
+    assert _constraint_name(error=caught.value) == "ck_attempts_hidden_summary"

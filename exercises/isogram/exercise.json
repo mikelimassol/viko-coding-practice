@@ -7,7 +7,7 @@
     "dictionaries"
   ],
   "entrypoint": "is_isogram",
-  "functions": [
+  "exports": [
     "is_isogram"
   ],
   "constraints": [],

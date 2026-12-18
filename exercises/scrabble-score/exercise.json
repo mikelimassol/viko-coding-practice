@@ -7,7 +7,7 @@
     "strings"
   ],
   "entrypoint": "score",
-  "functions": [
+  "exports": [
     "score"
   ],
   "constraints": [],

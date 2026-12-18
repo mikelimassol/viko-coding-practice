@@ -7,7 +7,7 @@
     "greedy"
   ],
   "entrypoint": "total",
-  "functions": [
+  "exports": [
     "total"
   ],
   "constraints": [],

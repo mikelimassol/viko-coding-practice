@@ -7,7 +7,7 @@
     "simulation"
   ],
   "entrypoint": "simulate_game",
-  "functions": [
+  "exports": [
     "simulate_game"
   ],
   "constraints": [],

@@ -7,7 +7,7 @@
     "strings"
   ],
   "entrypoint": "is_paired",
-  "functions": [
+  "exports": [
     "is_paired"
   ],
   "constraints": [],

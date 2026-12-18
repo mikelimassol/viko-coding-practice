@@ -7,7 +7,7 @@
     "math"
   ],
   "entrypoint": "roman",
-  "functions": [
+  "exports": [
     "roman"
   ],
   "constraints": [],

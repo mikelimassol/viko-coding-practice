@@ -7,7 +7,7 @@
     "math"
   ],
   "entrypoint": "is_valid",
-  "functions": [
+  "exports": [
     "is_valid"
   ],
   "constraints": [],

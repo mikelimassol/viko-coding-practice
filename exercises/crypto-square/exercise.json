@@ -7,7 +7,7 @@
     "matrix"
   ],
   "entrypoint": "cipher_text",
-  "functions": [
+  "exports": [
     "cipher_text"
   ],
   "constraints": [],

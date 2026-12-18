@@ -8,8 +8,11 @@ from fastapi import (
 )
 
 from api import (
+    attempts,
     auth,
+    exercises,
     health,
+    runner,
 )
 from api.dependencies import get_current_user
 
@@ -46,5 +49,9 @@ router = build_router(
         health.router,
         auth.router,
     ),
-    protected=(),
+    protected=(
+        exercises.router,
+        attempts.router,
+        runner.router,
+    ),
 )

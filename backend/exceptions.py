@@ -40,3 +40,37 @@ class RateLimitedError(Exception):
         """
         super().__init__(f"Rate limited; retry after {retry_after}s")
         self.retry_after = retry_after
+
+
+class CatalogError(Exception):
+    """An exercise folder is missing a file or fails validation."""
+
+
+class ExerciseNotFoundError(Exception):
+    """No exercise has this slug."""
+
+
+class RunnerUnavailableError(Exception):
+    """The code runner can't run code: Docker is down or the image is missing.
+
+    The message is the setup advice the user sees (PLAN.md §5).
+
+    Attributes:
+        reason: Why, in words that fit "Code runner unavailable: <reason>."
+    """
+
+    def __init__(self, reason: str) -> None:
+        """Say why the runner is unavailable.
+
+        Args:
+            reason: Why, in words that fit "Code runner unavailable: <reason>."
+        """
+        super().__init__(
+            f"Code runner unavailable: {reason}. "
+            "Start Docker and run scripts/start-mac.sh (it builds the runner image)."
+        )
+        self.reason = reason
+
+
+class AttemptNotFoundError(Exception):
+    """No attempt with this id belongs to the user, or its exercise was removed."""

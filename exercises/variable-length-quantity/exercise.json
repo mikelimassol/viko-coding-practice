@@ -6,7 +6,7 @@
     "bit-manipulation"
   ],
   "entrypoint": "encode",
-  "functions": [
+  "exports": [
     "encode",
     "decode"
   ],

@@ -1,26 +1,39 @@
 """Create the coding practice API and serve the exported frontend."""
 
+import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import partial
 from os import environ
 from pathlib import Path
 
+import docker
 from fastapi import (
     FastAPI,
     HTTPException,
+    Request,
+    Response,
     status,
 )
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from api import router as api_router
 from repositories.database import create_db_engine
+from services.catalog import load_catalog
 from services.rate_limit import SlidingWindowLimiter
+from services.sandbox import DockerSandbox
 
 # Failed sign-ins allowed per email in any window (PLAN.md §10).
 SIGN_IN_FAILURE_LIMIT = 10
 SIGN_IN_FAILURE_WINDOW_SECONDS = 15 * 60
 
+# How long one Docker call may go unanswered. Waiting for a container to finish has
+# its own timeout, the run's wall clock.
+DOCKER_TIMEOUT_SECONDS = 10
+
+EXERCISES_DIR = Path(__file__).resolve().parent.parent / "exercises"
 FRONTEND_EXPORT = Path(__file__).resolve().parent.parent / "frontend" / "out"
 
 
@@ -36,6 +49,37 @@ async def _api_not_found(path: str = "") -> None:
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
         detail=f"No API route for /api/{path}",
+    )
+
+
+async def _invalid_request(
+    request: Request,
+    error: RequestValidationError,
+) -> Response:
+    """Answer an invalid request without repeating what was sent.
+
+    FastAPI's own handler echoes the rejected input, which can be large, can be a
+    password, and can hold a lone surrogate that fails to encode.
+
+    Args:
+        request: The invalid request.
+        error: What was wrong with it.
+
+    Returns:
+        A 422 with the location, message and type of each problem.
+    """
+    return Response(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        # json.dumps escapes everything outside ASCII, so this always encodes.
+        content=json.dumps(
+            {
+                "detail": [
+                    {key: problem[key] for key in ("loc", "msg", "type")}
+                    for problem in error.errors()
+                ]
+            }
+        ),
+        media_type="application/json",
     )
 
 
@@ -58,6 +102,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app(
     frontend_export: Path = FRONTEND_EXPORT,
     database_url: str | None = None,
+    exercises_dir: Path = EXERCISES_DIR,
 ) -> FastAPI:
     """Create the app. Schema migrations run before this, in the container entrypoint.
 
@@ -69,6 +114,7 @@ def create_app(
         frontend_export: Directory containing the static frontend export.
         database_url: SQLAlchemy URL of the application database. Defaults to the
             ``DATABASE_URL`` environment variable. The engine connects lazily.
+        exercises_dir: Directory of exercise folders, loaded and validated now.
 
     Returns:
         The configured FastAPI application.
@@ -77,6 +123,7 @@ def create_app(
         KeyError: If no database URL is given and ``DATABASE_URL`` is not set.
         ValueError: If ``CORS_ORIGINS`` contains "*".
         RuntimeError: If ``frontend_export`` does not exist.
+        CatalogError: If an exercise folder is invalid.
     """
     app = FastAPI(
         title="Viko Coding Practice",
@@ -84,9 +131,18 @@ def create_app(
         redoc_url=None,
         openapi_url="/api/openapi.json",
         lifespan=_lifespan,
+        exception_handlers={RequestValidationError: _invalid_request},
     )
     app.state.engine = create_db_engine(
         database_url=database_url or environ["DATABASE_URL"]
+    )
+    app.state.catalog = load_catalog(root=exercises_dir)
+    # Lazy: nothing connects to Docker until the first status check or run.
+    app.state.sandbox = DockerSandbox(
+        client_factory=partial(
+            docker.from_env,
+            timeout=DOCKER_TIMEOUT_SECONDS,
+        ),
     )
     app.state.allow_sign_up = (
         environ.get(

@@ -7,7 +7,7 @@
     "binary-search"
   ],
   "entrypoint": "square_root",
-  "functions": [
+  "exports": [
     "square_root"
   ],
   "constraints": [],

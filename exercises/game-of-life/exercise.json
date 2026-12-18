@@ -7,7 +7,7 @@
     "simulation"
   ],
   "entrypoint": "tick",
-  "functions": [
+  "exports": [
     "tick"
   ],
   "constraints": [],

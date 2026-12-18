@@ -7,7 +7,7 @@
     "recursion"
   ],
   "entrypoint": "tree_from_traversals",
-  "functions": [
+  "exports": [
     "tree_from_traversals"
   ],
   "constraints": [],

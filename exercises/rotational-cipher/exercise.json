@@ -7,7 +7,7 @@
     "math"
   ],
   "entrypoint": "rotate",
-  "functions": [
+  "exports": [
     "rotate"
   ],
   "constraints": [],

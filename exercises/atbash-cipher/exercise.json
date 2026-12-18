@@ -6,7 +6,7 @@
     "strings"
   ],
   "entrypoint": "encode",
-  "functions": [
+  "exports": [
     "encode",
     "decode"
   ],

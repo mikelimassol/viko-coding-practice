@@ -6,7 +6,7 @@
     "math"
   ],
   "entrypoint": "sum_of_multiples",
-  "functions": [
+  "exports": [
     "sum_of_multiples"
   ],
   "constraints": [],

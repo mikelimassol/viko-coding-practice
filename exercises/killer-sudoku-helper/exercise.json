@@ -6,7 +6,7 @@
     "backtracking"
   ],
   "entrypoint": "combinations",
-  "functions": [
+  "exports": [
     "combinations"
   ],
   "constraints": [],

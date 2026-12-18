@@ -13,17 +13,38 @@ services:
       timeout: 5s
       retries: 10
 
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:0.3.0
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      POST: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - runner
+
   app:
     build: .
     depends_on:
       db:
         condition: service_healthy
+      docker-proxy:
+        condition: service_started
+    networks:
+      - default
+      - runner
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+      DOCKER_HOST: tcp://docker-proxy:2375
     ports:
       - "127.0.0.1:8002:8000"
+
+networks:
+  runner:
+    internal: true
 
 volumes:
   practice_pgdata:

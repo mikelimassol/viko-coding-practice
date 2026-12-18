@@ -7,7 +7,7 @@
     "simulation"
   ],
   "entrypoint": "gamestate",
-  "functions": [
+  "exports": [
     "gamestate"
   ],
   "constraints": [],

@@ -9,7 +9,10 @@ from sqlalchemy import (
 )
 
 from repositories.database import session_scope
-from repositories.models import User
+from repositories.models import (
+    Attempt,
+    User,
+)
 
 TABLES = {"users", "sessions", "drafts", "attempts", "tutor_messages"}
 
@@ -59,3 +62,40 @@ def test_repeat_upgrade_keeps_existing_rows(
         assert session.scalars(statement=select(User.email)).all() == [
             "ada@example.com"
         ]
+
+
+def test_sample_results_survive_the_json_migration_both_ways(
+    alembic_config: Config,
+    engine: Engine,
+) -> None:
+    results = [{"args": {"search_list": [1], "value": 1}}]
+    with session_scope(engine=engine) as session:
+        user = User(
+            email="ada@example.com",
+            password_hash="not-a-real-hash",
+        )
+        session.add(instance=user)
+        session.flush()
+        session.add(
+            instance=Attempt(
+                user_id=user.id,
+                exercise_slug="echo",
+                kind="run",
+                code="pass",
+                verdict="accepted",
+                passed_count=2,
+                total_count=2,
+                sample_results=results,
+                duration_ms=5,
+            )
+        )
+    command.downgrade(
+        config=alembic_config,
+        revision="c947850aa0b6",
+    )
+    command.upgrade(
+        config=alembic_config,
+        revision="head",
+    )
+    with session_scope(engine=engine) as session:
+        assert session.scalar(statement=select(Attempt.sample_results)) == results
