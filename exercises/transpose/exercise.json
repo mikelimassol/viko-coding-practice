@@ -7,7 +7,7 @@
     "strings"
   ],
   "entrypoint": "transpose",
-  "functions": [
+  "exports": [
     "transpose"
   ],
   "constraints": [],

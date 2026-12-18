@@ -6,7 +6,7 @@
     "recursion"
   ],
   "entrypoint": "flatten",
-  "functions": [
+  "exports": [
     "flatten"
   ],
   "constraints": [],

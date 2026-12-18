@@ -6,7 +6,7 @@
     "math"
   ],
   "entrypoint": "triplets_with_sum",
-  "functions": [
+  "exports": [
     "triplets_with_sum"
   ],
   "constraints": [],

@@ -6,7 +6,7 @@
     "math"
   ],
   "entrypoint": "primes",
-  "functions": [
+  "exports": [
     "primes"
   ],
   "constraints": [],

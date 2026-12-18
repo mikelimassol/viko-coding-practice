@@ -7,7 +7,7 @@
     "strings"
   ],
   "entrypoint": "say",
-  "functions": [
+  "exports": [
     "say"
   ],
   "constraints": [],

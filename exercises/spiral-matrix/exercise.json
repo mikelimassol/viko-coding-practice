@@ -7,7 +7,7 @@
     "simulation"
   ],
   "entrypoint": "spiral_matrix",
-  "functions": [
+  "exports": [
     "spiral_matrix"
   ],
   "constraints": [],

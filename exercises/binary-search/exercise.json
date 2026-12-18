@@ -6,7 +6,7 @@
     "binary-search"
   ],
   "entrypoint": "find",
-  "functions": [
+  "exports": [
     "find"
   ],
   "constraints": [],

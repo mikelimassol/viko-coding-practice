@@ -6,7 +6,7 @@
     "dynamic-programming"
   ],
   "entrypoint": "maximum_value",
-  "functions": [
+  "exports": [
     "maximum_value"
   ],
   "constraints": [],

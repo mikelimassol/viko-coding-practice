@@ -6,7 +6,7 @@
     "matrix"
   ],
   "entrypoint": "annotate",
-  "functions": [
+  "exports": [
     "annotate"
   ],
   "constraints": [],

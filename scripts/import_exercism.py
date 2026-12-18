@@ -10,8 +10,9 @@ Usage (stdlib only, from the repo root):
     git clone --depth 1 https://github.com/exercism/python.git /path/to/exercism-python
     python3 -I scripts/import_exercism.py /path/to/exercism-python
 
-Re-running overwrites only the curated slugs below. Verify the result by running every
-reference solution against its cases in the sandbox (see PLAN.md, Phase 3 onwards).
+Re-running overwrites only the curated slugs below. Verify the result with the sandbox suite
+(``uv run --locked pytest -m sandbox`` from backend/), which runs every reference solution
+against its cases (see PLAN.md, Phase 3 onwards).
 """
 
 from __future__ import annotations
@@ -321,10 +322,10 @@ def build_exercise(
                 except UnsupportedTest:
                     skipped.append(method.name)
 
-    functions = list(dict.fromkeys(case["function"] for case in cases))
-    entrypoint = next(name for name in signatures if name in functions)
+    exports = list(dict.fromkeys(case["function"] for case in cases))
+    entrypoint = next(name for name in signatures if name in exports)
     for case in cases:
-        if len(functions) == 1:
+        if len(exports) == 1:
             del case["function"]
 
     value_cases = [case for case in cases if "expected" in case]
@@ -353,7 +354,7 @@ def build_exercise(
         "difficulty": difficulty(track_entry["difficulty"]),
         "topics": topics,
         "entrypoint": entrypoint,
-        "functions": functions,
+        "exports": exports,
         "constraints": [],
         "examples": examples,
         "compare": compare,

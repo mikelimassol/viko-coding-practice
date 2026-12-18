@@ -7,7 +7,7 @@
     "parsing"
   ],
   "entrypoint": "abbreviate",
-  "functions": [
+  "exports": [
     "abbreviate"
   ],
   "constraints": [],

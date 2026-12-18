@@ -7,7 +7,7 @@
     "simulation"
   ],
   "entrypoint": "encode",
-  "functions": [
+  "exports": [
     "encode",
     "decode"
   ],

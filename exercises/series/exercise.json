@@ -7,7 +7,7 @@
     "strings"
   ],
   "entrypoint": "slices",
-  "functions": [
+  "exports": [
     "slices"
   ],
   "constraints": [],

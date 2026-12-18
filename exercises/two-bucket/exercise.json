@@ -6,7 +6,7 @@
     "graphs"
   ],
   "entrypoint": "measure",
-  "functions": [
+  "exports": [
     "measure"
   ],
   "constraints": [],

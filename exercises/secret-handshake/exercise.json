@@ -6,7 +6,7 @@
     "bit-manipulation"
   ],
   "entrypoint": "commands",
-  "functions": [
+  "exports": [
     "commands"
   ],
   "constraints": [],

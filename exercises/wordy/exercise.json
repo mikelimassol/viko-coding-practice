@@ -6,7 +6,7 @@
     "parsing"
   ],
   "entrypoint": "answer",
-  "functions": [
+  "exports": [
     "answer"
   ],
   "constraints": [],

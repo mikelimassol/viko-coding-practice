@@ -7,7 +7,7 @@
     "parsing"
   ],
   "entrypoint": "proteins",
-  "functions": [
+  "exports": [
     "proteins"
   ],
   "constraints": [],

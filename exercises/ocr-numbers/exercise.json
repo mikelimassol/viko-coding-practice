@@ -7,7 +7,7 @@
     "matrix"
   ],
   "entrypoint": "convert",
-  "functions": [
+  "exports": [
     "convert"
   ],
   "constraints": [],
