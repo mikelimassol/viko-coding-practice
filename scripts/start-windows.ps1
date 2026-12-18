@@ -1,4 +1,5 @@
-# Build and start the app and its database, then wait until both are healthy.
+# Build the runner image, then build and start the app and its database, and wait
+# until both are healthy.
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path (Join-Path $repoRoot '.env'))) {

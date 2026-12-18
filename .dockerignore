@@ -12,6 +12,7 @@
 .gitignore
 .github
 .claude
+.superpowers
 .vscode
 .idea
 .dockerignore

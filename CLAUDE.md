@@ -16,7 +16,7 @@ Follow the development process and the rules for keeping this file up to date in
 
 ## Implementation status
 
-The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell with a placeholder library page), the Docker stack and the start and stop scripts. Accounts are built (Phase 2, VCP-3, PR #9): email and password sign-up that closes after the first user, sign-in with a failed-attempt limit, DB-backed sessions, `/login/` and `/signup/`, the signed-out redirect, and `python -m cli reset-password`. There is no exercises API or sandbox yet. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
+The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell with a placeholder library page), the Docker stack and the start and stop scripts. Accounts are built (Phase 2, VCP-3, PR #9): email and password sign-up that closes after the first user, sign-in with a failed-attempt limit, DB-backed sessions, `/login/` and `/signup/`, the signed-out redirect, and `python -m cli reset-password`. The Run and Submit backend is built (Phase 3, VCP-4): the exercise catalog, the exercises, attempts and runner API, the `runner/` harness image and the Docker sandbox behind `docker-proxy`. There is no library or workspace UI yet. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
 
 | Version | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|---|
@@ -40,12 +40,13 @@ VCP-9 (the six seed exercises) was closed without doing: they were dropped as to
 
 `scripts/start-mac.sh` builds and starts the stack on http://localhost:8002, and `scripts/stop-mac.sh` stops it (linux and windows versions sit beside them).
 
-Backend, from `backend/` (integration tests need Docker):
+Backend, from `backend/` (integration and sandbox tests need Docker):
 
 ```bash
 uv run --locked ruff check . && uv run --locked ruff format --check . && uv run --locked mypy
 uv run --locked pytest -m "not integration and not sandbox"
 uv run --locked pytest -m integration
+uv run --locked pytest -m sandbox   # builds the runner image itself
 ```
 
 Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For `npm run dev`, set `CORS_ORIGINS=http://localhost:3000` in `.env`, restart the stack, and run it with `NEXT_PUBLIC_API_BASE=http://localhost:8002`.
@@ -58,11 +59,10 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Reference project:** the app factory, sessions, migrations setup, Docker files and scripts follow `viko-prelegal` (`~/Workspace/projects/viko-prelegal`).
 - **Frontend:** a Next.js static export served by FastAPI, styled with Tailwind 4, with the source in `frontend/src/`. TypeScript stays on 6.0.x until `eslint-config-next` supports 7.
 - **Health check:** `/api/health` queries the database and returns 503 when it is down, so the `app` container turns unhealthy with it.
-- **Deferred from the VCP-2 review:** tests for the `drafts` key and `updated_at` (VCP-4), and a possible CHECK that `hidden_summary` is null for runs (VCP-4).
 - **Node image:** Docker Hub can lag behind Node releases, so check that a `node:` tag exists before raising it in the `Dockerfile`.
 - **`.env`:** `LLM_API_KEY` is the OpenAI key copied from `viko-prelegal/.env`. `POSTGRES_PASSWORD` is a fresh random hex value, so it is safe in a URL.
 - **Accounts** (2026-12-17): email and password with DB-backed sessions, modelled on `viko-prelegal`'s VIKO-7. The owner is the only user for now, so sign-up closes once the first account exists (`ALLOW_SIGNUP=true` reopens it), only failed sign-ins are rate limited, and password reset is a CLI command. Every run and submit is stored, and the history shows only submits by default.
-- **Exercises** (2026-12-17): no LeetCode or NeetCode content, because of copyright and LeetCode's terms. 51 Exercism Python exercises (MIT) are imported by `scripts/import_exercism.py`, which parses the track's tests with `ast` and never runs the clone. Keep `exercises/LICENSE-exercism`. To re-check the reference solutions, run them in a `python:3.14-slim` container with `--network none --read-only` until the sandbox suite exists. The system `python3` is 3.9, so the script keeps `from __future__ import annotations`.
+- **Exercises** (2026-12-17): no LeetCode or NeetCode content, because of copyright and LeetCode's terms. 51 Exercism Python exercises (MIT) are imported by `scripts/import_exercism.py`, which parses the track's tests with `ast` and never runs the clone. Keep `exercises/LICENSE-exercism`. The sandbox suite checks that every reference solution is accepted and every starter rejected. The system `python3` is 3.9, so the script keeps `from __future__ import annotations`.
 - **Accounts as built** (VCP-3): a port of `viko-prelegal`'s auth without names, address limits or the Secure cookie (the app is plain HTTP on localhost).
   - Protected feature routers go in the `protected` list in `backend/api/__init__.py`, and a test fails if an `/api` route outside health and auth lacks `get_current_user`.
   - The sign-up lock (`pg_advisory_xact_lock`) makes every sign-up wait its turn, so there is no separate handling for two sign-ups racing on one email.
@@ -76,6 +76,13 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Timed test mode** (2026-12-17): its own ticket (VCP-21) after attempt history, because it needs stored results. Practice without a clock stays the default.
 - **Two kinds of full solution:** **Show solution** in the workspace shows the stored `solution.py` and works without the tutor. "Ask AI for a full solution" in the tutor drawer is written by the LLM.
 - **Sandbox:** the app reaches Docker through a `docker-proxy` compose service and never mounts the socket itself. Expected outputs never enter the sandbox, and comparison happens in the app (PLAN.md §5).
+- **Sandbox stdin** (VCP-4): the payload goes in by attaching before the start (`create_container(stdin_open=True, tty=False)`, `attach_socket(params={"stdin": 1, "stream": 1})`, `start`, `sendall`, `shutdown(SHUT_WR)`), both directly and through `docker-proxy`. Ulimits and labels need the low-level `create_host_config` and `create_container`. Docker Desktop for Mac has no `/var/run/docker.sock` on the host, so the sandbox suite takes `DOCKER_HOST` from `docker context inspect`.
+- **Run and Submit as built** (VCP-4): `sample_results` is `json`, because `jsonb` re-sorts keys and loses the argument order. A run never overwrites a draft saved after its request arrived. The harness runs the code as a registered `solution` module, because dataclasses look it up in `sys.modules`.
+- **Migration names:** pass constraint names through `op.f()`, or the naming convention adds its `ck_<table>_` prefix twice. `alembic check` does not notice, so the tests compare the exact name.
+- **Deferred from VCP-4:**
+  - To VCP-5: user code can write result lines straight to fd 3 (it can't learn the expected outputs, so it only fools the owner), a container log size limit, cleanup of orphaned containers by label, and a send timeout on the attached socket.
+  - To VCP-19: output printed at the top level of the code is dropped.
+  - Not planned: ruff's `D` rules, and ruff and mypy on `runner/`; both are a repo-wide change of their own.
+  - Kept on purpose: a broken pipe while sending the payload is a 503, because the harness reads all its input before any user code runs.
 
 @PLAN.md
-- **Sandbox prototype** (VCP-4): the payload reaches the container through a plain stdin attach: create the container with `stdin_open=True` and `tty=False`, open `client.api.attach_socket(id, params={"stdin": 1, "stream": 1})` before `start()`, then `sendall`, `shutdown(SHUT_WR)` and close; the container sees EOF, and `container.logs(stdout=True, stderr=False)` returns its stdout. It worked unchanged direct and through `tecnativa/docker-socket-proxy:0.3.0` (flags `CONTAINERS=1`, `IMAGES=1`, `POST=1`; `container.remove(force=True)` needed nothing more). No `ws=True` or base64-argument fallback was needed. Gotchas: the high-level `containers.create` and `api.create_container` reject `stdin_once`, and it isn't needed; use `api.create_host_config` plus `api.create_container` for ulimits and `labels`; docker-py prints a harmless "Exception ignored ... I/O operation on closed file" at exit after `attach_socket`. On Docker Desktop for Mac there is no `/var/run/docker.sock` on the host (use `docker context inspect`), but the compose proxy mount works.

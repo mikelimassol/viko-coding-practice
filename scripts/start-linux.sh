@@ -1,5 +1,6 @@
 #!/bin/sh
-# Build and start the app and its database, then wait until both are healthy.
+# Build the runner image, then build and start the app and its database, and wait
+# until both are healthy.
 set -eu
 repo_root=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
 if [ ! -f "$repo_root/.env" ]; then
