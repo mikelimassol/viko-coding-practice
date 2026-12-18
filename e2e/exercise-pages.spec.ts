@@ -42,7 +42,9 @@ for (const slug of slugs) {
 
     // Below the two-column width the page is one long column, so nothing is scrolled away.
     await page.setViewportSize({ width: 960, height: 900 });
-    await expect(editor(page)).toBeVisible();
+    // CodeMirror only draws what is on screen.
+    await editor(page).scrollIntoViewIfNeeded();
+    await expect(editor(page).locator(".cm-line").first()).toBeInViewport();
     await page.screenshot({ path: `screenshots/${slug}.png`, fullPage: true });
   });
 }
