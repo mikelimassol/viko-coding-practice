@@ -1,0 +1,37 @@
+{
+  "slug": "queen-attack",
+  "title": "Queen Attack",
+  "difficulty": "easy",
+  "topics": [
+    "matrix",
+    "math"
+  ],
+  "pattern": "math-geometry",
+  "entrypoint": "Queen",
+  "exports": [
+    "Queen"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "Queen(2, 4).can_attack(Queen(6, 6))",
+      "output": "False",
+      "explanation": null
+    },
+    {
+      "input": "Queen(2, 4).can_attack(Queen(2, 6))",
+      "output": "True",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 178,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/queen-attack",
+    "license": "MIT",
+    "originalSource": "J Dalbey's Programming Practice problems",
+    "originalSourceUrl": "https://users.csc.calpoly.edu/~jdalbey/103/Projects/ProgrammingPractice.html"
+  }
+}

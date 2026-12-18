@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "game = SaveTheCow('loot')"}, {"run": "game.remaining_guesses", "expected": 9}, {"run": "game.get_status() == GameStatus.ONGOING", "expected": true}, {"run": "game.get_masked_word()", "expected": "____"}]},
+  {"script": [{"run": "game = SaveTheCow('loot')"}, {"run": "for item in ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']: game.guess(item)"}, {"run": "game.remaining_guesses", "expected": 0}, {"run": "game.get_status() == GameStatus.LOSE", "expected": true}, {"run": "game.get_masked_word()", "expected": "____"}]}
+]

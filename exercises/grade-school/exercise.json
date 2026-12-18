@@ -1,0 +1,38 @@
+{
+  "slug": "grade-school",
+  "title": "Grade School",
+  "difficulty": "easy",
+  "topics": [
+    "dictionaries",
+    "sorting",
+    "design"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "School",
+  "exports": [
+    "School"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "school = School()\nschool.roster()",
+      "output": "[]",
+      "explanation": null
+    },
+    {
+      "input": "school = School()\nschool.add_student(name='Aimee', grade=2)\nschool.added()",
+      "output": "[True]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 165,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/grade-school",
+    "license": "MIT",
+    "originalSource": "A pairing session with Phil Battos at gSchool",
+    "originalSourceUrl": null
+  }
+}

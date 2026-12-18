@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "game = BowlingGame()"}, {"run": "for roll in [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]: game.roll(roll)"}, {"run": "game.score()", "expected": 0}]},
+  {"script": [{"run": "game = BowlingGame()"}, {"run": "for roll in [3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6]: game.roll(roll)"}, {"run": "game.score()", "expected": 90}]}
+]

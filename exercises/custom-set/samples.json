@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "sut = CustomSet()"}, {"run": "sut.isempty()", "expected": true}]},
+  {"script": [{"run": "sut = CustomSet([1])"}, {"run": "sut.isempty()", "expected": false}]}
+]

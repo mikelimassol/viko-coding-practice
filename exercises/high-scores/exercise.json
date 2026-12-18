@@ -1,0 +1,36 @@
+{
+  "slug": "high-scores",
+  "title": "High Scores",
+  "difficulty": "easy",
+  "topics": [
+    "sorting"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "HighScores",
+  "exports": [
+    "HighScores"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "scores = [30, 50, 20, 70]\nHighScores(scores).scores",
+      "output": "[30, 50, 20, 70]",
+      "explanation": null
+    },
+    {
+      "input": "scores = [100, 0, 90, 30]\nHighScores(scores).latest()",
+      "output": "30",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 164,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/high-scores",
+    "license": "MIT",
+    "originalSource": "Tribute to the eighties' arcade game Frogger",
+    "originalSourceUrl": null
+  }
+}

@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "import json"}, {"run": "database = {'users': []}"}, {"run": "api = RestAPI(database)"}, {"run": "response = api.get('/users')"}, {"run": "json.loads(response)", "expected": {"users": []}}]},
+  {"script": [{"run": "import json"}, {"run": "database = {'users': []}"}, {"run": "api = RestAPI(database)"}, {"run": "payload = json.dumps({'user': 'Adam'})"}, {"run": "response = api.post('/add', payload)"}, {"run": "json.loads(response)", "expected": {"name": "Adam", "owes": {}, "owed_by": {}, "balance": 0.0}}]}
+]

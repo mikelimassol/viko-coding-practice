@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "repr(Clock(12, 0))", "expected": "Clock(12, 0)"}]},
+  {"script": [{"run": "repr(Clock(6, 45))", "expected": "Clock(6, 45)"}]}
+]

@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "tree = Tree('x')"}, {"run": "expected = Tree('x')"}, {"run": "tree.from_pov('x') == expected", "expected": true}]},
+  {"script": [{"run": "tree = Tree('parent', [Tree('x'), Tree('sibling')])"}, {"run": "expected = Tree('x', [Tree('parent', [Tree('sibling')])])"}, {"run": "tree.from_pov('x') == expected", "expected": true}]}
+]

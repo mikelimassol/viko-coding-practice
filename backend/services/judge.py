@@ -28,6 +28,7 @@ from services.models import (
 )
 
 MAX_CODE_BYTES = 20 * 1024
+ANY_EXCEPTION = "Exception"
 
 _EXITED_ERROR = RunError(
     type="SystemExit",
@@ -95,14 +96,15 @@ def _error_matches(
 
     Args:
         error: What was raised, if anything.
-        expected: The expected type, and message unless it is None.
+        expected: The expected type, where ``Exception`` accepts any, and message
+            unless it is None.
 
     Returns:
         True when they match.
     """
     return (
         error is not None
-        and error.type == expected.type
+        and expected.type in (error.type, ANY_EXCEPTION)
         and (expected.message is None or error.message == expected.message)
     )
 

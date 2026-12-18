@@ -1,0 +1,40 @@
+{
+  "slug": "robot-simulator",
+  "title": "Robot Simulator",
+  "difficulty": "easy",
+  "topics": [
+    "simulation"
+  ],
+  "pattern": "math-geometry",
+  "entrypoint": "Robot",
+  "exports": [
+    "Robot",
+    "NORTH",
+    "SOUTH",
+    "EAST",
+    "WEST"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "robot = Robot(NORTH, 0, 0)\nrobot.coordinates\nrobot.direction == NORTH",
+      "output": "True",
+      "explanation": null
+    },
+    {
+      "input": "robot = Robot(SOUTH, -1, -1)\nrobot.coordinates\nrobot.direction == SOUTH",
+      "output": "True",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 179,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/robot-simulator",
+    "license": "MIT",
+    "originalSource": "Inspired by an interview question at a famous company.",
+    "originalSourceUrl": null
+  }
+}

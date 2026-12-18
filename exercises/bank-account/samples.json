@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.get_balance()", "expected": 0}]},
+  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(100)"}, {"run": "account.get_balance()", "expected": 100}]}
+]

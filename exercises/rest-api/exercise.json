@@ -1,0 +1,38 @@
+{
+  "slug": "rest-api",
+  "title": "REST API",
+  "difficulty": "hard",
+  "topics": [
+    "dictionaries",
+    "parsing",
+    "design"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "RestAPI",
+  "exports": [
+    "RestAPI"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "import json\ndatabase = {'users': []}\napi = RestAPI(database)\nresponse = api.get('/users')\njson.loads(response)",
+      "output": "{'users': []}",
+      "explanation": null
+    },
+    {
+      "input": "import json\ndatabase = {'users': []}\napi = RestAPI(database)\npayload = json.dumps({'user': 'Adam'})\nresponse = api.post('/add', payload)\njson.loads(response)",
+      "output": "{'name': 'Adam', 'owes': {}, 'owed_by': {}, 'balance': 0.0}",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 170,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/rest-api",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {"script": [{"run": "buf = CircularBuffer(1)"}, {"run": "buf.read()", "error": {"type": "BufferEmptyException", "message": "Circular buffer is empty"}}]},
+  {"script": [{"run": "buf = CircularBuffer(2)"}, {"run": "buf.write('1')"}, {"run": "buf.write('2')"}, {"run": "buf.read()", "expected": "1"}, {"run": "buf.read()", "expected": "2"}]},
+  {"script": [{"run": "buf = CircularBuffer(1)"}, {"run": "buf.write('1')"}, {"run": "buf.write('2')", "error": {"type": "BufferFullException", "message": "Circular buffer is full"}}]},
+  {"script": [{"run": "buf = CircularBuffer(1)"}, {"run": "buf.write('1')"}, {"run": "buf.read()", "expected": "1"}, {"run": "buf.write('2')"}, {"run": "buf.read()", "expected": "2"}]},
+  {"script": [{"run": "buf = CircularBuffer(3)"}, {"run": "buf.write('1')"}, {"run": "buf.write('2')"}, {"run": "buf.read()", "expected": "1"}, {"run": "buf.write('3')"}, {"run": "buf.read()", "expected": "2"}, {"run": "buf.read()", "expected": "3"}]},
+  {"script": [{"run": "buf = CircularBuffer(1)"}, {"run": "buf.write('1')"}, {"run": "buf.clear()"}, {"run": "buf.read()", "error": {"type": "BufferEmptyException", "message": "Circular buffer is empty"}}]},
+  {"script": [{"run": "buf = CircularBuffer(1)"}, {"run": "buf.write('1')"}, {"run": "buf.clear()"}, {"run": "buf.write('2')"}, {"run": "buf.read()", "expected": "2"}]},
+  {"script": [{"run": "buf = CircularBuffer(1)"}, {"run": "buf.clear()"}, {"run": "buf.write('1')"}, {"run": "buf.read()", "expected": "1"}]},
+  {"script": [{"run": "buf = CircularBuffer(2)"}, {"run": "buf.write('1')"}, {"run": "buf.overwrite('2')"}, {"run": "buf.read()", "expected": "1"}, {"run": "buf.read()", "expected": "2"}]},
+  {"script": [{"run": "buf = CircularBuffer(2)"}, {"run": "buf.write('1')"}, {"run": "buf.write('2')"}, {"run": "buf.overwrite('3')"}, {"run": "buf.read()", "expected": "2"}, {"run": "buf.read()", "expected": "3"}]},
+  {"script": [{"run": "buf = CircularBuffer(3)"}, {"run": "buf.write('1')"}, {"run": "buf.write('2')"}, {"run": "buf.write('3')"}, {"run": "buf.read()", "expected": "1"}, {"run": "buf.write('4')"}, {"run": "buf.overwrite('5')"}, {"run": "buf.read()", "expected": "3"}, {"run": "buf.read()", "expected": "4"}, {"run": "buf.read()", "expected": "5"}]},
+  {"script": [{"run": "buf = CircularBuffer(2)"}, {"run": "buf.clear()"}, {"run": "buf.write('1')"}, {"run": "buf.write('2')"}, {"run": "buf.overwrite('3')"}, {"run": "buf.overwrite('4')"}, {"run": "buf.read()", "expected": "3"}, {"run": "buf.read()", "expected": "4"}, {"run": "buf.read()", "error": {"type": "BufferEmptyException", "message": "Circular buffer is empty"}}]}
+]

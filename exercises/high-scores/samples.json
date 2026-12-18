@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "scores = [30, 50, 20, 70]"}, {"run": "HighScores(scores).scores", "expected": [30, 50, 20, 70]}]},
+  {"script": [{"run": "scores = [100, 0, 90, 30]"}, {"run": "HighScores(scores).latest()", "expected": 30}]}
+]

@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "Queen(2, 4).can_attack(Queen(6, 6))", "expected": false}]},
+  {"script": [{"run": "Queen(2, 4).can_attack(Queen(2, 6))", "expected": true}]}
+]

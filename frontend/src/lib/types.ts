@@ -30,7 +30,10 @@ export type Source = {
   originalSourceUrl: string | null;
 };
 
-export type SampleCase = { args: Record<string, unknown>; expected: unknown; function: string | null };
+/** One line of a script. `expected` is left out when the value is not checked, because null means None. */
+export type ScriptStep = { run: string; expected?: unknown; error?: { type: string; message: string | null } | null };
+export type ValueCase = { args: Record<string, unknown>; expected: unknown; function: string | null };
+export type SampleCase = ValueCase | { script: ScriptStep[] };
 
 export type ExerciseDetail = ExerciseSummary & {
   prompt: string;
@@ -43,14 +46,19 @@ export type ExerciseDetail = ExerciseSummary & {
   source: Source | null;
 };
 
+export type RunError = { type: string; message: string; line: number | null; traceback: string };
+export type StepResult = ScriptStep & { status: CaseStatus; actual: unknown; raised: RunError | null };
+
+/** A script case has `steps`; any other case calls `function` with `args`. */
 export type SampleResult = {
   index: number;
   status: CaseStatus;
-  function: string;
+  function: string | null;
   args: Record<string, unknown>;
+  steps: StepResult[] | null;
   expected: unknown;
   actual: unknown;
-  error: { type: string; message: string; line: number | null; traceback: string } | null;
+  error: RunError | null;
   stdout: string;
 };
 

@@ -1,0 +1,37 @@
+{
+  "slug": "pascals-triangle",
+  "title": "Pascal's Triangle",
+  "difficulty": "medium",
+  "topics": [
+    "dynamic-programming",
+    "math"
+  ],
+  "pattern": "dp-1d",
+  "entrypoint": "rows",
+  "exports": [
+    "rows"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "rows(0)",
+      "output": "[]",
+      "explanation": null
+    },
+    {
+      "input": "rows(1)",
+      "output": "[[1]]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 176,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/pascals-triangle",
+    "license": "MIT",
+    "originalSource": "Pascal's Triangle at Wolfram Math World",
+    "originalSourceUrl": "https://www.wolframalpha.com/input/?i=Pascal%27s+triangle"
+  }
+}

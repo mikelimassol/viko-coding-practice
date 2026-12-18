@@ -1,0 +1,20 @@
+[
+  {"script": [{"run": "sut = LinkedList([1, 2, 3])"}, {"run": "len(sut)", "expected": 3}]},
+  {"script": [{"run": "sut = LinkedList()"}, {"run": "sut.head()", "error": {"type": "EmptyListException", "message": "The list is empty."}}]},
+  {"script": [{"run": "sut = LinkedList([1])"}, {"run": "sut.head().value()", "expected": 1}]},
+  {"script": [{"run": "sut = LinkedList([1, 2])"}, {"run": "sut.head().value()", "expected": 2}]},
+  {"script": [{"run": "sut = LinkedList([1, 2, 3])"}, {"run": "sut.push(4)"}, {"run": "len(sut)", "expected": 4}]},
+  {"script": [{"run": "sut = LinkedList()"}, {"run": "sut.push(5)"}, {"run": "len(sut)", "expected": 1}, {"run": "sut.head().value()", "expected": 5}]},
+  {"script": [{"run": "sut = LinkedList([3, 4, 5])"}, {"run": "sut.pop()", "expected": 5}, {"run": "len(sut)", "expected": 2}, {"run": "sut.head().value()", "expected": 4}]},
+  {"script": [{"run": "sut = LinkedList([1])"}, {"run": "sut.pop()", "expected": 1}, {"run": "sut.head()", "error": {"type": "EmptyListException", "message": "The list is empty."}}]},
+  {"script": [{"run": "sut = LinkedList()"}, {"run": "sut.pop()", "error": {"type": "EmptyListException", "message": "The list is empty."}}]},
+  {"script": [{"run": "sut = LinkedList([1, 2])"}, {"run": "sut.push(3)"}, {"run": "len(sut)", "expected": 3}, {"run": "sut.pop()", "expected": 3}, {"run": "sut.pop()", "expected": 2}, {"run": "sut.pop()", "expected": 1}, {"run": "len(sut)", "expected": 0}, {"run": "sut.push(4)"}, {"run": "len(sut)", "expected": 1}, {"run": "sut.head().value()", "expected": 4}]},
+  {"script": [{"run": "sut = LinkedList([1])"}, {"run": "sut.head().next()", "expected": null}]},
+  {"script": [{"run": "sut = LinkedList(range(10))"}, {"run": "current = sut.head()"}, {"run": "current.value()", "expected": 9}, {"run": "current = current.next()"}, {"run": "current.value()", "expected": 8}, {"run": "current = current.next()"}, {"run": "current.value()", "expected": 7}, {"run": "current = current.next()"}, {"run": "current.value()", "expected": 6}, {"run": "current = current.next()"}, {"run": "current.value()", "expected": 5}, {"run": "current = current.next()"}, {"run": "current.value()", "expected": 4}, {"run": "current = current.next()"}, {"run": "current.value()", "expected": 3}, {"run": "current = current.next()"}, {"run": "current.value()", "expected": 2}, {"run": "current = current.next()"}, {"run": "current.value()", "expected": 1}, {"run": "current = current.next()"}, {"run": "current.value()", "expected": 0}, {"run": "current = current.next()"}, {"run": "current", "expected": null}]},
+  {"script": [{"run": "sut = LinkedList()"}, {"run": "list(sut)", "expected": []}]},
+  {"script": [{"run": "sut = LinkedList([1])"}, {"run": "list(sut)", "expected": [1]}]},
+  {"script": [{"run": "sut = LinkedList([1, 2, 3])"}, {"run": "list(sut)", "expected": [3, 2, 1]}]},
+  {"script": [{"run": "sut = LinkedList([])"}, {"run": "list(sut.reversed())", "expected": []}]},
+  {"script": [{"run": "sut = LinkedList([1])"}, {"run": "list(sut.reversed())", "expected": [1]}]},
+  {"script": [{"run": "sut = LinkedList([1, 2, 3])"}, {"run": "list(sut.reversed())", "expected": [1, 2, 3]}]}
+]

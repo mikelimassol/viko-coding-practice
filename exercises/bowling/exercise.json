@@ -1,0 +1,37 @@
+{
+  "slug": "bowling",
+  "title": "Bowling",
+  "difficulty": "medium",
+  "topics": [
+    "simulation",
+    "design"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "BowlingGame",
+  "exports": [
+    "BowlingGame"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "game = BowlingGame()\nfor roll in [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]: game.roll(roll)\ngame.score()",
+      "output": "0",
+      "explanation": null
+    },
+    {
+      "input": "game = BowlingGame()\nfor roll in [3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6]: game.roll(roll)\ngame.score()",
+      "output": "90",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 168,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/bowling",
+    "license": "MIT",
+    "originalSource": "The Bowling Game Kata from UncleBob",
+    "originalSourceUrl": "https://web.archive.org/web/20221001111000/http://butunclebob.com/ArticleS.UncleBob.TheBowlingGameKata"
+  }
+}

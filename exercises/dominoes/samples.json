@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "input_dominoes = []"}, {"run": "output_chain = can_chain(input_dominoes)"}, {"run": "sorted(map(sorted, output_chain)) == sorted(map(sorted, input_dominoes))", "expected": true}, {"run": "all((left[1] == right[0] for left, right in zip(output_chain, output_chain[1:] + output_chain[:1])))", "expected": true}]},
+  {"script": [{"run": "input_dominoes = [(1, 1)]"}, {"run": "output_chain = can_chain(input_dominoes)"}, {"run": "sorted(map(sorted, output_chain)) == sorted(map(sorted, input_dominoes))", "expected": true}, {"run": "all((left[1] == right[0] for left, right in zip(output_chain, output_chain[1:] + output_chain[:1])))", "expected": true}]}
+]

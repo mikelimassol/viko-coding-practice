@@ -25,7 +25,7 @@ RAISES = {"args": {"value": 1}, "error": {"type": "ValueError", "message": None}
 def test_loads_every_real_exercise() -> None:
     catalog = load_catalog(root=EXERCISES_DIR)
     sources = [exercise.meta.source for exercise in catalog.all()]
-    assert len([source for source in sources if source]) == 51
+    assert len([source for source in sources if source]) == 84
     assert len([source for source in sources if source is None]) == 8
     assert catalog.get(slug="binary-search").meta.exports == ["find"]
     assert [e.meta.slug for e in catalog.all() if e.meta.pattern is None] == []

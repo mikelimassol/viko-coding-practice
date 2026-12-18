@@ -1,4 +1,4 @@
-import type { AttemptDetail, ExerciseDetail, SampleResult } from "@/lib/types";
+import type { AttemptDetail, CaseStatus, ExerciseDetail, SampleResult, StepResult } from "@/lib/types";
 
 /** An exercise and its attempts for component tests. */
 export const EXERCISE: ExerciseDetail = {
@@ -31,6 +31,7 @@ export const sample = (rest: Partial<SampleResult> = {}): SampleResult => ({
   index: 0,
   status: "passed",
   function: "echo",
+  steps: null,
   args: { value: 1 },
   expected: 1,
   actual: 1,
@@ -38,6 +39,10 @@ export const sample = (rest: Partial<SampleResult> = {}): SampleResult => ({
   stdout: "",
   ...rest,
 });
+
+/** The result of a script case. */
+export const script = (steps: StepResult[], status: CaseStatus): SampleResult =>
+  sample({ status, function: null, args: {}, steps, expected: null, actual: null });
 
 export const attempt = (rest: Partial<AttemptDetail> = {}): AttemptDetail => ({
   id: 7,

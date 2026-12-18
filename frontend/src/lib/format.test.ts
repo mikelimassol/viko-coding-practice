@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { callText, python, timeAgo } from "./format";
+import { callText, python, timeAgo, stepText } from "./format";
 
 test.each([
   [null, "None"],
@@ -25,4 +25,17 @@ test.each([
 ])("%d seconds ago", (seconds, text) => {
   const now = Date.parse("2026-12-18T12:00:00Z");
   expect(timeAgo(new Date(now - seconds * 1000).toISOString(), now)).toBe(text);
+});
+
+test("writes a script step with what it should give", () => {
+  expect(stepText({ run: "lst.push(1)" })).toBe("lst.push(1)");
+  expect(stepText({ run: "lst.pop()", expected: 1 })).toBe("lst.pop()  # expected 1");
+  expect(stepText({ run: "lst.head()", expected: null })).toBe("lst.head()  # expected None");
+  expect(stepText({ run: "lst.pop()", error: { type: "IndexError", message: "List is empty" } })).toBe(
+    "lst.pop()  # raises IndexError('List is empty')",
+  );
+  expect(stepText({ run: "game.roll(11)", error: { type: "Exception", message: null } })).toBe(
+    "game.roll(11)  # raises any exception",
+  );
+  expect(stepText({ run: "a.b()", error: { type: "KeyError", message: null } })).toBe("a.b()  # raises KeyError");
 });

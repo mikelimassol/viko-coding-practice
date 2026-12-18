@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "score([5, 5, 5, 5, 5], YACHT)", "expected": 50}]},
+  {"script": [{"run": "score([1, 3, 3, 2, 5], YACHT)", "expected": 0}]}
+]

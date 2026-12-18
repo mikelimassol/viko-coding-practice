@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "Allergies(0).allergic_to('eggs')", "expected": false}]},
+  {"script": [{"run": "Allergies(1).allergic_to('eggs')", "expected": true}]}
+]

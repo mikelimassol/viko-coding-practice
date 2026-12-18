@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "input_data = []"}, {"run": "proverb(*input_data, qualifier=None)", "expected": []}]},
+  {"script": [{"run": "input_data = ['nail']"}, {"run": "proverb(*input_data, qualifier=None)", "expected": ["And all for the want of a nail."]}]}
+]

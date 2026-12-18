@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "Luhn('1').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn('0').valid()", "expected": false}]}
+]

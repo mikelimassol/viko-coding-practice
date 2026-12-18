@@ -62,7 +62,7 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 │   └── tests/{unit,api,integration,sandbox}/  helpers.py
 ├── frontend/
 ├── e2e/                        # Playwright
-└── scripts/  start-*/stop-* (mac, linux, windows)  import_exercism.py  new_exercise.py  build_cases.py
+└── scripts/  start-*/stop-* (mac, linux, windows)  import_exercism.py  exercism_scripts.py  new_exercise.py  build_cases.py
 ```
 
 ## 4. Exercise format
@@ -118,7 +118,7 @@ exercises/<slug>/
 | Case | Shape |
 |---|---|
 | Value | `{"args": {"param": value, ...}, "expected": value}` |
-| Exception | `{"args": {...}, "error": {"type": "ValueError", "message": "..." \| null}}`. The class name must match, and `args[0]` must too unless `message` is `null`. |
+| Exception | `{"args": {...}, "error": {"type": "ValueError", "message": "..." \| null}}`. The class name must match (`Exception` accepts any exception), and `args[0]` must too unless `message` is `null`. |
 | Script | `{"script": [step, ...]}`, for class-based exercises (below; v2) |
 
 - **Optional fields on value and exception cases:**
@@ -370,7 +370,7 @@ The target is about 190 exercises across 18 pattern categories:
 | Source | Count | When |
 |---|---|---|
 | Imported Exercism function-style exercises (MIT) | 51 | v1 (already imported) |
-| Imported Exercism class-based exercises, using script cases | about 37 | v2, Phase 11 |
+| Imported Exercism class-based exercises, using script cases | 33 | v2, Phase 11 |
 | Original core pattern exercises | 8 | v2, Phase 10 |
 | Original pattern exercises | 52 | v3, Phase 12 |
 | Original exercises for the missing NeetCode 150 techniques | 42 | v3, Phase 13 |
@@ -390,7 +390,7 @@ The target is about 190 exercises across 18 pattern categories:
   - Each statement becomes a step. An assertion becomes a step with the checked expression and its `expected` value.
   - `assertIn`, `assertNotIn`, `assertNotEqual` and comparisons with the user's own classes become an expression that must be `true`.
   - `assertRaises` becomes a step with an `error`.
-  - Tests the importer can't convert go into hand-written files in `scripts/exercism_manual/<slug>.json`, or the exercise is left out.
+  - Calls to the test class's helper methods are replaced by the helper's body. Three exercises use a simpler version of their helper, from the `HELPERS` table in `scripts/exercism_scripts.py`.
 
 | Phase 11 area | Exercises |
 |---|---|
@@ -705,7 +705,7 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 - [ ] Harness: run script lines and report each step.
 - [ ] Judge: per-step checks, expected and unexpected raises, and the first failing step.
 - [ ] Frontend: render scripts as Python and highlight the failing step.
-- [ ] Importer: script conversion, the extra assertions, `scripts/exercism_manual/`, and the Phase 11 exercise list.
+- [ ] Importer: script conversion, the extra assertions, and the Phase 11 exercise list.
 - [ ] Re-import, then run the sandbox suite and the exercise page check on every exercise.
 - [ ] Run the exercise page check in CI on every PR that touches `exercises/`, `runner/`, `backend/` or `frontend/` (moved here from Phase 9, to cover the exercises still to come).
 - [ ] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).

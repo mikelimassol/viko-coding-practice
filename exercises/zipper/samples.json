@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "initial = {'value': 1, 'left': {'value': 2, 'left': None, 'right': {'value': 3, 'left': None, 'right': None}}, 'right': {'value': 4, 'left': None, 'right': None}}"}, {"run": "zipper = Zipper.from_tree(initial)"}, {"run": "result = zipper.to_tree()"}, {"run": "result", "expected": {"value": 1, "left": {"value": 2, "left": null, "right": {"value": 3, "left": null, "right": null}}, "right": {"value": 4, "left": null, "right": null}}}]},
+  {"script": [{"run": "initial = {'value': 1, 'left': {'value': 2, 'left': None, 'right': {'value': 3, 'left': None, 'right': None}}, 'right': {'value': 4, 'left': None, 'right': None}}"}, {"run": "zipper = Zipper.from_tree(initial)"}, {"run": "result = zipper.left().right().value()"}, {"run": "result", "expected": 3}]}
+]

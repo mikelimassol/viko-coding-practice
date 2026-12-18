@@ -1,0 +1,38 @@
+{
+  "slug": "binary-search-tree",
+  "title": "Binary Search Tree",
+  "difficulty": "medium",
+  "topics": [
+    "trees",
+    "recursion"
+  ],
+  "pattern": "trees",
+  "entrypoint": "BinarySearchTree",
+  "exports": [
+    "TreeNode",
+    "BinarySearchTree"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "expected = TreeNode('4', None, None)\nstr(BinarySearchTree(['4']).data()) == str(expected)",
+      "output": "True",
+      "explanation": null
+    },
+    {
+      "input": "expected = TreeNode('4', TreeNode('2', None, None), None)\nstr(BinarySearchTree(['4', '2']).data()) == str(expected)",
+      "output": "True",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 154,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/binary-search-tree",
+    "license": "MIT",
+    "originalSource": "Josh Cheek",
+    "originalSourceUrl": null
+  }
+}

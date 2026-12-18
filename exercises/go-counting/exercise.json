@@ -1,0 +1,40 @@
+{
+  "slug": "go-counting",
+  "title": "Go Counting",
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "matrix"
+  ],
+  "pattern": "graphs",
+  "entrypoint": "Board",
+  "exports": [
+    "Board",
+    "BLACK",
+    "WHITE",
+    "NONE"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "board = Board(['  B  ', ' B B ', 'B W B', ' W W ', '  W  '])\nstone, territory = board.territory(x=0, y=1)\nstone == BLACK\nterritory",
+      "output": "[[0, 0], [0, 1], [1, 0]]",
+      "explanation": null
+    },
+    {
+      "input": "board = Board(['  B  ', ' B B ', 'B W B', ' W W ', '  W  '])\nstone, territory = board.territory(x=2, y=3)\nstone == WHITE\nterritory",
+      "output": "[[2, 3]]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 160,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/go-counting",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

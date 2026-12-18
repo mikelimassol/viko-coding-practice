@@ -59,3 +59,7 @@ raise ZeroDivisionError("divide by zero")
 #an example when the operation is undefined.
 raise ValueError("undefined operation")
 ```
+
+## What the tests expect
+
+- A malformed definition, such as redefining a number, raises `ValueError("illegal operation")`.

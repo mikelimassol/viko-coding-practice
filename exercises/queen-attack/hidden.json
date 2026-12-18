@@ -1,0 +1,14 @@
+[
+  {"script": [{"run": "Queen(2, 2)"}]},
+  {"script": [{"run": "Queen(-2, 2)", "error": {"type": "ValueError", "message": "row not positive"}}]},
+  {"script": [{"run": "Queen(8, 4)", "error": {"type": "ValueError", "message": "row not on board"}}]},
+  {"script": [{"run": "Queen(2, -2)", "error": {"type": "ValueError", "message": "column not positive"}}]},
+  {"script": [{"run": "Queen(4, 8)", "error": {"type": "ValueError", "message": "column not on board"}}]},
+  {"script": [{"run": "Queen(4, 5).can_attack(Queen(2, 5))", "expected": true}]},
+  {"script": [{"run": "Queen(2, 2).can_attack(Queen(0, 4))", "expected": true}]},
+  {"script": [{"run": "Queen(2, 2).can_attack(Queen(3, 1))", "expected": true}]},
+  {"script": [{"run": "Queen(2, 2).can_attack(Queen(1, 1))", "expected": true}]},
+  {"script": [{"run": "Queen(1, 7).can_attack(Queen(0, 6))", "expected": true}]},
+  {"script": [{"run": "Queen(4, 1).can_attack(Queen(2, 5))", "expected": false}]},
+  {"script": [{"run": "Queen(2, 2).can_attack(Queen(2, 2))", "error": {"type": "ValueError", "message": "Invalid queen position: both queens in the same square"}}]}
+]

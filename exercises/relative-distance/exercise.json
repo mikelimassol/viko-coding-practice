@@ -1,0 +1,37 @@
+{
+  "slug": "relative-distance",
+  "title": "Relative Distance",
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "shortest-paths"
+  ],
+  "pattern": "graphs",
+  "entrypoint": "RelativeDistance",
+  "exports": [
+    "RelativeDistance"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "family_tree = {'Vera': ['Tomoko'], 'Tomoko': ['Aditi']}\nRelativeDistance(family_tree).degree_of_separation('Vera', 'Tomoko')",
+      "output": "1",
+      "explanation": null
+    },
+    {
+      "input": "family_tree = {'Dalia': ['Olga', 'Yassin']}\nRelativeDistance(family_tree).degree_of_separation('Olga', 'Yassin')",
+      "output": "1",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 161,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/relative-distance",
+    "license": "MIT",
+    "originalSource": "vaeng",
+    "originalSourceUrl": "https://github.com/exercism/problem-specifications/pull/2537"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "slug": "phone-number",
+  "title": "Phone Number",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "parsing"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "PhoneNumber",
+  "exports": [
+    "PhoneNumber"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "number = PhoneNumber('(223) 456-7890').number\nnumber",
+      "output": "'2234567890'",
+      "explanation": null
+    },
+    {
+      "input": "number = PhoneNumber('223.456.7890').number\nnumber",
+      "output": "'2234567890'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 171,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/phone-number",
+    "license": "MIT",
+    "originalSource": "Exercise by the JumpstartLab team for students at The Turing School of Software and Design.",
+    "originalSourceUrl": "https://www.turing.edu/"
+  }
+}

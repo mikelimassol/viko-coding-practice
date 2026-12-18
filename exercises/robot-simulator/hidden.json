@@ -1,0 +1,18 @@
+[
+  {"script": [{"run": "robot = Robot(NORTH, 0, 0)"}, {"run": "robot.move('R')"}, {"run": "robot.coordinates", "expected": [0, 0]}, {"run": "robot.direction == EAST", "expected": true}]},
+  {"script": [{"run": "robot = Robot(EAST, 0, 0)"}, {"run": "robot.move('R')"}, {"run": "robot.coordinates", "expected": [0, 0]}, {"run": "robot.direction == SOUTH", "expected": true}]},
+  {"script": [{"run": "robot = Robot(SOUTH, 0, 0)"}, {"run": "robot.move('R')"}, {"run": "robot.coordinates", "expected": [0, 0]}, {"run": "robot.direction == WEST", "expected": true}]},
+  {"script": [{"run": "robot = Robot(WEST, 0, 0)"}, {"run": "robot.move('R')"}, {"run": "robot.coordinates", "expected": [0, 0]}, {"run": "robot.direction == NORTH", "expected": true}]},
+  {"script": [{"run": "robot = Robot(NORTH, 0, 0)"}, {"run": "robot.move('L')"}, {"run": "robot.coordinates", "expected": [0, 0]}, {"run": "robot.direction == WEST", "expected": true}]},
+  {"script": [{"run": "robot = Robot(WEST, 0, 0)"}, {"run": "robot.move('L')"}, {"run": "robot.coordinates", "expected": [0, 0]}, {"run": "robot.direction == SOUTH", "expected": true}]},
+  {"script": [{"run": "robot = Robot(SOUTH, 0, 0)"}, {"run": "robot.move('L')"}, {"run": "robot.coordinates", "expected": [0, 0]}, {"run": "robot.direction == EAST", "expected": true}]},
+  {"script": [{"run": "robot = Robot(EAST, 0, 0)"}, {"run": "robot.move('L')"}, {"run": "robot.coordinates", "expected": [0, 0]}, {"run": "robot.direction == NORTH", "expected": true}]},
+  {"script": [{"run": "robot = Robot(NORTH, 0, 0)"}, {"run": "robot.move('A')"}, {"run": "robot.coordinates", "expected": [0, 1]}, {"run": "robot.direction == NORTH", "expected": true}]},
+  {"script": [{"run": "robot = Robot(SOUTH, 0, 0)"}, {"run": "robot.move('A')"}, {"run": "robot.coordinates", "expected": [0, -1]}, {"run": "robot.direction == SOUTH", "expected": true}]},
+  {"script": [{"run": "robot = Robot(EAST, 0, 0)"}, {"run": "robot.move('A')"}, {"run": "robot.coordinates", "expected": [1, 0]}, {"run": "robot.direction == EAST", "expected": true}]},
+  {"script": [{"run": "robot = Robot(WEST, 0, 0)"}, {"run": "robot.move('A')"}, {"run": "robot.coordinates", "expected": [-1, 0]}, {"run": "robot.direction == WEST", "expected": true}]},
+  {"script": [{"run": "robot = Robot(NORTH, 7, 3)"}, {"run": "robot.move('RAALAL')"}, {"run": "robot.coordinates", "expected": [9, 4]}, {"run": "robot.direction == WEST", "expected": true}]},
+  {"script": [{"run": "robot = Robot(NORTH, 0, 0)"}, {"run": "robot.move('LAAARALA')"}, {"run": "robot.coordinates", "expected": [-4, 1]}, {"run": "robot.direction == WEST", "expected": true}]},
+  {"script": [{"run": "robot = Robot(EAST, 2, -7)"}, {"run": "robot.move('RRAAAAALA')"}, {"run": "robot.coordinates", "expected": [-3, -8]}, {"run": "robot.direction == SOUTH", "expected": true}]},
+  {"script": [{"run": "robot = Robot(SOUTH, 8, 4)"}, {"run": "robot.move('LAAARRRALLLL')"}, {"run": "robot.coordinates", "expected": [11, 5]}, {"run": "robot.direction == NORTH", "expected": true}]}
+]

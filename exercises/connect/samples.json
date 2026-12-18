@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "game = ConnectGame('. . . . .\\n                . . . . .\\n                 . . . . .\\n                  . . . . .\\n                   . . . . .')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": ""}]},
+  {"script": [{"run": "game = ConnectGame('X')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": "X"}]}
+]

@@ -1,0 +1,36 @@
+{
+  "slug": "proverb",
+  "title": "Proverb",
+  "difficulty": "easy",
+  "topics": [
+    "strings"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "proverb",
+  "exports": [
+    "proverb"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "input_data = []\nproverb(*input_data, qualifier=None)",
+      "output": "[]",
+      "explanation": null
+    },
+    {
+      "input": "input_data = ['nail']\nproverb(*input_data, qualifier=None)",
+      "output": "['And all for the want of a nail.']",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 173,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/proverb",
+    "license": "MIT",
+    "originalSource": "Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/For_Want_of_a_Nail"
+  }
+}

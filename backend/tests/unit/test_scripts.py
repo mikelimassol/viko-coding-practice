@@ -281,3 +281,32 @@ def test_a_stored_result_keeps_the_difference_between_none_and_unchecked(
     assert stored["steps"][2]["expected"] is None
     again = SampleResult.model_validate(stored)
     assert again.model_dump(mode="json") == stored
+
+
+def test_expecting_exception_accepts_any_exception(tmp_path: Path) -> None:
+    exercise = exercise_of(
+        tmp_path=tmp_path,
+        samples=[
+            {
+                "script": [
+                    {"run": "echo()", "error": {"type": "Exception", "message": None}}
+                ]
+            },
+            VALUE,
+        ],
+    )
+    result = HarnessResult(
+        index=0,
+        status="ok",
+        steps=[raised()],
+        duration_ms=1,
+    )
+    outcome = judge(
+        exercise=exercise,
+        kind="run",
+        output=SandboxOutput(
+            results=[result],
+            ended="exited",
+        ),
+    )
+    assert outcome.sample_results[0].status == "passed"

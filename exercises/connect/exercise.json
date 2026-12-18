@@ -1,0 +1,37 @@
+{
+  "slug": "connect",
+  "title": "Connect",
+  "difficulty": "easy",
+  "topics": [
+    "graphs",
+    "matrix"
+  ],
+  "pattern": "graphs",
+  "entrypoint": "ConnectGame",
+  "exports": [
+    "ConnectGame"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "game = ConnectGame('. . . . .\\n                . . . . .\\n                 . . . . .\\n                  . . . . .\\n                   . . . . .')\nwinner = game.get_winner()\nwinner",
+      "output": "''",
+      "explanation": null
+    },
+    {
+      "input": "game = ConnectGame('X')\nwinner = game.get_winner()\nwinner",
+      "output": "'X'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 159,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/connect",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

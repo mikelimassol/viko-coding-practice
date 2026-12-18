@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "robot = Robot(NORTH, 0, 0)"}, {"run": "robot.coordinates", "expected": [0, 0]}, {"run": "robot.direction == NORTH", "expected": true}]},
+  {"script": [{"run": "robot = Robot(SOUTH, -1, -1)"}, {"run": "robot.coordinates", "expected": [-1, -1]}, {"run": "robot.direction == SOUTH", "expected": true}]}
+]

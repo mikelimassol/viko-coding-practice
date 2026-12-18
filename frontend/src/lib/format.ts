@@ -1,3 +1,5 @@
+import type { RunError, ScriptStep } from "./types";
+
 const ESCAPES: Record<string, string> = { "\\": "\\\\", "\n": "\\n", "\r": "\\r", "\t": "\\t" };
 
 function pythonString(text: string): string {
@@ -25,6 +27,26 @@ export function python(value: unknown): string {
 /** Writes a case as the call it makes; `args` is already in signature order. */
 export function callText(name: string, args: Record<string, unknown>): string {
   return `${name}(${Object.values(args).map(python).join(", ")})`;
+}
+
+/** Writes a script step as its line of Python, with what it should give. */
+export function stepText(step: ScriptStep): string {
+  if (step.error) {
+    const { type, message } = step.error;
+    if (type === "Exception") return `${step.run}  # raises any exception`;
+    return `${step.run}  # raises ${type}${message === null ? "" : `(${python(message)})`}`;
+  }
+  return "expected" in step ? `${step.run}  # expected ${python(step.expected)}` : step.run;
+}
+
+/** Writes a place in the code, such as " (line 3, column 7)". */
+export function position(line: number | null, column: number | null = null): string {
+  const parts = [line !== null && `line ${line}`, column !== null && `column ${column}`].filter(Boolean);
+  return parts.length > 0 ? ` (${parts.join(", ")})` : "";
+}
+
+export function errorText({ type, message, line }: RunError): string {
+  return `${type}${message && `: ${message}`}${position(line)}`;
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

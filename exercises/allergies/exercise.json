@@ -1,0 +1,36 @@
+{
+  "slug": "allergies",
+  "title": "Allergies",
+  "difficulty": "easy",
+  "topics": [
+    "bit-manipulation"
+  ],
+  "pattern": "bit-manipulation",
+  "entrypoint": "Allergies",
+  "exports": [
+    "Allergies"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "Allergies(0).allergic_to('eggs')",
+      "output": "False",
+      "explanation": null
+    },
+    {
+      "input": "Allergies(1).allergic_to('eggs')",
+      "output": "True",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 177,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/allergies",
+    "license": "MIT",
+    "originalSource": "Exercise by the JumpstartLab team for students at The Turing School of Software and Design.",
+    "originalSourceUrl": "https://www.turing.edu/"
+  }
+}

@@ -1,0 +1,23 @@
+[
+  {"script": [{"run": "Luhn('059').valid()", "expected": true}]},
+  {"script": [{"run": "Luhn('59').valid()", "expected": true}]},
+  {"script": [{"run": "Luhn('055 444 285').valid()", "expected": true}]},
+  {"script": [{"run": "Luhn('055 444 286').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn('8273 1232 7352 0569').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn('1 2345 6789 1234 5678 9012').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn('1 2345 6789 1234 5678 9013').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn('095 245 88').valid()", "expected": true}]},
+  {"script": [{"run": "Luhn('234 567 891 234').valid()", "expected": true}]},
+  {"script": [{"run": "Luhn('059a').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn('055-444-285').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn('055# 444$ 285').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn(' 0').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn('0000 0').valid()", "expected": true}]},
+  {"script": [{"run": "Luhn('091').valid()", "expected": true}]},
+  {"script": [{"run": "Luhn('9999999999 9999999999 9999999999 9999999999').valid()", "expected": true}]},
+  {"script": [{"run": "Luhn('109').valid()", "expected": true}]},
+  {"script": [{"run": "Luhn('055b 444 285').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn(':9').valid()", "expected": false}]},
+  {"script": [{"run": "Luhn('59%59').valid()", "expected": false}]},
+  {"script": [{"run": "number = Luhn('055 444 285')"}, {"run": "number.valid()", "expected": true}, {"run": "number.valid()", "expected": true}]}
+]
