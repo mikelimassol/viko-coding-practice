@@ -325,7 +325,7 @@ Static export, so pages take query parameters instead of dynamic routes.
 - **`/problem/?slug=`, the workspace:**
   - **Left tabs:** Description (with the attribution line) and Attempts (§11).
   - **Toolbar:** Reset, Run, Submit, **Show solution** and the **AI tutor** button, which opens the chat drawer (§8).
-  - **Show solution:** shows the exercise's reference `solution.py` read-only, after a confirm step. It works without an `LLM_API_KEY`.
+  - **Show solution:** shows the exercise's reference `solution.py` read-only, after a confirm step, with a **Copy** button. It works without an `LLM_API_KEY`. From Phase 14 it also shows a detailed explanation.
   - **Right pane:** the CodeMirror editor with Reset, Run and Submit, and a results panel with the verdict banner, expandable sample cases and the hidden summary.
   - **Autosave:** 800 ms after the last edit, one save at a time with the newest winning, flushed on page hide, and a Saved / Saving… / Not saved indicator.
   - **Unavailable states:** a disabled runner disables Run and Submit and shows its setup message. An unconfigured tutor greys out the AI tutor button and shows the warning popup on click (§8).
@@ -498,8 +498,9 @@ POSTGRES_DB=practice
   - `runner`: the runner service (§5), the only one with the Docker socket, on an internal network with no ports;
   - `app`: depends on a healthy `db`, gets `DATABASE_URL`, `RUNNER_URL`, `LLM_*`, `ALLOW_SIGNUP` and `CORS_ORIGINS`, and is published on `127.0.0.1:8002:8000`.
 - **Scripts:** `scripts/start-{mac,linux}.sh` (POSIX `sh`, `set -eu`) and `start-windows.ps1` (`$ErrorActionPreference = 'Stop'`, passing on `$LASTEXITCODE`).
-  - Start resolves the repo root, fails with a hint if `.env` is missing, builds the runner image, runs `docker compose --project-directory <root> up --build --detach --wait`, and prints `http://localhost:8002`.
-  - Stop runs `docker compose down` and never passes `--volumes`.
+  - Start resolves the repo root, fails with a hint if `.env` is missing, builds the runner image, runs `docker compose --project-directory <root> up --build --detach --wait --remove-orphans`, and prints `http://localhost:8002`.
+  - Stop runs `docker compose down --remove-orphans` and never passes `--volumes`.
+  - `--remove-orphans` clears out containers of services that a newer version has dropped.
 
 ## 15. Testing
 
@@ -569,7 +570,7 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 ## v1: the complete app with 51 exercises
 
 ### Phase 0: Project setup · VCP-1
-- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-22, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
+- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-23, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
 - [x] Create the git repository, `.gitignore` and the GitHub repository.
 - [x] Add `.gitattributes` (`* text=auto`, `*.sh text eol=lf`) and `.dockerignore`.
 - [x] Add `.env.example` and a local `.env` (§13).
@@ -727,6 +728,12 @@ Needs the authoring scripts (Phase 10), script cases (Phase 11) and the list and
 - [ ] **E. DP (7):** `split-hashtag`, `longest-mirror-text`, `strongest-multiplier-run`, `demolition-order`, `longest-climb`, `mini-pattern-matcher`, `trading-with-rest-days`
 - [ ] **F. Math, bits (7):** `fast-growth-factor`, `long-multiplication`, `outage-grid`, `square-plot-counter`, `active-flags-table`, `missing-ticket-number`, `reversed-signal`
 - [ ] `docs/neetcode-coverage.md`, and higher per-pattern targets in the coverage test.
+
+### Phase 14: Solution explanations · VCP-23
+Comes last, once every exercise is written. Batches by pattern, one PR each.
+- [ ] An `explanation.md` in every exercise folder, loaded and validated by the catalog: the idea in plain words, the steps of the code, why it is correct, time and space complexity, edge cases and easy mistakes, and other approaches with their trade-offs. All written by us, for the imported exercises too.
+- [ ] Return it from `GET /api/exercises/{slug}/solution` and show it in the solution view only, after its confirm step, because it gives the approach away. It is never sent to the AI tutor.
+- [ ] Tests: every exercise has one, and the exercise page check covers it.
 
 ### Later
 - [ ] Per-exercise notes and a spaced-repetition review queue.
