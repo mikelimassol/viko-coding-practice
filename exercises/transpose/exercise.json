@@ -6,6 +6,7 @@
     "matrix",
     "strings"
   ],
+  "pattern": "math-geometry",
   "entrypoint": "transpose",
   "exports": [
     "transpose"

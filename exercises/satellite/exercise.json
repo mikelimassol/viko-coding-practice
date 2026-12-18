@@ -6,6 +6,7 @@
     "trees",
     "recursion"
   ],
+  "pattern": "trees",
   "entrypoint": "tree_from_traversals",
   "exports": [
     "tree_from_traversals"

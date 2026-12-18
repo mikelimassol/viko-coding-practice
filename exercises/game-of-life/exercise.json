@@ -6,6 +6,7 @@
     "matrix",
     "simulation"
   ],
+  "pattern": "math-geometry",
   "entrypoint": "tick",
   "exports": [
     "tick"

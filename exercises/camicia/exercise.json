@@ -6,6 +6,7 @@
     "queues",
     "simulation"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "simulate_game",
   "exports": [
     "simulate_game"

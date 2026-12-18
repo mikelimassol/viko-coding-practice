@@ -5,6 +5,7 @@
   "topics": [
     "binary-search"
   ],
+  "pattern": "binary-search",
   "entrypoint": "find",
   "exports": [
     "find"

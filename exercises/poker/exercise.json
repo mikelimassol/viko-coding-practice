@@ -6,6 +6,7 @@
     "sorting",
     "grouping"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "best_hands",
   "exports": [
     "best_hands"

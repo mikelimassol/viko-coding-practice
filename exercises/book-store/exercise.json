@@ -6,6 +6,7 @@
     "dynamic-programming",
     "greedy"
   ],
+  "pattern": "dp-1d",
   "entrypoint": "total",
   "exports": [
     "total"

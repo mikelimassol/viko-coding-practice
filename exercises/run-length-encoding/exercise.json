@@ -5,6 +5,7 @@
   "topics": [
     "strings"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "decode",
   "exports": [
     "encode",

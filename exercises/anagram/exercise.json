@@ -7,6 +7,7 @@
     "dictionaries",
     "sorting"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "find_anagrams",
   "exports": [
     "find_anagrams"

@@ -6,6 +6,7 @@
     "sliding-window",
     "math"
   ],
+  "pattern": "sliding-window",
   "entrypoint": "largest_product",
   "exports": [
     "largest_product"

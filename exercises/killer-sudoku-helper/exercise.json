@@ -5,6 +5,7 @@
   "topics": [
     "backtracking"
   ],
+  "pattern": "backtracking",
   "entrypoint": "combinations",
   "exports": [
     "combinations"

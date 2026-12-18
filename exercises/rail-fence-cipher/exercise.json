@@ -6,6 +6,7 @@
     "strings",
     "simulation"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "encode",
   "exports": [
     "encode",

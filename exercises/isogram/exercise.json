@@ -6,6 +6,7 @@
     "strings",
     "dictionaries"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "is_isogram",
   "exports": [
     "is_isogram"

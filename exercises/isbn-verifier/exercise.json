@@ -6,6 +6,7 @@
     "strings",
     "math"
   ],
+  "pattern": "math-geometry",
   "entrypoint": "is_valid",
   "exports": [
     "is_valid"

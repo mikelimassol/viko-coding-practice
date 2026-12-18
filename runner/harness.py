@@ -433,6 +433,10 @@ def run_cases(
 ) -> None:
     """Execute the user's code once, then each case, emitting one result per case.
 
+    If the code itself fails to load, the first case reports it with ``loadFailed``
+    and nothing else runs. Otherwise whatever it printed while loading is added to
+    the start of the first case's output.
+
     Args:
         payload: ``{"code", "timeLimitMs", "support", "cases"}``.
         emit: Called with each result dict.
@@ -462,8 +466,9 @@ def run_cases(
             capture_path=capture_path,
         )
         if loaded["status"] != "ok":
-            emit(loaded)
+            emit({**loaded, "loadFailed": True})
             return
+        load_output = str(loaded["stdout"])
         for item in cases:
             result = _run_one(
                 call=partial(
@@ -475,6 +480,8 @@ def run_cases(
                 time_limit_s=time_limit_s,
                 capture_path=capture_path,
             )
+            result["stdout"] = f"{load_output}{result['stdout']}"[:OUTPUT_LIMIT]
+            load_output = ""
             emit(result)
             if result["status"] == "timeout":
                 return
