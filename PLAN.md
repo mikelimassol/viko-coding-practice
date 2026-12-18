@@ -498,8 +498,9 @@ POSTGRES_DB=practice
   - `runner`: the runner service (§5), the only one with the Docker socket, on an internal network with no ports;
   - `app`: depends on a healthy `db`, gets `DATABASE_URL`, `RUNNER_URL`, `LLM_*`, `ALLOW_SIGNUP` and `CORS_ORIGINS`, and is published on `127.0.0.1:8002:8000`.
 - **Scripts:** `scripts/start-{mac,linux}.sh` (POSIX `sh`, `set -eu`) and `start-windows.ps1` (`$ErrorActionPreference = 'Stop'`, passing on `$LASTEXITCODE`).
-  - Start resolves the repo root, fails with a hint if `.env` is missing, builds the runner image, runs `docker compose --project-directory <root> up --build --detach --wait`, and prints `http://localhost:8002`.
-  - Stop runs `docker compose down` and never passes `--volumes`.
+  - Start resolves the repo root, fails with a hint if `.env` is missing, builds the runner image, runs `docker compose --project-directory <root> up --build --detach --wait --remove-orphans`, and prints `http://localhost:8002`.
+  - Stop runs `docker compose down --remove-orphans` and never passes `--volumes`.
+  - `--remove-orphans` clears out containers of services that a newer version has dropped.
 
 ## 15. Testing
 

@@ -8,5 +8,5 @@ if [ ! -f "$repo_root/.env" ]; then
   exit 1
 fi
 docker build --tag coding-practice-runner:latest "$repo_root/runner"
-docker compose --project-directory "$repo_root" up --build --detach --wait
+docker compose --project-directory "$repo_root" up --build --detach --wait --remove-orphans
 echo "Viko Coding Practice is running at http://localhost:8002"
