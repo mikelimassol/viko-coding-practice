@@ -80,8 +80,8 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Run and Submit as built** (VCP-4): `sample_results` is `json`, because `jsonb` re-sorts keys and loses the argument order. A run never overwrites a draft saved after its request arrived. The harness runs the code as a registered `solution` module, because dataclasses look it up in `sys.modules`.
 - **Migration names:** pass constraint names through `op.f()`, or the naming convention adds its `ck_<table>_` prefix twice. `alembic check` does not notice, so the tests compare the exact name.
 - **Deferred from VCP-4:**
-  - To VCP-5: user code can write result lines straight to fd 3 (it can't learn the expected outputs, so it only fools the owner), a container log size limit, cleanup of orphaned containers by label, and a send timeout on the attached socket.
-  - To VCP-19: output printed at the top level of the code is dropped.
+  - To VCP-5: user code can write result lines straight to fd 3 (it can't learn the expected outputs, so it only fools the owner), a container log size limit, cleanup of orphaned containers by label, and a send timeout on the attached socket. The syntax check compiles in the app, where deeply nested `try/finally` can use over 1 GB, so it needs a memory bound. Creating the first Docker client holds the sandbox lock across a network call, so a hung Docker queues requests.
+  - To VCP-19: output printed at the top level of the code is dropped. When the code fails to load, the second sample is reported as a runtime error instead of not run.
   - Not planned: ruff's `D` rules, and ruff and mypy on `runner/`; both are a repo-wide change of their own.
   - Kept on purpose: a broken pipe while sending the payload is a 503, because the harness reads all its input before any user code runs.
 

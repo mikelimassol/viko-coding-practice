@@ -607,6 +607,7 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 - [ ] The workspace: prompt, editor, Run and Submit, results (including cases not run), autosave, the runner-unavailable state, and a basic Attempts tab.
 - [ ] The **Show solution** button with its confirm step (§9).
 - [ ] Decide what to do with output printed at the top level of the code, which the harness drops today.
+- [ ] Report every case after a load failure as not run. Today the second sample shows a runtime error.
 - [ ] Set up Playwright in `e2e/` (config, a sign-in fixture, and `e2e/screenshots/` git-ignored), plus the exercise page check (§15). It passes for every exercise.
 - [ ] Tests: vitest for the library, the workspace and Show solution.
 - [ ] Verify in the browser: the starter fails, the solution is accepted, and after a reload the draft is kept and the problem shows as solved.
@@ -619,6 +620,7 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [ ] The concurrency limit of 2. Queue time never counts toward a time limit, and a 30 s wait gives 503 "runner busy".
 - [ ] Container cleanup on every path, checked by the runner label, including containers orphaned by an app crash.
 - [ ] A container log size limit, and a send timeout on the attached stdin socket.
+- [ ] Bound the memory of the in-app syntax check (nested `try/finally` grows exponentially in `compile`), and create the Docker client without holding the sandbox lock.
 - [ ] OOM kill → `memory_exceeded`; wall-clock kill → `timeout`.
 - [ ] Restrict the proxy to the endpoints the app uses, and confirm the app has no socket mounted.
 - [ ] Complete the sandbox suite (§15).
