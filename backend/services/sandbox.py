@@ -29,10 +29,19 @@ def _case_payload(
         case: The case.
 
     Returns:
-        ``{script}`` with the lines only, or ``{function, args}``.
+        ``{script}`` with each line and whether its value is needed, or
+        ``{function, args}``.
     """
     if isinstance(case, ScriptCase):
-        return {"script": [step.run for step in case.script]}
+        return {
+            "script": [
+                {
+                    "run": step.run,
+                    "value": step.checks_value,
+                }
+                for step in case.script
+            ]
+        }
     return {
         "function": exercise.function_for(case=case),
         "args": case.args,

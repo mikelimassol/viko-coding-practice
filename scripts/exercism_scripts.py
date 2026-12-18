@@ -273,8 +273,9 @@ class Converter:
                 message = constant(line.value.args[1])
             else:
                 raise UnsupportedTest(f"unexpected check of the exception: {subject}")
+        before = len(self.steps)
         self.convert(code)
-        if not self.steps or "expected" in self.steps[-1]:
+        if len(self.steps) == before or "expected" in self.steps[-1]:
             raise UnsupportedTest("nothing to raise")
         self.steps[-1]["error"] = {"type": name, "message": message}
 

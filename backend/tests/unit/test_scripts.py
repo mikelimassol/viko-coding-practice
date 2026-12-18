@@ -111,6 +111,8 @@ def statuses(outcome: JudgeOutcome) -> list[str]:
         "[y for y in echo([1])]",
         "import json",
         "for item in [1, 2]: echo(item)",
+        "def twice(x): return echo(x) * 2",
+        "try: echo()\nexcept TypeError as error: print(error)",
         "sorted(echo([2, 1]), key=lambda n: -n)",
     ],
 )
@@ -130,6 +132,11 @@ def test_valid_lines_load(tmp_path: Path, line: str) -> None:
         ([{"run": "ehco(1)"}], "'ehco'"),
         ([{"run": "x"}, {"run": "x = 1"}], "'x'"),
         ([{"run": "x = 1", "expected": 1}], "not an expression"),
+        ([{"run": "echo(1);", "expected": None}], "not an expression"),
+        ([{"run": "return 1"}], "not valid Python"),
+        ([{"run": "[y for y in echo([1])]"}, {"run": "y"}], "'y'"),
+        ([{"run": "(lambda: ehco(1))()"}], "'ehco'"),
+        ([{"run": "exit()"}], "'exit'"),
         (
             [
                 {
@@ -180,7 +187,13 @@ def test_payload_sends_only_the_lines(tmp_path: Path) -> None:
         kind="submit",
         code="",
     )
-    assert payload["cases"][4] == {"index": 4, "script": ["echo(1)", "echo(2)"]}
+    assert payload["cases"][4] == {
+        "index": 4,
+        "script": [
+            {"run": "echo(1)", "value": True},
+            {"run": "echo(2)", "value": False},
+        ],
+    }
     assert HIDDEN_SENTINEL not in json.dumps(payload)
 
 
@@ -233,6 +246,17 @@ def test_a_timeout_is_on_the_step_that_did_not_finish(tmp_path: Path) -> None:
     )
     assert outcome.verdict == "timeout"
     assert statuses(outcome=outcome) == ["passed", "passed", "timeout", "not_run"]
+
+
+def test_a_timeout_the_code_swallowed_never_passes(tmp_path: Path) -> None:
+    outcome = judged(
+        tmp_path=tmp_path,
+        steps=PASSING,
+        status="timeout",
+    )
+    assert outcome.verdict == "timeout"
+    assert outcome.sample_results[0].status == "timeout"
+    assert statuses(outcome=outcome) == ["passed", "passed", "passed", "timeout"]
 
 
 def test_a_failure_before_a_timeout_decides(tmp_path: Path) -> None:
@@ -310,3 +334,17 @@ def test_expecting_exception_accepts_any_exception(tmp_path: Path) -> None:
         ),
     )
     assert outcome.sample_results[0].status == "passed"
+
+
+def test_names_defined_by_a_step_are_known_later(tmp_path: Path) -> None:
+    script = {
+        "script": [
+            {"run": "def twice(x): return echo(x) * 2"},
+            {"run": "twice(2)", "expected": 4},
+        ]
+    }
+    exercise = exercise_of(
+        tmp_path=tmp_path,
+        samples=[script, VALUE],
+    )
+    assert exercise.samples[0].model_dump() == script

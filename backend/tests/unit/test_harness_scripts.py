@@ -21,8 +21,14 @@ class Stack:
 
 
 def script(index: int, *lines: str) -> dict[str, Any]:
-    """Build one script case as the app sends it."""
-    return {"index": index, "script": list(lines)}
+    """Build one script case as the app sends it; ``=`` marks a checked line."""
+    return {
+        "index": index,
+        "script": [
+            {"run": line.removeprefix("="), "value": line.startswith("=")}
+            for line in lines
+        ],
+    }
 
 
 def ok(value: object) -> dict[str, Any]:
@@ -33,7 +39,7 @@ def ok(value: object) -> dict[str, Any]:
 def test_steps_share_state_and_report_their_values(tmp_path: Path) -> None:
     results = run(
         code=STACK,
-        cases=[script(0, "s = Stack()", "s.push((1, 2))", "s.pop()", "len(s.items)")],
+        cases=[script(0, "s = Stack()", "s.push((1, 2))", "=s.pop()", "=len(s.items)")],
         tmp_path=tmp_path,
     )
     assert results == [
@@ -50,7 +56,7 @@ def test_steps_share_state_and_report_their_values(tmp_path: Path) -> None:
 def test_a_script_carries_on_after_a_step_that_raises(tmp_path: Path) -> None:
     results = run(
         code=STACK,
-        cases=[script(0, "s = Stack()", "s.pop()", "s.push(1)", "s.pop()")],
+        cases=[script(0, "s = Stack()", "s.pop()", "s.push(1)", "=s.pop()")],
         tmp_path=tmp_path,
     )
     raised = results[0]["steps"][1]
@@ -74,7 +80,7 @@ def test_names_set_by_one_case_are_gone_in_the_next(tmp_path: Path) -> None:
 def test_a_timeout_keeps_the_steps_before_it_and_ends_the_run(tmp_path: Path) -> None:
     results = run(
         code="def loop():\n    while True: pass",
-        cases=[script(0, "1 + 1", "loop()", "2"), script(1, "1")],
+        cases=[script(0, "=1 + 1", "loop()", "2"), script(1, "1")],
         tmp_path=tmp_path,
         time_limit_ms=100,
     )
@@ -95,9 +101,42 @@ def test_output_of_every_step_is_captured(tmp_path: Path) -> None:
 def test_a_step_that_exits_is_an_error(tmp_path: Path) -> None:
     results = run(
         code="import sys\ndef leave(): sys.exit(3)",
-        cases=[script(0, "leave()", "1")],
+        cases=[script(0, "leave()", "=1")],
         tmp_path=tmp_path,
     )
     steps = results[0]["steps"]
     assert steps[0]["error"]["type"] == "SystemExit"
     assert steps[1] == ok(1)
+
+
+def test_a_value_nothing_checks_is_not_serialised(tmp_path: Path) -> None:
+    code = (
+        "class Node:\n"
+        "    def link(self, nodes):\n"
+        "        self.nodes = nodes\n"
+        "        return self\n"
+        "nodes = [Node() for _ in range(14)]\n"
+    )
+    results = run(
+        code=code,
+        cases=[
+            script(0, "for node in nodes: node.link(nodes)", "nodes[0].link(nodes)")
+        ],
+        tmp_path=tmp_path,
+        time_limit_ms=300,
+    )
+    assert results[0]["status"] == "ok"
+    assert results[0]["steps"][1] == ok(None)
+
+
+def test_the_tracebacks_of_a_script_share_one_limit(tmp_path: Path) -> None:
+    code = "def deep(n):\n    return deep(n + 1) if n % 2 else shallow(n)\n"
+    code += "def shallow(n):\n    return deep(n + 1)\n"
+    results = run(
+        code=code,
+        cases=[script(0, *["deep(0)"] * 4)],
+        tmp_path=tmp_path,
+    )
+    tracebacks = [step["error"]["traceback"] for step in results[0]["steps"]]
+    assert tracebacks[0]
+    assert sum(len(text) for text in tracebacks) <= 4096

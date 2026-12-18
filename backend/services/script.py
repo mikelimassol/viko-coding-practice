@@ -2,10 +2,13 @@
 
 import ast
 import builtins
+import symtable
 
 from services.models import ScriptCase
 
-_BUILTINS = frozenset(dir(builtins))
+# Python's start-up adds these, but the harness runs without it.
+_SITE_NAMES = {"copyright", "credits", "exit", "help", "license", "quit"}
+_BUILTINS = frozenset(dir(builtins)) - _SITE_NAMES
 
 
 def check_script(
@@ -27,37 +30,85 @@ def check_script(
         case.script,
         start=1,
     ):
-        try:
-            tree = ast.parse(source=step.run)
-        except SyntaxError as error:
-            raise ValueError(f"step {number}: not valid Python: {error}") from error
-        if step.checks_value and not (
-            len(tree.body) == 1 and isinstance(tree.body[0], ast.Expr)
-        ):
-            raise ValueError(f"step {number}: has a value but is not an expression")
-        used, defined = _names(tree=tree)
+        _check_syntax(
+            line=step.run,
+            mode="exec",
+            problem=f"step {number}: not valid Python",
+        )
+        if step.checks_value:
+            _check_syntax(
+                line=step.run,
+                mode="eval",
+                problem=f"step {number}: has a value but is not an expression",
+            )
+        used, defined = _names(line=step.run)
         unknown = used - known - defined
         if unknown:
             raise ValueError(f"step {number}: unknown names {sorted(unknown)}")
         known |= defined
 
 
-def _names(tree: ast.Module) -> tuple[set[str], set[str]]:
-    """List the names a line reads and the names it sets.
+def _check_syntax(
+    line: str,
+    mode: str,
+    problem: str,
+) -> None:
+    """Compile a line the way the harness does. Nothing runs.
 
     Args:
-        tree: The parsed line.
+        line: The line.
+        mode: ``exec`` for a statement, ``eval`` for an expression.
+        problem: The start of the error message.
+
+    Raises:
+        ValueError: If the line does not compile.
+    """
+    try:
+        compile(
+            source=line,
+            filename="<test>",
+            mode=mode,
+        )
+    except SyntaxError as error:
+        raise ValueError(f"{problem}: {error}") from error
+
+
+def _names(line: str) -> tuple[set[str], set[str]]:
+    """List the names a line needs and the names it leaves for later steps.
+
+    Args:
+        line: The line.
 
     Returns:
-        The names read, and the names set, loop variables and parameters included.
+        The names read, also inside functions and comprehensions, and the names set
+        at the top level.
     """
-    used: set[str] = set()
-    defined: set[str] = set()
-    for node in ast.walk(node=tree):
-        if isinstance(node, ast.Name):
-            (used if isinstance(node.ctx, ast.Load) else defined).add(node.id)
-        elif isinstance(node, ast.arg):
-            defined.add(node.arg)
-        elif isinstance(node, ast.alias):
-            defined.add(node.asname or node.name.partition(".")[0])
-    return used, defined
+    top = symtable.symtable(
+        line,
+        "<test>",
+        "exec",
+    )
+    used = {symbol.get_name() for symbol in top.get_symbols() if symbol.is_referenced()}
+    defined = {
+        symbol.get_name()
+        for symbol in top.get_symbols()
+        if symbol.is_assigned() or symbol.is_imported()
+    }
+    inner = top.get_children()
+    while inner:
+        scope = inner.pop()
+        inner.extend(scope.get_children())
+        used |= {
+            symbol.get_name()
+            for symbol in scope.get_symbols()
+            if symbol.is_global() and symbol.is_referenced()
+        }
+    # symtable lists a comprehension's variables with the top level's names.
+    loop_names = {
+        name.id
+        for node in ast.walk(node=ast.parse(source=line))
+        if isinstance(node, ast.comprehension)
+        for name in ast.walk(node=node.target)
+        if isinstance(name, ast.Name)
+    }
+    return used - loop_names, defined - loop_names

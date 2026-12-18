@@ -129,3 +129,13 @@ def test_unsupported_statements_skip_the_test() -> None:
     )
     assert cases == []
     assert skipped == ["test_x: unsupported statement While"]
+
+
+def test_a_raise_block_without_a_step_skips_the_test() -> None:
+    cases, skipped = exercism_scripts.script_cases(
+        "thing",
+        "class T:\n    def test_x(self):\n        thing = Thing()\n"
+        "        with self.assertRaises(ValueError):\n            'no step'\n",
+    )
+    assert cases == []
+    assert skipped == ["test_x: nothing to raise"]

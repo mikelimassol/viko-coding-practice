@@ -1,9 +1,9 @@
 # Globals for the directions
 # Change the values as you see fit
-EAST = None
-NORTH = None
-WEST = None
-SOUTH = None
+EAST = "east"
+NORTH = "north"
+WEST = "west"
+SOUTH = "south"
 
 
 class Robot:

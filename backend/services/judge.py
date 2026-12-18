@@ -154,29 +154,32 @@ def _step_results(
         the other steps without a result are ``not_run``.
     """
     ran = (result.steps or []) if result is not None else []
+    timed_out = result is not None and result.status == "timeout"
+    # The code can swallow the timer's exception, so a timeout may report every step.
+    interrupted = min(len(ran), len(case.script) - 1) if timed_out else None
     steps: list[StepResult] = []
     for position, step in enumerate(case.script):
         fields = step.model_dump(by_alias=False)
         if position < len(ran):
+            status = _step_status(
+                step=step,
+                result=ran[position],
+            )
+            if status == "passed" and position == interrupted:
+                status = "timeout"
             steps.append(
                 StepResult(
                     **fields,
-                    status=_step_status(
-                        step=step,
-                        result=ran[position],
-                    ),
+                    status=status,
                     actual=ran[position].value,
                     raised=ran[position].error,
                 )
             )
             continue
-        interrupted = (
-            position == len(ran) and result is not None and result.status == "timeout"
-        )
         steps.append(
             StepResult(
                 **fields,
-                status="timeout" if interrupted else "not_run",
+                status="timeout" if position == interrupted else "not_run",
             )
         )
     return steps
@@ -301,13 +304,14 @@ def _verdict(statuses: list[CaseStatus]) -> Verdict:
         statuses: Every case's status, in order.
 
     Returns:
-        The first failing status as a verdict, or ``accepted``.
+        The first failing status as a verdict, or ``accepted`` if every case passed.
     """
     for status in statuses:
         if status not in ("passed", "not_run"):
             verdict: Verdict = status
             return verdict
-    return "accepted"
+    # A case can only be left out after one that failed, so this should not happen.
+    return "runner_error" if "not_run" in statuses else "accepted"
 
 
 def _hidden_summary(statuses: list[CaseStatus]) -> HiddenSummary:
@@ -401,7 +405,7 @@ def judge(
         for index in range(sample_count)
     ]
     return JudgeOutcome(
-        verdict="runner_error" if malformed else _verdict(statuses=statuses),
+        verdict=_verdict(statuses=statuses),
         passed_count=statuses.count("passed"),
         total_count=len(cases),
         duration_ms=sum(result.duration_ms for result in results if result is not None),

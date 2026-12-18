@@ -428,46 +428,39 @@ def _call_case(
 
 
 def _run_step(
-    line: str,
+    step: dict[str, Any],
     namespace: dict[str, object],
 ) -> object:
     """Run one line of a script.
 
     Args:
-        line: A Python expression or statement, written by the exercise's author.
+        step: ``{"run", "value"}``: a line of Python written by the exercise's author,
+            and whether its value is needed.
         namespace: The script's names, updated in place.
 
     Returns:
-        An expression's value as JSON data, or None for a statement.
+        The value as JSON data, or None when it is not needed.
     """
-    try:
-        expression = compile(
-            source=line,
-            filename=STEP_FILE,
-            mode="eval",
-        )
-    except SyntaxError:
-        exec(
-            compile(
-                source=line,
-                filename=STEP_FILE,
-                mode="exec",
-            ),
-            namespace,
-        )
-        return None
-    return serialise(value=eval(expression, namespace))
+    code = compile(
+        source=step["run"],
+        filename=STEP_FILE,
+        mode="eval" if step["value"] else "exec",
+    )
+    if step["value"]:
+        return serialise(value=eval(code, namespace))
+    exec(code, namespace)
+    return None
 
 
 def _run_script(
-    lines: list[str],
+    script: list[dict[str, Any]],
     namespace: dict[str, object],
     steps: list[dict[str, object]],
 ) -> None:
     """Run a script's lines in order, carrying on after one that raises.
 
     Args:
-        lines: The lines.
+        script: The lines, as ``_run_step`` takes them.
         namespace: The solution module's namespace, which is left unchanged.
         steps: Filled with each line's result, so a timeout keeps the earlier ones.
 
@@ -475,18 +468,23 @@ def _run_script(
         _CaseTimeout: If the case's timer fires.
     """
     names = dict(namespace)
-    for line in lines:
+    # One limit for the whole script, because the results of a run are capped.
+    traceback_left = TRACEBACK_LIMIT
+    for line in script:
         step: dict[str, object] = {"status": "ok", "value": None, "error": None}
         try:
             step["value"] = _run_step(
-                line=line,
+                step=line,
                 namespace=names,
             )
         except _CaseTimeout:
             raise
         except BaseException as exc:  # noqa: BLE001
+            error = _error_info(exc=exc)
+            error["traceback"] = str(error["traceback"])[:traceback_left]
+            traceback_left -= len(str(error["traceback"]))
             step["status"] = "error"
-            step["error"] = _error_info(exc=exc)
+            step["error"] = error
         steps.append(step)
 
 
@@ -531,7 +529,7 @@ class Session:
         elif "script" in request:
             call = partial(
                 _run_script,
-                lines=request["script"],
+                script=request["script"],
                 namespace=self._namespace,
                 steps=steps,
             )

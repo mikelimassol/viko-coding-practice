@@ -17,6 +17,12 @@ DROPPED_TESTS = {
 
 # Text to replace in a stub: (old, new). Each old text must occur exactly once.
 STARTER_FIXES: dict[str, list[tuple[str, str]]] = {
+    "binary-search-tree": [
+        (
+            "        self.data = None\n        self.left = None\n        self.right = None\n",
+            "        self.data = data\n        self.left = left\n        self.right = right\n",
+        ),
+    ],
     "go-counting": [
         (
             "\nclass Board:",
@@ -58,7 +64,19 @@ STARTER_FIXES: dict[str, list[tuple[str, str]]] = {
         ),
     ],
     "proverb": [("def proverb():", "def proverb(*items, qualifier):")],
+    # Constants and points that are all None are all equal, so wrong answers would pass.
+    "sublist": [
+        ("SUBLIST = None\nSUPERLIST = None", 'SUBLIST = "sublist"\nSUPERLIST = "superlist"'),
+        ("\nEQUAL = None\nUNEQUAL = None", '\nEQUAL = "equal"\nUNEQUAL = "unequal"'),
+    ],
+    "word-search": [
+        ("        self.x = None\n        self.y = None\n", "        self.x = x\n        self.y = y\n"),
+    ],
     "robot-simulator": [
+        (
+            "EAST = None\nNORTH = None\nWEST = None\nSOUTH = None\n",
+            'EAST = "east"\nNORTH = "north"\nWEST = "west"\nSOUTH = "south"\n',
+        ),
         (
             "    def __init__(self, direction=NORTH, x_pos=0, y_pos=0):\n        pass\n",
             "    def __init__(self, direction=NORTH, x_pos=0, y_pos=0):\n"
@@ -91,8 +109,14 @@ PROMPT_FIXES: dict[str, list[tuple[str, str]]] = {
 # Links to pages that exist only on Exercism, such as [concept:python/classes]().
 CONCEPT_LINK = re.compile(r"\[concept:[\w-]+/([\w-]+)\]\([^)]*\)")
 
+# The app does not render HTML in a prompt.
+LINE_BREAK = re.compile(r"[ \t]*<br ?/?>[ \t]*")
+
 # Added to the end of the prompt, under "What the tests expect".
 PROMPT_NOTES = {
+    "binary-search-tree": "- `data()` returns the root `TreeNode`, and `sorted_data()` a list of the values in order.\n"
+    "- An equal value goes to the left.\n"
+    "- Keep `TreeNode.__str__` as it is, because the tests use it to compare trees.",
     "bowling": "- An invalid roll, or asking for the score too early, raises an exception. Any type and message will do.",
     "change": '- A negative target raises `ValueError("target can\'t be negative")`.',
     "circular-buffer": '- Reading from an empty buffer raises `BufferEmptyException("Circular buffer is empty")`.\n'
@@ -128,6 +152,9 @@ PROMPT_NOTES = {
     "- `Record id is invalid or out of order.` when the ids are not 0, 1, 2 and so on;\n"
     "- `Only root should have equal record and parent id.` when another record is its own parent;\n"
     "- `Node parent_id should be smaller than its record_id.` when a parent id is higher than the record's own.",
+    "word-search": "- `search` returns the `Point` of the first letter and the `Point` of the last one, "
+    "or `None` when the word is not there.\n"
+    "- Points are compared with `==`, so keep `Point.__eq__` working. `x` is the column and `y` the row, both from 0.",
     "zipper": "- A tree is a dictionary with the keys `value`, `left` and `right`, and a missing child is `None`.\n"
     "- `left`, `right` and `up` return a zipper, or `None` when there is nothing there.\n"
     "- `set_value`, `set_left` and `set_right` return a zipper, so calls can be chained. "
@@ -151,5 +178,6 @@ def fixed_starter(slug: str, starter: str) -> str:
 def fixed_prompt(slug: str, prompt: str) -> str:
     """Apply the corrections for one prompt, and add what only the tests mention."""
     prompt = CONCEPT_LINK.sub(r"\1", replaced(slug, prompt, PROMPT_FIXES.get(slug, [])))
+    prompt = LINE_BREAK.sub("", prompt)
     note = PROMPT_NOTES.get(slug)
     return prompt if note is None else f"{prompt}\n## What the tests expect\n\n{note}\n"

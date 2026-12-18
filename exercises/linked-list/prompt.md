@@ -49,7 +49,7 @@ Finally, we would like you to implement `delete` in addition to the methods outl
 `delete` will take one argument, which is the value to be removed from the linked list.
 If the value appears more than once, only the **first** occurrence should be removed.
 
-<br>
+
 
 ## Exception Messages
 
@@ -88,7 +88,7 @@ For details on implementing special or "dunder" methods in Python, see [Python D
 
 We also recommend creating a special [`__iter__`][__iter__] method to help with iterating over your linked list.
 
-<br>
+
 
 [__iter__]: https://docs.python.org/3/reference/datamodel.html#object.__iter__
 [__len__]: https://docs.python.org/3/reference/datamodel.html#object.__len__

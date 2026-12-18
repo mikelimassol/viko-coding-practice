@@ -16,11 +16,11 @@ for (const slug of slugs) {
     await expect(page.getByRole("heading", { level: 1, name: exercise.title, exact: true })).toBeVisible();
     const description = page.getByRole("tabpanel");
     await expect(description.locator(".prompt")).not.toBeEmpty();
-    // Markdown that was not turned into elements.
+    // Markdown or HTML that was not turned into elements.
     expect(await description.locator(".prompt").evaluate((prompt) => {
       const copy = prompt.cloneNode(true) as Element;
       copy.querySelectorAll("code").forEach((code) => code.remove());
-      return copy.textContent?.match(/\*\*|\]\(|\]\[|^\s*#+ |\|\s*-{3}|```/m)?.[0] ?? null;
+      return copy.textContent?.match(/\*\*|\]\(|\]\[|^\s*#+ |\|\s*-{3}|```|<\/?[a-z]+ ?\/?>/m)?.[0] ?? null;
     })).toBeNull();
     for (const image of await description.getByRole("img").all()) await expect(image).toBeVisible();
     for (const example of exercise.examples) {

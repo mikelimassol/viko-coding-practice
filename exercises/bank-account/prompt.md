@@ -53,7 +53,7 @@ It should be possible to close an account; operations against a closed account m
 > [testing-locally]: https://exercism.org/docs/tracks/python/tests
 > [threading-module]: https://docs.python.org/3/library/threading.html#module-threading
 
-<br>
+
 
 ## Exception messages
 

@@ -68,3 +68,9 @@ The images were created by [habere-et-dispertire][habere-et-dispertire] using [P
 
 [habere-et-dispertire]: https://exercism.org/profiles/habere-et-dispertire
 [pgf-tikz]: https://en.wikipedia.org/wiki/PGF/TikZ
+
+## What the tests expect
+
+- `data()` returns the root `TreeNode`, and `sorted_data()` a list of the values in order.
+- An equal value goes to the left.
+- Keep `TreeNode.__str__` as it is, because the tests use it to compare trees.

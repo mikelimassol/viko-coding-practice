@@ -23,7 +23,7 @@ The spec comes first, then the phased implementation checklist. Tick the checkbo
 | Version | Scope | Exercises |
 |---|---|---|
 | **v1** | The complete app: library, editor and runner, sandbox, accounts, attempt history, timed test mode and end-to-end tests | The 51 imported function-style exercises |
-| **v2** | Core pattern exercises, then class-based exercises through script cases | 8 original and about 37 more imported, about 96 in total |
+| **v2** | Core pattern exercises, then class-based exercises through script cases | 8 original and 33 more imported, 92 in total |
 | **v3** | Original pattern exercises with shared list and tree types, then solution explanations, the essentials course and the AI tutor | 94 more, about 190 in total |
 
 Features marked v2 or v3 in this spec are designed now, so the v1 formats don't change later, but they are built in their version.
@@ -62,7 +62,7 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 │   └── tests/{unit,api,integration,sandbox}/  helpers.py
 ├── frontend/
 ├── e2e/                        # Playwright
-└── scripts/  start-*/stop-* (mac, linux, windows)  import_exercism.py  exercism_scripts.py  new_exercise.py  build_cases.py
+└── scripts/  start-*/stop-* (mac, linux, windows)  import_exercism.py  exercism_scripts.py  exercism_fixes.py  new_exercise.py  build_cases.py
 ```
 
 ## 4. Exercise format
@@ -172,9 +172,9 @@ exercises/<slug>/
 1. **Syntax check in the app.** The app enforces a 20 KB code limit, then compiles the code, which executes nothing, in a separate process with its own limits (256 MB of memory, 5 s of CPU), because a few hundred bytes can take gigabytes to compile. Anything that doesn't compile returns `syntax_error` with its line and column where known, and no container starts. This includes `return` outside a function, NUL characters and source too complex to compile within those limits.
 2. **Build the payload:** `{code, timeLimitMs, support, cases}`.
    - Value and exception cases are sent as `{index, function, args}`.
-   - Script cases are sent as `{index, script}`, where `script` lists only the `run` lines. No `expected` or `error` is sent.
+   - Script cases are sent as `{index, script}`, where `script` lists `{run, value}`: the line, and whether its value is needed. No `expected` or `error` is sent.
    - Run sends the samples; Submit sends the samples and the hidden cases.
-   - **Expected outputs never enter the sandbox.**
+   - **Expected outputs never enter the sandbox.** The one exception is a script line that compares with an object of the user's own class, such as `point == Point(2, 0)`: the line itself holds the answer, and the class's own `__eq__` decides. Prefer a plain value wherever there is one.
 3. **Start the container.** A fresh container from `coding-practice-runner:latest`, with the settings below, receives the payload on stdin. The runner service attaches to stdin before the start, sends the payload and closes its side, so it is read to the end before any user code runs.
 4. **Run the cases.** Two processes run in the container. The **supervisor** is the first process: it holds the payload, gives the harness one case at a time, measures the run time and writes the results. The **harness** runs the user's code in a process of its own, so that code can't see the cases still to come, and can't open, signal or read the supervisor. The harness loads the support modules, executes the code in a fresh module named `solution`, and runs each case under a per-case timer.
    - If executing the code itself fails or times out, that is reported on the first case with `loadFailed: true`, nothing else runs, and the judge counts every later case as not run.
@@ -190,7 +190,7 @@ exercises/<slug>/
 5. **Judge outside the sandbox.** The app discards malformed or oversized output as a `runner_error`.
    - A value case compares `value` with `expected` using the case's or the exercise's `compare` mode.
    - An exception case passes only on a matching raise. A value case that raises is a runtime error, and an exception case that returns is a wrong answer.
-   - A script passes when every step with `expected` or `error` matches and no other step raised. Its result names the first failing step.
+   - A script passes when every step with `expected` or `error` matches and no other step raised. Its result names the first failing step. A script that timed out never passes, even if the code swallowed the timeout and every step has a result.
 6. **Clean up.** The container is always removed, in `finally`.
 
 A Docker failure at any point gives a 503, and saves neither the draft nor the attempt.
@@ -391,6 +391,7 @@ The target is about 190 exercises across 18 pattern categories:
   - `assertIn`, `assertNotIn`, `assertNotEqual` and comparisons with the user's own classes become an expression that must be `true`.
   - `assertRaises` becomes a step with an `error`.
   - Calls to the test class's helper methods are replaced by the helper's body. Three exercises use a simpler version of their helper, from the `HELPERS` table in `scripts/exercism_scripts.py`.
+  - Some stubs leave out methods, arguments or error messages that only Exercism's test file shows. `scripts/exercism_fixes.py` completes those starters and adds a "What the tests expect" section to the prompt.
 
 | Phase 11 area | Exercises |
 |---|---|
@@ -701,15 +702,15 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 - [x] Every exercise sets `pattern` and passes `build_cases.py`, the sandbox suite and the exercise page check. Claude browser-checks 1–2 of them (§15).
 
 ### Phase 11: Class-based exercises (§4, §12) · VCP-8
-- [ ] Catalog: the value, exception and script case union, and a startup check of every script line (§4).
-- [ ] Harness: run script lines and report each step.
-- [ ] Judge: per-step checks, expected and unexpected raises, and the first failing step.
-- [ ] Frontend: render scripts as Python and highlight the failing step.
-- [ ] Importer: script conversion, the extra assertions, and the Phase 11 exercise list.
-- [ ] Re-import, then run the sandbox suite and the exercise page check on every exercise.
-- [ ] Run the exercise page check in CI on every PR that touches `exercises/`, `runner/`, `backend/` or `frontend/` (moved here from Phase 9, to cover the exercises still to come).
-- [ ] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
-- [ ] Tests: script validation, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
+- [x] Catalog: the value, exception and script case union, and a startup check of every script line (§4).
+- [x] Harness: run script lines and report each step.
+- [x] Judge: per-step checks, expected and unexpected raises, and the first failing step.
+- [x] Frontend: render scripts as Python and highlight the failing step.
+- [x] Importer: script conversion, the extra assertions, and the Phase 11 exercise list.
+- [x] Re-import, then run the sandbox suite and the exercise page check on every exercise.
+- [x] Run the exercise page check in CI on every PR that touches `exercises/`, `runner/`, `backend/` or `frontend/` (moved here from Phase 9, to cover the exercises still to come).
+- [x] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
+- [x] Tests: script validation, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
 
 ## v3: original pattern exercises
 
