@@ -126,26 +126,24 @@ exercises/<slug>/
   - `"compare": "unordered"` overrides the exercise's comparison mode.
 - **Arguments:** `args` lists the parameters in signature order, and the harness passes them positionally, so renaming a parameter doesn't break a test. Values are plain JSON, a support value (`$list`, `$tree`), or `{"$ref": "NAME"}` for an exported name.
 
-**Script steps (v2).** A script runs its steps in order, in one fresh namespace per case.
+**Script steps (v2).** Each step is one line of Python, run in order in a namespace that holds the solution's names and is fresh for each case.
 
 | Field | Meaning |
 |---|---|
-| `call` | A dotted path from an exported name or an earlier `let` variable: `"LinkedList"`, `"lst.push"`, `"Zipper.from_tree"`, `"puzzle"` |
-| `args` | Positional arguments as a JSON list. `null` reads the attribute or variable without calling it. |
-| `then` | Chained calls on the result: `[{"call": "left", "args": []}, {"call": "value", "args": []}]` |
-| `let` | Binds the result to a name for later steps |
-| `view` | A transform applied inside the sandbox before the result is returned: `"repr"`, `"str"`, `"len"`, `"bool"`, `"list"`, `{"contains": value}` or `{"equals": value}` |
-| `expected` | The expected serialised value |
-| `error` | `{"type", "message"}`: the step must raise this |
+| `run` | A Python statement or expression: `"lst = LinkedList()"`, `"lst.push(11)"`, `"str(clock + 3)"`, `"territories[WHITE]"` |
+| `expected` | The expected serialised value of the expression. `null` expects `None`. |
+| `error` | `{"type", "message"}`: the step must raise this. `message` may be `null`, as in an exception case. |
 
-A step with neither `expected` nor `error` must not raise.
+- A step has `expected`, `error` or neither. A step with neither must not raise, and a step with `expected` must be an expression.
+- At startup the catalog checks that every step is valid Python and uses only `exports`, names set by earlier steps and builtins.
+- Values of the user's own classes are compared inside the step (`"point == Point(0, 0)"`, expected `true`), so the class's own `__eq__` decides.
 
 ```json
 {"script": [
-  {"let": "lst", "call": "LinkedList", "args": []},
-  {"call": "lst.push", "args": [11]},
-  {"call": "lst.pop", "args": [], "expected": 11},
-  {"call": "lst.pop", "args": [], "error": {"type": "IndexError", "message": "List is empty"}}
+  {"run": "lst = LinkedList()"},
+  {"run": "lst.push(11)"},
+  {"run": "lst.pop()", "expected": 11},
+  {"run": "lst.pop()", "error": {"type": "IndexError", "message": "List is empty"}}
 ]}
 ```
 
@@ -165,7 +163,7 @@ A step with neither `expected` nor `error` must not raise.
 - **`tree.py`:** `TreeNode(val, left, right)`, built from `{"$tree": [1, null, 2]}` in level order with `null` gaps.
 - **In the starter:** the class definition appears as a comment, because the real class comes from the support module.
 
-**Rendering:** the UI and the tutor show a script as Python (`lst = LinkedList()`, `lst.pop()  # expected 11`), a list as `1 → 2 → 3`, and a tree in level order. A failing sample shows its first failing step.
+**Rendering:** the UI and the tutor show a script as its lines of Python (`lst = LinkedList()`, `lst.pop()  # expected 11`), a list as `1 → 2 → 3`, and a tree in level order. A failing sample shows its first failing step.
 
 ## 5. Sandbox runner
 
@@ -174,7 +172,7 @@ A step with neither `expected` nor `error` must not raise.
 1. **Syntax check in the app.** The app enforces a 20 KB code limit, then compiles the code, which executes nothing, in a separate process with its own limits (256 MB of memory, 5 s of CPU), because a few hundred bytes can take gigabytes to compile. Anything that doesn't compile returns `syntax_error` with its line and column where known, and no container starts. This includes `return` outside a function, NUL characters and source too complex to compile within those limits.
 2. **Build the payload:** `{code, timeLimitMs, support, cases}`.
    - Value and exception cases are sent as `{index, function, args}`.
-   - Script cases are sent as `{index, script}` with every `expected` and `error` removed.
+   - Script cases are sent as `{index, script}`, where `script` lists only the `run` lines. No `expected` or `error` is sent.
    - Run sends the samples; Submit sends the samples and the hidden cases.
    - **Expected outputs never enter the sandbox.**
 3. **Start the container.** A fresh container from `coding-practice-runner:latest`, with the settings below, receives the payload on stdin. The runner service attaches to stdin before the start, sends the payload and closes its side, so it is read to the end before any user code runs.
@@ -185,7 +183,7 @@ A step with neither `expected` nor `error` must not raise.
    - Every request has a random id, and an answer without it, or anything else on fd 3, makes the run a `runner_error`.
    - **Known limit:** the user's code shares a process with the harness, so it can answer the cases itself, and a thread it leaves running can read a later case's arguments. It gains nothing, because the expected outputs never enter the sandbox.
    - Each result is `{index, status: ok|error|timeout, value | steps, stdout, error: {type, message, line, traceback}, durationMs, loadFailed?}`, where `message` is `str(args[0])`.
-   - A script stops at its first raise.
+   - A script carries on after a step that raises, because a later step may check the state. The judge decides from the first failing step.
    - The harness stops its own code at the limit. If it doesn't answer within another 0.5 s, the supervisor reports the timeout.
    - The run stops after the first case that times out, so an infinite loop costs one case limit rather than all of them. The remaining cases are reported as not run.
    - A process that exits early (`os._exit`) gives a `runtime_error` on the first case without a result. Nothing reported after the case that ended the run counts.
@@ -389,11 +387,9 @@ The target is about 190 exercises across 18 pattern categories:
 - **Selection:** interview-relevant, non-deprecated exercises only.
 - **Excluded:** trivia and songs; randomness (`robot-name`, `simple-cipher`); floats and operator overloading (`darts`, `space-age`, `rational-numbers`, `complex-numbers`); callbacks (`react`); I/O (`grep`, `paasio`); dates (`meetup`, `gigasecond`); refactoring exercises (`ledger`, `markdown`).
 - **Class-based tests (v2, Phase 11):** a straight-line test method becomes a script.
-  - `x = Name(...)` becomes a `let` step, and a bare `x.method(...)` becomes a step.
-  - Assertions on a call chain, optionally wrapped in `repr`, `str`, `len`, `bool` or `list`, become a step with a `view` and `expected`.
-  - `assertIn` and `assertNotIn` become a `contains` view, and `assertTrue` and `assertFalse` become a `bool` view.
-  - `assertRaises` becomes an `error` step, and constants become `$ref`.
-  - Expected values built from stub classes (such as `TreeNode` and `Point`) are converted to the `__class__` form.
+  - Each statement becomes a step. An assertion becomes a step with the checked expression and its `expected` value.
+  - `assertIn`, `assertNotIn`, `assertNotEqual` and comparisons with the user's own classes become an expression that must be `true`.
+  - `assertRaises` becomes a step with an `error`.
   - Tests the importer can't convert go into hand-written files in `scripts/exercism_manual/<slug>.json`, or the exercise is left out.
 
 | Phase 11 area | Exercises |
@@ -705,15 +701,15 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 - [x] Every exercise sets `pattern` and passes `build_cases.py`, the sandbox suite and the exercise page check. Claude browser-checks 1–2 of them (§15).
 
 ### Phase 11: Class-based exercises (§4, §12) · VCP-8
-- [ ] Catalog: the value, exception and script case union, and script name validation against `exports` and earlier `let` variables.
-- [ ] Harness: script execution (`call`, `args: null`, `then`, `let`, `$ref`, `view`) and serialisation.
+- [ ] Catalog: the value, exception and script case union, and a startup check of every script line (§4).
+- [ ] Harness: run script lines and report each step.
 - [ ] Judge: per-step checks, expected and unexpected raises, and the first failing step.
 - [ ] Frontend: render scripts as Python and highlight the failing step.
-- [ ] Importer: script conversion, the extra assertions, the `__class__` expected values, `scripts/exercism_manual/`, and the Phase 11 exercise list.
+- [ ] Importer: script conversion, the extra assertions, `scripts/exercism_manual/`, and the Phase 11 exercise list.
 - [ ] Re-import, then run the sandbox suite and the exercise page check on every exercise.
 - [ ] Run the exercise page check in CI on every PR that touches `exercises/`, `runner/`, `backend/` or `frontend/` (moved here from Phase 9, to cover the exercises still to come).
 - [ ] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
-- [ ] Tests: script validation, serialisation, `view`, `$ref`, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
+- [ ] Tests: script validation, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
 
 ## v3: original pattern exercises
 

@@ -198,7 +198,7 @@ def _result(
     Returns:
         The result.
     """
-    fields = ("status", "value", "stdout", "error", "durationMs")
+    fields = ("status", "value", "steps", "stdout", "error", "durationMs")
     return {
         "index": index,
         **{field: reply[field] for field in fields if field in reply},
@@ -237,7 +237,7 @@ def supervise(
         return
     load_output = str(loaded.get("stdout"))
     for case in cases:
-        reply = ask({"function": case["function"], "args": case["args"]})
+        reply = ask({field: case[field] for field in case if field != "index"})
         if reply is None:
             return
         output = f"{load_output}{reply.get('stdout')}".encode(errors="replace")

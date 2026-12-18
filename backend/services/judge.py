@@ -10,15 +10,20 @@ from services.models import (
     CompareMode,
     ExceptionCase,
     Exercise,
+    ExpectedError,
     HarnessResult,
+    HarnessStep,
     HiddenSummary,
     JudgeOutcome,
     Kind,
     RunError,
+    SampleCase,
     SampleResult,
     SandboxOutput,
+    ScriptCase,
+    ScriptStep,
+    StepResult,
     SyntaxErrorInfo,
-    ValueCase,
     Verdict,
 )
 
@@ -82,6 +87,125 @@ def values_match(
     return _comparison_key(value=actual) == _comparison_key(value=expected)
 
 
+def _error_matches(
+    error: RunError | None,
+    expected: ExpectedError,
+) -> bool:
+    """Compare a raised exception with the expected one.
+
+    Args:
+        error: What was raised, if anything.
+        expected: The expected type, and message unless it is None.
+
+    Returns:
+        True when they match.
+    """
+    return (
+        error is not None
+        and error.type == expected.type
+        and (expected.message is None or error.message == expected.message)
+    )
+
+
+def _step_status(
+    step: ScriptStep,
+    result: HarnessStep,
+) -> CaseStatus:
+    """Judge one script step that ran.
+
+    Args:
+        step: The step.
+        result: The harness's result for it.
+
+    Returns:
+        The step's status.
+    """
+    if step.error is not None:
+        matches = _error_matches(
+            error=result.error,
+            expected=step.error,
+        )
+        return "passed" if matches else "wrong_answer"
+    if result.status == "error":
+        return "runtime_error"
+    if step.checks_value and not values_match(
+        actual=result.value,
+        expected=step.expected,
+        mode="exact",
+    ):
+        return "wrong_answer"
+    return "passed"
+
+
+def _step_results(
+    case: ScriptCase,
+    result: HarnessResult | None,
+) -> list[StepResult]:
+    """Judge a script's steps.
+
+    Args:
+        case: The script case.
+        result: The harness result for it, if there was one.
+
+    Returns:
+        One result per step. The step a timeout interrupted is a ``timeout``, and
+        the other steps without a result are ``not_run``.
+    """
+    ran = (result.steps or []) if result is not None else []
+    steps: list[StepResult] = []
+    for position, step in enumerate(case.script):
+        fields = step.model_dump(by_alias=False)
+        if position < len(ran):
+            steps.append(
+                StepResult(
+                    **fields,
+                    status=_step_status(
+                        step=step,
+                        result=ran[position],
+                    ),
+                    actual=ran[position].value,
+                    raised=ran[position].error,
+                )
+            )
+            continue
+        interrupted = (
+            position == len(ran) and result is not None and result.status == "timeout"
+        )
+        steps.append(
+            StepResult(
+                **fields,
+                status="timeout" if interrupted else "not_run",
+            )
+        )
+    return steps
+
+
+def _script_status(
+    case: ScriptCase,
+    result: HarnessResult,
+) -> CaseStatus:
+    """Judge a script by its first step that did not pass.
+
+    Args:
+        case: The script case.
+        result: The harness result for it.
+
+    Returns:
+        The case's status.
+    """
+    if result.status == "error":
+        return "runtime_error"
+    for step in _step_results(
+        case=case,
+        result=result,
+    ):
+        if step.status == "not_run":
+            return "wrong_answer"
+        if step.status != "passed":
+            return step.status
+    return "passed"
+
+
 def _status_of(
     exercise: Exercise,
     case: Case,
@@ -97,17 +221,19 @@ def _status_of(
     Returns:
         The case's status.
     """
+    if isinstance(case, ScriptCase):
+        return _script_status(
+            case=case,
+            result=result,
+        )
     if result.status == "timeout":
         return "timeout"
     if isinstance(case, ExceptionCase):
-        if result.status != "error" or result.error is None:
-            return "wrong_answer"
-        expected = case.error
-        if result.error.type == expected.type and (
-            expected.message is None or result.error.message == expected.message
-        ):
-            return "passed"
-        return "wrong_answer"
+        matches = result.status == "error" and _error_matches(
+            error=result.error,
+            expected=case.error,
+        )
+        return "passed" if matches else "wrong_answer"
     if result.status == "error":
         return "runtime_error"
     mode = case.compare or exercise.meta.compare
@@ -123,7 +249,7 @@ def _status_of(
 def _sample_result(
     exercise: Exercise,
     index: int,
-    case: ValueCase,
+    case: SampleCase,
     status: CaseStatus,
     result: HarnessResult | None,
     error: RunError | None,
@@ -141,6 +267,18 @@ def _sample_result(
     Returns:
         The sample's result.
     """
+    if isinstance(case, ScriptCase):
+        return SampleResult(
+            index=index,
+            status=status,
+            steps=_step_results(
+                case=case,
+                result=result,
+            ),
+            error=result.error if result is not None else error,
+            stdout=result.stdout if result is not None else "",
+            duration_ms=result.duration_ms if result is not None else None,
+        )
     return SampleResult(
         index=index,
         status=status,

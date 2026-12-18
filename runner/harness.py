@@ -28,6 +28,7 @@ from typing import Any
 
 SOLUTION_FILE = "<solution>"
 SOLUTION_MODULE = "solution"
+STEP_FILE = "<test>"
 OUTPUT_LIMIT = 4096
 TRACEBACK_LIMIT = 4096
 MAX_DEPTH = 100
@@ -330,7 +331,7 @@ def _run_one(
     """Run one case with its output captured and the timer armed.
 
     Args:
-        call: Runs the user's code and returns its value.
+        call: Runs the user's code and returns its value as JSON data.
         time_limit_s: Seconds before the timer fires.
         capture_path: The capture file, removed afterwards.
 
@@ -347,7 +348,7 @@ def _run_one(
         with _captured_output(path=capture_path):
             signal.setitimer(signal.ITIMER_REAL, time_limit_s)
             try:
-                value = serialise(value=call())
+                value = call()
             except _CaseTimeout:
                 status = "timeout"
             except BaseException as exc:  # noqa: BLE001
@@ -407,7 +408,7 @@ def _call_case(
         namespace: The solution module's namespace.
 
     Returns:
-        What the function returned.
+        What the function returned, as JSON data.
 
     Raises:
         NameError: If the user's code does not define the function.
@@ -416,12 +417,77 @@ def _call_case(
     if name not in namespace:
         raise NameError(f"name '{name}' is not defined")
     function: Any = namespace[name]
-    return function(
-        *resolve_args(
-            args=case["args"],
-            namespace=namespace,
+    return serialise(
+        value=function(
+            *resolve_args(
+                args=case["args"],
+                namespace=namespace,
+            )
         )
     )
+
+
+def _run_step(
+    line: str,
+    namespace: dict[str, object],
+) -> object:
+    """Run one line of a script.
+
+    Args:
+        line: A Python expression or statement, written by the exercise's author.
+        namespace: The script's names, updated in place.
+
+    Returns:
+        An expression's value as JSON data, or None for a statement.
+    """
+    try:
+        expression = compile(
+            source=line,
+            filename=STEP_FILE,
+            mode="eval",
+        )
+    except SyntaxError:
+        exec(
+            compile(
+                source=line,
+                filename=STEP_FILE,
+                mode="exec",
+            ),
+            namespace,
+        )
+        return None
+    return serialise(value=eval(expression, namespace))
+
+
+def _run_script(
+    lines: list[str],
+    namespace: dict[str, object],
+    steps: list[dict[str, object]],
+) -> None:
+    """Run a script's lines in order, carrying on after one that raises.
+
+    Args:
+        lines: The lines.
+        namespace: The solution module's namespace, which is left unchanged.
+        steps: Filled with each line's result, so a timeout keeps the earlier ones.
+
+    Raises:
+        _CaseTimeout: If the case's timer fires.
+    """
+    names = dict(namespace)
+    for line in lines:
+        step: dict[str, object] = {"status": "ok", "value": None, "error": None}
+        try:
+            step["value"] = _run_step(
+                line=line,
+                namespace=names,
+            )
+        except _CaseTimeout:
+            raise
+        except BaseException as exc:  # noqa: BLE001
+            step["status"] = "error"
+            step["error"] = _error_info(exc=exc)
+        steps.append(step)
 
 
 class Session:
@@ -448,11 +514,13 @@ class Session:
 
         Args:
             request: ``{"code", "timeLimitMs"}`` first, then ``{"function", "args"}``
-                for each case.
+                or ``{"script"}`` for each case.
 
         Returns:
-            The result: the status, value, output and error.
+            The result: the status, output and error, with the value of a call or
+            the steps of a script.
         """
+        steps: list[dict[str, object]] = []
         if "code" in request:
             self._time_limit_s = request["timeLimitMs"] / 1000
             call = partial(
@@ -460,17 +528,28 @@ class Session:
                 code=request["code"],
                 namespace=self._namespace,
             )
+        elif "script" in request:
+            call = partial(
+                _run_script,
+                lines=request["script"],
+                namespace=self._namespace,
+                steps=steps,
+            )
         else:
             call = partial(
                 _call_case,
                 case=request,
                 namespace=self._namespace,
             )
-        return _run_one(
+        result = _run_one(
             call=call,
             time_limit_s=self._time_limit_s,
             capture_path=self._capture_path,
         )
+        if "script" in request:
+            result.pop("value", None)
+            result["steps"] = steps
+        return result
 
     def close(self) -> None:
         """Put the previous module and signal handler back."""

@@ -25,10 +25,10 @@ from services.models import (
     HiddenSummary,
     Kind,
     Pattern,
+    SampleCase,
     SampleResult,
     Source,
     SyntaxErrorInfo,
-    ValueCase,
     Verdict,
 )
 
@@ -131,7 +131,7 @@ class ExerciseDetailResponse(ExerciseSummaryResponse):
     constraints: list[str]
     entrypoint: str
     starter: str
-    samples: list[ValueCase]
+    samples: list[SampleCase]
     draft: str | None
     source: Source | None
     time_limit_ms: int

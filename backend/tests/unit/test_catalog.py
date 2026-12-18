@@ -15,6 +15,7 @@ from services.catalog import (
     defined_names,
     load_catalog,
 )
+from services.models import ExceptionCase
 from tests.helpers import write_exercise
 
 VALUE = {"args": {"value": 1}, "expected": 1}
@@ -91,7 +92,9 @@ def test_exception_hidden_case_is_accepted(tmp_path: Path) -> None:
     exercise = load_catalog(root=tmp_path).get(slug="echo")
     assert len(exercise.cases(kind="run")) == 2
     assert len(exercise.cases(kind="submit")) == 5
-    assert exercise.function_for(case=exercise.hidden[2]) == "echo"
+    raising = exercise.hidden[2]
+    assert isinstance(raising, ExceptionCase)
+    assert exercise.function_for(case=raising) == "echo"
 
 
 def test_search_filters(tmp_path: Path) -> None:

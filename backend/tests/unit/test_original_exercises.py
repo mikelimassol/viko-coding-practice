@@ -9,7 +9,10 @@ from services.catalog import (
     Catalog,
     load_catalog,
 )
-from services.models import Exercise
+from services.models import (
+    Exercise,
+    ValueCase,
+)
 
 
 @pytest.fixture
@@ -37,7 +40,9 @@ def test_examples_are_the_samples(originals: list[Exercise]) -> None:
             arguments = [ast.literal_eval(argument) for argument in call.args]
             shown.append((arguments, ast.literal_eval(example.output)))
         assert shown == [
-            (list(case.args.values()), case.expected) for case in exercise.samples
+            (list(case.args.values()), case.expected)
+            for case in exercise.samples
+            if isinstance(case, ValueCase)
         ], exercise.meta.slug
 
 

@@ -77,6 +77,7 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Frontend tests:** `next/link` drops the trailing slash outside a Next build, so tests match `href` with `/^\/login\/?$/`. There is no `user-event`; tests use `fireEvent`.
 - **Port `127.0.0.1:8002`**, because 8000 is taken by `viko-prelegal` and `pm-app-1`.
 - **Build order** (2026-12-18): all the exercises first (VCP-8, VCP-11, VCP-22), then VCP-7, VCP-21, VCP-23, VCP-24, VCP-6 and finally VCP-10. The owner starts studying only once everything is built, so nothing waits on the features, and history and the tutor can handle every kind of exercise from the start.
+- **Script cases** (VCP-8, 2026-12-18): each step of a class-based test is a line of Python, not structured `call`/`args`/`let` fields, because the tests also use operators, indexing and constants. Later script exercises use the same format (PLAN.md §4).
 - **LLM:** LiteLLM with `model="openai/<LLM_MODEL>"`, `api_base=LLM_BASE_URL` and `api_key=LLM_API_KEY`, so any OpenAI-compatible provider works, OpenRouter included. An empty key disables the tutor only.
 - **Plan review** (2026-12-17): the old Phase 3 was split into a backend (VCP-4) and a UI ticket (VCP-19), and later phases were renumbered. All container settings ship with the first sandbox run. The harness stops at the first timeout, and queue time never counts toward a limit.
 - **Timed test mode** (2026-12-17): its own ticket (VCP-21) after attempt history, because it needs stored results. Practice without a clock stays the default.
