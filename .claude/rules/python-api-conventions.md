@@ -12,6 +12,7 @@ The general rules for Python code are in the user-level `~/.claude/rules/python-
 - The camelCase base model is `CamelModel` in `backend/services/models.py`. API schemas and the exercise file models (`exercise.json`) subclass it. Argument names inside test cases are data and stay as written.
 - Exercises come from the repo-root `exercises/` folder (`/app/exercises` in Docker), loaded and validated at startup by `services/catalog.py`. Add or change an exercise there, never in code.
 - Hidden cases never leave the backend: no response schema, LLM message or sandbox payload carries their expected outputs, and responses carry only their summary. Tests enforce this.
+- `authoring/` holds the developer tools for writing exercises (PLAN.md §12). It may use `services/`, the app never imports it, and it is left out of the Docker image. Its own exception and models live in the package.
 - Untrusted code runs only through `services/sandbox.py`, which holds every container setting in one place (PLAN.md §5). Comparison with expected outputs happens in `services/judge.py`, outside the sandbox.
 - The catalog and the code runner are `app.state.catalog` and `app.state.sandbox`, reached through `CatalogDep` and `SandboxDep`. Run and Submit take `EngineDep` instead of `DbSession`, so that no database connection is held while the sandbox runs.
 - Invalid requests are answered by the `RequestValidationError` handler in `main.py`: a 422 with each problem's `loc`, `msg` and `type`, never the input.

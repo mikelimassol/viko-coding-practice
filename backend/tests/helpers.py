@@ -101,6 +101,14 @@ def sign_in(
 
 HIDDEN_SENTINEL = "hidden-sentinel-7f3a"
 
+SOURCE = {
+    "name": "Exercism",
+    "url": "https://example.com",
+    "license": "MIT",
+    "originalSource": None,
+    "originalSourceUrl": None,
+}
+
 
 def write_exercise(
     root: Path,
@@ -133,7 +141,7 @@ def write_exercise(
         "compare": "exact",
         "timeLimitMs": 1000,
         "order": 1,
-        "source": None,
+        "source": SOURCE,
     }
     files: dict[str, Any] = {
         "samples": [

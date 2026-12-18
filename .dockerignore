@@ -35,6 +35,10 @@ scripts
 **/htmlcov
 backend/tests
 
+# Tools and files for writing exercises (PLAN.md §12)
+backend/authoring
+**/_authoring
+
 # Node and Next.js (built inside the image)
 **/node_modules
 **/.next
