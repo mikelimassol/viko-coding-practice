@@ -15,6 +15,11 @@ from fastapi.staticfiles import StaticFiles
 
 from api import router as api_router
 from repositories.database import create_db_engine
+from services.rate_limit import SlidingWindowLimiter
+
+# Failed sign-ins allowed per email in any window (PLAN.md §10).
+SIGN_IN_FAILURE_LIMIT = 10
+SIGN_IN_FAILURE_WINDOW_SECONDS = 15 * 60
 
 FRONTEND_EXPORT = Path(__file__).resolve().parent.parent / "frontend" / "out"
 
@@ -58,6 +63,7 @@ def create_app(
 
     Set ``CORS_ORIGINS`` (comma-separated) to let a frontend dev server on another
     origin call the API. Docker leaves it unset: the frontend is served same-origin.
+    Set ``ALLOW_SIGNUP=true`` to keep sign-up open after the first account exists.
 
     Args:
         frontend_export: Directory containing the static frontend export.
@@ -81,6 +87,17 @@ def create_app(
     )
     app.state.engine = create_db_engine(
         database_url=database_url or environ["DATABASE_URL"]
+    )
+    app.state.allow_sign_up = (
+        environ.get(
+            key="ALLOW_SIGNUP",
+            default="",
+        ).lower()
+        == "true"
+    )
+    app.state.sign_in_limiter = SlidingWindowLimiter(
+        limit=SIGN_IN_FAILURE_LIMIT,
+        window=SIGN_IN_FAILURE_WINDOW_SECONDS,
     )
 
     if cors_origins := environ.get("CORS_ORIGINS"):

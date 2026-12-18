@@ -86,3 +86,10 @@ def client(
     )
     with TestClient(app=app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def open_client(client: TestClient) -> TestClient:
+    """The ``client``, with ALLOW_SIGNUP set so sign-up never closes."""
+    client.app.state.allow_sign_up = True  # type: ignore[attr-defined]
+    return client

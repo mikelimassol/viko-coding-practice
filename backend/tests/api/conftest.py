@@ -7,8 +7,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from api.dependencies import get_current_user
 from main import create_app
-from tests.helpers import UNUSED_DATABASE_URL
+from tests.helpers import (
+    ACCOUNT,
+    UNUSED_DATABASE_URL,
+)
 
 
 @pytest.fixture
@@ -36,3 +40,13 @@ def client(app: FastAPI) -> Iterator[TestClient]:
     """A client of the app, with startup and shutdown run around the test."""
     with TestClient(app=app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def signed_in(app: FastAPI) -> Iterator[None]:
+    """Treat every request as coming from ``ACCOUNT``, without a database."""
+    app.dependency_overrides[get_current_user] = lambda: ACCOUNT
+    try:
+        yield
+    finally:
+        app.dependency_overrides.pop(get_current_user)
