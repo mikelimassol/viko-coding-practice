@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import partial
 from os import environ
 from pathlib import Path
 
@@ -23,6 +24,10 @@ from services.sandbox import DockerSandbox
 # Failed sign-ins allowed per email in any window (PLAN.md §10).
 SIGN_IN_FAILURE_LIMIT = 10
 SIGN_IN_FAILURE_WINDOW_SECONDS = 15 * 60
+
+# How long one Docker call may go unanswered. Waiting for a container to finish has
+# its own timeout, the run's wall clock.
+DOCKER_TIMEOUT_SECONDS = 10
 
 EXERCISES_DIR = Path(__file__).resolve().parent.parent / "exercises"
 FRONTEND_EXPORT = Path(__file__).resolve().parent.parent / "frontend" / "out"
@@ -97,7 +102,12 @@ def create_app(
     )
     app.state.catalog = load_catalog(root=exercises_dir)
     # Lazy: nothing connects to Docker until the first status check or run.
-    app.state.sandbox = DockerSandbox(client_factory=docker.from_env)
+    app.state.sandbox = DockerSandbox(
+        client_factory=partial(
+            docker.from_env,
+            timeout=DOCKER_TIMEOUT_SECONDS,
+        ),
+    )
     app.state.allow_sign_up = (
         environ.get(
             key="ALLOW_SIGNUP",

@@ -247,3 +247,29 @@ def test_main_sends_stray_output_to_devnull(tmp_path: Path) -> None:
     lines = [json.loads(line) for line in done.stdout.splitlines()]
     assert len(lines) == 1
     assert lines[0]["value"] == 1
+
+
+def test_lone_surrogates_are_escaped_everywhere(tmp_path: Path) -> None:
+    code = (
+        "class Box:\n"
+        "    def __init__(self): self.text = '\\ud800'\n"
+        "def value(): return ['\\ud800', {'\\ud800': 1}, {'\\ud800'}, Box()]\n"
+        "def fail():\n"
+        "    print('\\ud800')\n"
+        "    raise ValueError('bad \\ud800')\n"
+    )
+    results = run(code, [case(0, "value", {}), case(1, "fail", {})], tmp_path)
+    escaped = "\\ud800"
+    assert results[0]["value"] == [
+        escaped,
+        {escaped: 1},
+        [escaped],
+        {"__class__": "Box", "text": escaped},
+    ]
+    assert results[1]["error"]["message"] == f"bad {escaped}"
+    json.dumps(results, ensure_ascii=False).encode("utf-8")  # no surrogate is left
+
+
+def test_ordinary_unicode_is_unchanged() -> None:
+    text = "caf\u00e9 \U0001f600 \\ud800 \n\0"
+    assert harness.serialise({text: text}) == {text: text}

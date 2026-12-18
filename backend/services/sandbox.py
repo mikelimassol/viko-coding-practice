@@ -7,9 +7,11 @@ and the container is always removed.
 """
 
 import json
+import logging
 import socket
 import time
 from collections.abc import Callable
+from http import HTTPStatus
 from typing import (
     Any,
     Literal,
@@ -17,6 +19,7 @@ from typing import (
 )
 
 import requests
+import urllib3
 from docker import DockerClient
 from docker.errors import (
     APIError,
@@ -35,12 +38,16 @@ from services.models import (
     SandboxOutput,
 )
 
+logger = logging.getLogger(__name__)
+
 RUNNER_IMAGE = "coding-practice-runner:latest"
 RUNNER_LABEL = "coding-practice.runner"
 MAX_RESULT_BYTES = 512 * 1024
 WALL_CLOCK_SLACK_SECONDS = 3
 WALL_CLOCK_CAP_SECONDS = 30
 STATUS_CACHE_SECONDS = 10
+# A wait that fails this close to the deadline still counts as running out of time.
+DEADLINE_TOLERANCE_SECONDS = 0.1
 
 UNREACHABLE_REASON = "Docker is not reachable"
 IMAGE_MISSING_REASON = f"the runner image {RUNNER_IMAGE} is missing"
@@ -56,10 +63,13 @@ _CONTAINER_KEYS = frozenset(
         "tty",
     }
 )
-# Errors that mean Docker itself can't be reached or refused the request.
+# Every way a Docker call fails: refused requests, lost or silent connections, the
+# raw stdin socket (OSError) and the log stream (urllib3).
 _DOCKER_ERRORS = (
     DockerException,
-    requests.exceptions.ConnectionError,
+    requests.exceptions.RequestException,
+    urllib3.exceptions.HTTPError,
+    OSError,
 )
 
 
@@ -210,7 +220,7 @@ class Sandbox(Protocol):
             The parsed results and how the container ended.
 
         Raises:
-            RunnerUnavailableError: If the container could not be started.
+            RunnerUnavailableError: If the runner fails at any point in the run.
         """
         ...
 
@@ -266,8 +276,13 @@ class DockerSandbox:
             client.images.get(name=RUNNER_IMAGE)
             status = RunnerStatus(available=True, reason=None)
         except ImageNotFound:
+            logger.warning("Runner image %s is missing", RUNNER_IMAGE)
             status = RunnerStatus(available=False, reason=IMAGE_MISSING_REASON)
         except _DOCKER_ERRORS:
+            logger.warning(
+                "Docker did not answer the status check",
+                exc_info=True,
+            )
             status = RunnerStatus(available=False, reason=UNREACHABLE_REASON)
         self._status = status
         self._status_at = now
@@ -281,26 +296,43 @@ class DockerSandbox:
 
         Returns:
             The container's id.
-
-        Raises:
-            RunnerUnavailableError: If the image is missing or Docker fails.
         """
         options = container_options()
-        try:
-            host_config = client.api.create_host_config(
-                **{k: v for k, v in options.items() if k not in _CONTAINER_KEYS}
-            )
-            created = client.api.create_container(
-                image=RUNNER_IMAGE,
-                host_config=host_config,
-                **{k: v for k, v in options.items() if k in _CONTAINER_KEYS},
-            )
-        except ImageNotFound as error:
-            raise RunnerUnavailableError(reason=IMAGE_MISSING_REASON) from error
-        except _DOCKER_ERRORS as error:
-            raise RunnerUnavailableError(reason=UNREACHABLE_REASON) from error
+        host_config = client.api.create_host_config(
+            **{k: v for k, v in options.items() if k not in _CONTAINER_KEYS}
+        )
+        created = client.api.create_container(
+            image=RUNNER_IMAGE,
+            host_config=host_config,
+            **{k: v for k, v in options.items() if k in _CONTAINER_KEYS},
+        )
         container_id: str = created["Id"]
         return container_id
+
+    def _remove(
+        self,
+        client: DockerClient,
+        container_id: str,
+    ) -> None:
+        """Remove a container, logging a failure instead of raising it.
+
+        The run's result, or the error that ended it, matters more than the cleanup.
+
+        Args:
+            client: The Docker client.
+            container_id: The container to remove, running or not.
+        """
+        try:
+            client.api.remove_container(
+                container=container_id,
+                force=True,
+            )
+        except _DOCKER_ERRORS:
+            logger.warning(
+                "Could not remove runner container %s",
+                container_id,
+                exc_info=True,
+            )
 
     def run(
         self,
@@ -318,25 +350,34 @@ class DockerSandbox:
             The parsed results and how the container ended.
 
         Raises:
-            RunnerUnavailableError: If Docker fails before the container starts.
+            RunnerUnavailableError: If the image is missing, or Docker fails at
+                any point in the run.
         """
         try:
             client = self._get_client()
+            container_id = self._create(client=client)
+            try:
+                return self._run_created(
+                    client=client,
+                    container_id=container_id,
+                    payload=payload,
+                    wall_clock=wall_clock,
+                )
+            finally:
+                self._remove(
+                    client=client,
+                    container_id=container_id,
+                )
+        except ImageNotFound as error:
+            logger.warning("Runner image %s is missing", RUNNER_IMAGE)
+            raise RunnerUnavailableError(reason=IMAGE_MISSING_REASON) from error
         except _DOCKER_ERRORS as error:
+            # Log the cause: the reason can't tell a refused setting from a dead daemon.
+            logger.warning(
+                "Docker failed during a run",
+                exc_info=True,
+            )
             raise RunnerUnavailableError(reason=UNREACHABLE_REASON) from error
-        container_id = self._create(client=client)
-        try:
-            return self._run_created(
-                client=client,
-                container_id=container_id,
-                payload=payload,
-                wall_clock=wall_clock,
-            )
-        finally:
-            client.api.remove_container(
-                container=container_id,
-                force=True,
-            )
 
     def _run_created(
         self,
@@ -355,23 +396,17 @@ class DockerSandbox:
 
         Returns:
             The parsed results and how the container ended.
-
-        Raises:
-            RunnerUnavailableError: If Docker fails before the container starts.
         """
         api = client.api
-        try:
-            # Attach before starting, so no stdin is lost.
-            attached = api.attach_socket(
-                container=container_id,
-                params={"stdin": 1, "stream": 1},
-            )
-            started = self._clock()
-            api.start(container=container_id)
-        except _DOCKER_ERRORS as error:
-            raise RunnerUnavailableError(reason=UNREACHABLE_REASON) from error
+        # Attach before starting, so no stdin is lost.
+        attached = api.attach_socket(
+            container=container_id,
+            params={"stdin": 1, "stream": 1},
+        )
         raw_socket = getattr(attached, "_sock", attached)
         try:
+            deadline = self._clock() + wall_clock
+            api.start(container=container_id)
             raw_socket.sendall(json.dumps(payload).encode(encoding="utf-8"))
             # Half-close: the harness reads stdin to EOF.
             raw_socket.shutdown(socket.SHUT_WR)
@@ -389,17 +424,23 @@ class DockerSandbox:
             # fractions of a second.
             api.wait(
                 container=container_id,
-                timeout=max(wall_clock - (self._clock() - started), 0.001),  # type: ignore[arg-type]
+                timeout=max(deadline - self._clock(), 0.001),  # type: ignore[arg-type]
             )
         except (
             requests.exceptions.ReadTimeout,
             requests.exceptions.ConnectionError,
         ):
+            # docker-py raises either one for a timeout, but a lost connection raises
+            # them too: only the clock says whether the user's code ran out of time.
+            if self._clock() < deadline - DEADLINE_TOLERANCE_SECONDS:
+                raise
             ended = "wall_clock"
             try:
                 api.kill(container=container_id)
-            except APIError:
-                pass  # It exited on its own just as the clock ran out.
+            except APIError as error:
+                # 409: it exited on its own just as the clock ran out.
+                if error.status_code != HTTPStatus.CONFLICT:
+                    raise
         if ended == "exited":
             state = api.inspect_container(container=container_id)["State"]
             if state.get("OOMKilled"):

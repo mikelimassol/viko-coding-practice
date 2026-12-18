@@ -10,8 +10,10 @@ from typing import (
 
 import pytest
 import requests
+import urllib3
 from docker import DockerClient
 from docker.errors import (
+    APIError,
     DockerException,
     ImageNotFound,
 )
@@ -39,12 +41,15 @@ from tests.helpers import (
 class FakeSocket:
     """The raw socket behind an attach: records what was sent."""
 
-    def __init__(self) -> None:
+    def __init__(self, send_error: Exception | None) -> None:
+        self.send_error = send_error
         self.sent = b""
         self.shut_down = False
         self.closed = False
 
     def sendall(self, data: bytes) -> None:
+        if self.send_error is not None:
+            raise self.send_error
         self.sent += data
 
     def shutdown(self, how: int) -> None:
@@ -57,8 +62,8 @@ class FakeSocket:
 class FakeAttach:
     """What ``attach_socket`` returns: a wrapper around the raw socket."""
 
-    def __init__(self) -> None:
-        self._sock = FakeSocket()
+    def __init__(self, send_error: Exception | None) -> None:
+        self._sock = FakeSocket(send_error=send_error)
 
     def close(self) -> None:
         self._sock.close()
@@ -74,6 +79,11 @@ class FakeAPI:
         wait_error: Exception | None = None,
         logs_error: Exception | None = None,
         create_error: Exception | None = None,
+        start_error: Exception | None = None,
+        send_error: Exception | None = None,
+        kill_error: Exception | None = None,
+        remove_error: Exception | None = None,
+        wait_seconds: float = 0,
         oom: bool = False,
     ) -> None:
         self.clock = clock
@@ -81,10 +91,14 @@ class FakeAPI:
         self.wait_error = wait_error
         self.logs_error = logs_error
         self.create_error = create_error
+        self.start_error = start_error
+        self.kill_error = kill_error
+        self.remove_error = remove_error
+        self.wait_seconds = wait_seconds
         self.oom = oom
         self.host_config: dict[str, Any] = {}
         self.container_config: dict[str, Any] = {}
-        self.attach = FakeAttach()
+        self.attach = FakeAttach(send_error=send_error)
         self.started_at: float | None = None
         self.attached_before_start = False
         self.wait_timeout: float | None = None
@@ -106,16 +120,21 @@ class FakeAPI:
         return self.attach
 
     def start(self, container: str) -> None:
+        if self.start_error is not None:
+            raise self.start_error
         self.started_at = self.clock()
 
     def wait(self, container: str, timeout: float) -> dict[str, int]:
         self.wait_timeout = timeout
+        self.clock.now += self.wait_seconds
         if self.wait_error is not None:
             raise self.wait_error
         return {"StatusCode": 0}
 
     def kill(self, container: str) -> None:
         self.killed = True
+        if self.kill_error is not None:
+            raise self.kill_error
 
     def inspect_container(self, container: str) -> dict[str, Any]:
         return {"State": {"OOMKilled": self.oom}}
@@ -128,6 +147,8 @@ class FakeAPI:
 
     def remove_container(self, container: str, force: bool) -> None:
         self.removed = force
+        if self.remove_error is not None:
+            raise self.remove_error
 
 
 class FakeImages:
@@ -145,13 +166,21 @@ class FakeImages:
 class FakeDockerClient:
     """A Docker client stand-in that counts pings."""
 
-    def __init__(self, api: FakeAPI, image_present: bool = True) -> None:
+    def __init__(
+        self,
+        api: FakeAPI,
+        image_present: bool = True,
+        ping_error: Exception | None = None,
+    ) -> None:
         self.api = api
+        self.ping_error = ping_error
         self.images = FakeImages(present=image_present)
         self.pings = 0
 
     def ping(self) -> bool:
         self.pings += 1
+        if self.ping_error is not None:
+            raise self.ping_error
         return True
 
 
@@ -278,11 +307,69 @@ def test_wall_clock_counts_from_start() -> None:
     assert api.wait_timeout == 3
 
 
-def test_run_removes_the_container_when_reading_fails() -> None:
-    api = FakeAPI(clock=FakeClock(), logs_error=RuntimeError("socket closed"))
-    with pytest.raises(RuntimeError):
+def api_error(status: int) -> APIError:
+    response = requests.Response()
+    response.status_code = status
+    return APIError(message="refused", response=response)
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        {"start_error": requests.exceptions.ConnectionError("down")},
+        {"start_error": requests.exceptions.ReadTimeout("no answer")},
+        {"send_error": BrokenPipeError()},
+        {"send_error": ConnectionResetError()},
+        {"send_error": TimeoutError()},
+        {"wait_error": requests.exceptions.ChunkedEncodingError("cut")},
+        {"wait_error": api_error(status=500)},
+        {"logs_error": urllib3.exceptions.ProtocolError("cut")},
+        {"logs_error": DockerException("gone")},
+    ],
+    ids=lambda failure: "-".join(
+        f"{stage}-{type(error).__name__}" for stage, error in failure.items()
+    ),
+)
+def test_docker_failure_during_a_run_is_runner_unavailable(
+    failure: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    api = FakeAPI(clock=FakeClock(), **failure)
+    with pytest.raises(RunnerUnavailableError) as raised:
         sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
-    assert api.removed
+    (error,) = failure.values()
+    assert raised.value.reason == "Docker is not reachable"
+    assert raised.value.__cause__ is error
+    # The log names the cause, so a rejected setting can be diagnosed.
+    assert any(r.exc_info and r.exc_info[1] is error for r in caplog.records)
+    assert api.removed and api.attach._sock.closed
+
+
+def test_failed_removal_does_not_hide_the_start_failure(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    start_error = requests.exceptions.ConnectionError("down")
+    api = FakeAPI(
+        clock=FakeClock(),
+        start_error=start_error,
+        remove_error=requests.exceptions.ConnectionError("still down"),
+    )
+    with pytest.raises(RunnerUnavailableError) as raised:
+        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+    assert raised.value.__cause__ is start_error
+    assert "c1" in caplog.text
+
+
+def test_failed_removal_keeps_the_result(caplog: pytest.LogCaptureFixture) -> None:
+    api = FakeAPI(
+        clock=FakeClock(),
+        logs=result_line(index=0),
+        remove_error=requests.exceptions.ConnectionError("down"),
+    )
+    output = sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+    assert output.ended == "exited"
+    assert [result.index for result in output.results] == [0]
+    assert "c1" in caplog.text
 
 
 def test_docker_error_before_start_is_runner_unavailable() -> None:
@@ -311,16 +398,70 @@ def test_unreachable_client_on_run_is_runner_unavailable() -> None:
         sandbox.run(payload={}, wall_clock=5)
 
 
-def test_wait_timeout_kills_and_reports_wall_clock() -> None:
+@pytest.mark.parametrize(
+    "wait_error",
+    [
+        requests.exceptions.ReadTimeout(),
+        requests.exceptions.ConnectionError("Read timed out."),
+    ],
+    ids=["read-timeout", "connection-error"],
+)
+@pytest.mark.parametrize(
+    "kill_error",
+    [None, api_error(status=409)],
+    ids=["killed", "already-exited"],
+)
+def test_wait_timeout_kills_and_reports_wall_clock(
+    wait_error: Exception,
+    kill_error: Exception | None,
+) -> None:
     api = FakeAPI(
         clock=FakeClock(),
         logs=result_line(index=0) + b'{"index": 1, "sta',
-        wait_error=requests.exceptions.ReadTimeout(),
+        wait_error=wait_error,
+        wait_seconds=5,
+        kill_error=kill_error,
     )
     output = sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
     assert output.ended == "wall_clock"
     assert [result.index for result in output.results] == [0]
     assert api.killed and api.removed
+
+
+@pytest.mark.parametrize(
+    "wait_error",
+    [
+        requests.exceptions.ReadTimeout(),
+        requests.exceptions.ConnectionError("refused"),
+    ],
+    ids=["read-timeout", "connection-error"],
+)
+def test_wait_failure_before_the_deadline_is_runner_unavailable(
+    wait_error: Exception,
+) -> None:
+    api = FakeAPI(clock=FakeClock(), wait_error=wait_error, wait_seconds=2)
+    with pytest.raises(RunnerUnavailableError) as raised:
+        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+    assert raised.value.__cause__ is wait_error
+    assert api.removed
+
+
+@pytest.mark.parametrize(
+    "kill_error",
+    [api_error(status=500), requests.exceptions.ConnectionError("down")],
+    ids=["api-error", "connection-error"],
+)
+def test_failed_kill_is_runner_unavailable(kill_error: Exception) -> None:
+    api = FakeAPI(
+        clock=FakeClock(),
+        wait_error=requests.exceptions.ReadTimeout(),
+        wait_seconds=5,
+        kill_error=kill_error,
+    )
+    with pytest.raises(RunnerUnavailableError) as raised:
+        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+    assert raised.value.__cause__ is kill_error
+    assert api.removed
 
 
 def test_oom_killed_reports_oom() -> None:
@@ -383,5 +524,15 @@ def test_status_reports_docker_unreachable() -> None:
         raise DockerException("Error while fetching server API version")
 
     status = DockerSandbox(client_factory=factory, clock=FakeClock()).status()
+    assert not status.available
+    assert status.reason == "Docker is not reachable"
+
+
+def test_status_reports_a_daemon_that_never_answers() -> None:
+    client = FakeDockerClient(
+        api=FakeAPI(clock=FakeClock()),
+        ping_error=requests.exceptions.ReadTimeout(),
+    )
+    status = sandbox_of(client=client).status()
     assert not status.available
     assert status.reason == "Docker is not reachable"

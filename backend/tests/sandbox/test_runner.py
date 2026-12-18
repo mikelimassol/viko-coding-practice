@@ -252,3 +252,23 @@ def test_output_past_file_limit_is_runtime_error(
     ]
     error = outcome.sample_results[0].error
     assert error is not None and error.type == "OSError"
+
+
+def test_lone_surrogates_are_judged_not_a_runner_error(
+    judge_code: JudgeCode,
+    tmp_path: Path,
+) -> None:
+    exercise, code = probe(
+        tmp_path=tmp_path,
+        body=(
+            "    if value == 2:\n"
+            "        raise ValueError('\\ud800')\n"
+            "    return '\\ud800'\n"
+        ),
+    )
+    outcome = judge_code(exercise, "run", code)
+    assert outcome.verdict == "wrong_answer"
+    assert [r.status for r in outcome.sample_results] == [
+        "wrong_answer",
+        "runtime_error",
+    ]

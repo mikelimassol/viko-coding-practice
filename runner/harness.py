@@ -40,6 +40,14 @@ def _on_alarm(signum: int, frame: FrameType | None) -> None:
     raise _CaseTimeout
 
 
+def _clean(text: str) -> str:
+    """Escape lone surrogates, which no UTF-8 JSON reader accepts; other text is unchanged.
+
+    ``str.encode`` is called on the class, so a str subclass can't override it.
+    """
+    return str.encode(text, "utf-8", "backslashreplace").decode("utf-8")
+
+
 def _repr_value(value: object) -> dict[str, str]:
     """Return the ``__repr__`` fallback form for a value."""
     try:
@@ -48,7 +56,7 @@ def _repr_value(value: object) -> dict[str, str]:
         if isinstance(exc, _CaseTimeout):
             raise
         text = f"<unrepresentable {type(value).__name__}>"
-    return {"__repr__": text[:OUTPUT_LIMIT]}
+    return {"__repr__": _clean(text[:OUTPUT_LIMIT])}
 
 
 def serialise(value: object) -> object:
@@ -69,7 +77,9 @@ def _serialise(*, value: object, depth: int, path: set[int]) -> object:
     """Recursive worker for ``serialise``; ``path`` holds the ids being visited."""
     if isinstance(value, int) and not isinstance(value, bool):
         return value if value.bit_length() <= MAX_INT_BITS else _repr_value(value)
-    if value is None or isinstance(value, bool | str):
+    if isinstance(value, str):
+        return _clean(value)
+    if value is None or isinstance(value, bool):
         return value
     if isinstance(value, float):
         return value if math.isfinite(value) else _repr_value(value)
@@ -88,16 +98,16 @@ def _serialise(*, value: object, depth: int, path: set[int]) -> object:
         if isinstance(value, dict):
             if all(isinstance(key, str) for key in value):
                 return {
-                    key: _serialise(value=item, depth=depth + 1, path=path)
+                    _clean(key): _serialise(value=item, depth=depth + 1, path=path)
                     for key, item in value.items()
                 }
             return _repr_value(value)
         if type(value).__module__ == "solution":
             attributes = getattr(value, "__dict__", {})
-            result: dict[str, object] = {"__class__": type(value).__name__}
+            result: dict[str, object] = {"__class__": _clean(type(value).__name__)}
             for name, item in attributes.items():
                 if isinstance(name, str) and not name.startswith("_"):
-                    result[name] = _serialise(value=item, depth=depth + 1, path=path)
+                    result[_clean(name)] = _serialise(value=item, depth=depth + 1, path=path)
             return result
         return _repr_value(value)
     finally:
@@ -135,10 +145,10 @@ def _error_info(exc: BaseException) -> dict[str, object]:
     except BaseException:  # noqa: BLE001
         message = ""
     return {
-        "type": type(exc).__name__,
-        "message": message,
+        "type": _clean(type(exc).__name__),
+        "message": _clean(message),
         "line": frames[-1].lineno if frames else None,
-        "traceback": "".join(traceback.format_list(frames))[:TRACEBACK_LIMIT],
+        "traceback": _clean("".join(traceback.format_list(frames))[:TRACEBACK_LIMIT]),
     }
 
 
