@@ -30,7 +30,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v1 | 7 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
 | v1 | 8 | Timed test mode: your own time limit, no tutor or solution, best time per exercise | VCP-21 | Not started | – |
 | v1 | 9 | E2E verification and README (v1 release) | VCP-10 | Not started | – |
-| v2 | 11 | Class-based exercises: script cases, 33 more Exercism exercises | VCP-8 | In progress | – |
+| v2 | 11 | Class-based exercises: script cases, 33 more Exercism exercises | VCP-8 | In review | #17 |
 | v3 | 12 | 52 more original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Not started | – |
 | v3 | 13 | 42 original exercises for the NeetCode 150 techniques still missing, in 6 groups | VCP-22 | Not started | – |
 | v3 | 14 | A detailed explanation of every solution, once all exercises are written | VCP-23 | Not started | – |
