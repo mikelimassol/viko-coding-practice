@@ -1,0 +1,5 @@
+# Its own port, so the suite runs beside the real app.
+services:
+  app:
+    ports: !override
+      - "127.0.0.1:8012:8000"
