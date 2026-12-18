@@ -528,9 +528,10 @@ Claude reads page text (`get_page_text` or `read_page`) where it can, takes scre
 Practice without a clock is the default, with the tutor and Show solution available. A timed test is for checking that you can solve an exercise on your own.
 
 - **Starting:** a **Start timed test** button in the workspace asks for a time limit in minutes. You choose it, and the recommended time for the exercise's difficulty is shown next to it: 15 minutes for easy, 25 for medium and 40 for hard. The editor starts from the starter code, after a confirm step if there is a draft.
-- **During a test:** a countdown is shown, and the AI tutor and Show solution buttons are hidden. Run and Submit work as usual. The clock runs from the server's `started_at`, so a reload doesn't reset it.
+- **During a test:** a countdown is shown, and the AI tutor and Show solution buttons are hidden. A **Get help** button stays available. Run and Submit work as usual. The clock runs from the server's `started_at`, so a reload doesn't reset it.
 - **Solved:** an accepted Submit within the limit ends the test and records the time. The time of the Submit is when the request arrives, so judging time doesn't count.
 - **Not finished:** a test that reaches its limit, or that you end early, is marked **Not finished**.
+- **Get help:** after a confirm step, it ends the test as **Not finished**, with no time recorded, and returns you to normal practice with your code kept and the AI tutor and Show solution back.
 - **When time runs out:** the test ends and a message offers **Keep going**. It returns you to normal practice with your code kept and the AI tutor and Show solution back. Solving the exercise after that counts as a normal submit, and the test stays **Not finished**.
 - **Best time:** the shortest solved test for the exercise, derived from `timed_runs` and never stored. It is shown in the workspace and the library. Tests that were not finished never count.
 
@@ -632,8 +633,8 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [ ] The `timed_runs` table, its migration and repository, with `.claude/rules/database.md` updated in the same commit.
 - [ ] The endpoints to read, start and end a timed test. An accepted Submit within the limit ends the open test as solved.
 - [ ] The best time in the exercise and library responses.
-- [ ] Frontend: Start timed test with the time limit and the recommended time, the countdown, no tutor or Show solution during a test, the result, Keep going when time runs out, and the best time.
-- [ ] Tests: unit, API, integration (best time, over-time tests, one open test, per-user isolation) and vitest (the hidden buttons, the countdown after a reload, Keep going).
+- [ ] Frontend: Start timed test with the time limit and the recommended time, the countdown, no tutor or Show solution during a test, the result, Get help, Keep going when time runs out, and the best time.
+- [ ] Tests: unit, API, integration (best time, over-time tests, one open test, per-user isolation) and vitest (the hidden buttons, the countdown after a reload, Get help, Keep going).
 
 ### Phase 9: End-to-end verification and documentation · VCP-10
 - [ ] Playwright scenarios (§15), and the exercise page check across all 51 exercises.
