@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from authoring.exceptions import AuthoringError
 from authoring.models import Draft
+from authoring.problems import first_problem
 from services.judge import check_syntax
 from services.models import ExerciseMeta
 
@@ -24,8 +25,8 @@ def _read(path: Path) -> str:
     """
     try:
         return path.read_text(encoding="utf-8")
-    except OSError as error:
-        raise AuthoringError(f"cannot read {path}: {error.strerror}") from error
+    except (OSError, UnicodeDecodeError) as error:
+        raise AuthoringError(f"cannot read {path}: {error}") from error
 
 
 def _read_code(path: Path) -> str:
@@ -63,9 +64,7 @@ def read_draft(folder: Path) -> Draft:
     try:
         meta = ExerciseMeta.model_validate_json(json_data=_read(path=meta_path))
     except ValidationError as error:
-        first = error.errors()[0]
-        field = ".".join(str(part) for part in first["loc"])
-        raise AuthoringError(f"{meta_path}: {field}: {first['msg']}") from error
+        raise AuthoringError(f"{meta_path}: {first_problem(error=error)}") from error
     return Draft(
         meta=meta,
         solution=_read_code(path=folder / "solution.py"),

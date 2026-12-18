@@ -13,9 +13,9 @@
     "course_prerequisites"
   ],
   "constraints": [
-    "1 to 4,000 courses, all with different names",
+    "1 to 4,000 courses, all with different names made of lowercase letters and digits",
     "0 to 8,000 prerequisites, with no pair listed twice",
-    "Both names in a pair are in courses"
+    "Both names in a pair are in courses, and they are different"
   ],
   "examples": [
     {

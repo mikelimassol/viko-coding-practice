@@ -23,13 +23,13 @@ Needs Docker, [uv](https://docs.astral.sh/uv/) and the runner image, which the s
    | `_authoring/brute.py` | A slow solution that is obviously correct |
    | `_authoring/generate.py` | The inputs: two `samples`, `small` edge and random cases, and `large` cases that are too slow for `brute.py` |
 
-3. Build the cases. This runs everything in the sandbox and writes `samples.json` and `hidden.json` only if every check passes. Add `--dry-run` to check without writing.
+3. Build the cases. Until you do, the app and the full test suite refuse to start because the folder is incomplete. This runs everything in the sandbox and writes `samples.json` and `hidden.json` only if every check passes. Add `--dry-run` to check without writing.
 
    ```bash
    uv run --locked --project backend python scripts/build_cases.py top-k-tags
    ```
 
-   It checks that both solutions agree on the samples and small cases, that `brute.py` times out on every large case, and that `solution.py` takes at most a fifth of the time limit.
+   Keep each large case well under 512 KB, inputs and results included. The script checks that both solutions agree on the samples and small cases, that `brute.py` times out on every large case, and that `solution.py` takes at most a fifth of the time limit.
 
 4. Test it in the sandbox and in the browser:
 
@@ -41,4 +41,4 @@ Needs Docker, [uv](https://docs.astral.sh/uv/) and the runner image, which the s
    e2e/run.sh exercise-pages --grep top-k-tags
    ```
 
-5. Restart the app to see the exercise.
+5. Run the start script again to see the exercise, because the app's image holds a copy of them.

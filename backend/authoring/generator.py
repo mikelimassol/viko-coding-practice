@@ -9,6 +9,7 @@ from authoring.models import (
     Draft,
     GeneratedCases,
 )
+from authoring.problems import first_problem
 from authoring.runs import (
     returned_values,
     run_cases,
@@ -74,9 +75,7 @@ def generate_cases(
     try:
         cases = GeneratedCases.model_validate(obj=generated)
     except ValidationError as error:
-        first = error.errors()[0]
-        field = ".".join(str(part) for part in first["loc"])
-        raise AuthoringError(f"generate.py: {field}: {first['msg']}") from error
+        raise AuthoringError(f"generate.py: {first_problem(error=error)}") from error
     hidden = len(cases.small) + len(cases.large)
     if hidden < MIN_ORIGINAL_HIDDEN:
         raise AuthoringError(

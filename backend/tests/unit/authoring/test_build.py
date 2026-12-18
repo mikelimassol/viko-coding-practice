@@ -69,6 +69,20 @@ def _timed(
     )
 
 
+def _failed(line: int | None) -> HarnessResult:
+    return HarnessResult(
+        index=0,
+        status="error",
+        error=RunError(
+            type="KeyError",
+            message="x",
+            line=line,
+            traceback="",
+        ),
+        duration_ms=1,
+    )
+
+
 def _outputs(**overrides: SandboxOutput) -> list[SandboxOutput]:
     answers = [case["value"] for case in SAMPLES + SMALL]
     outputs = {
@@ -158,19 +172,7 @@ def test_dry_run_checks_everything_and_writes_nothing(tmp_path: Path) -> None:
         ),
         (
             {
-                "solution": _output(
-                    HarnessResult(
-                        index=0,
-                        status="error",
-                        error=RunError(
-                            type="KeyError",
-                            message="x",
-                            line=3,
-                            traceback="",
-                        ),
-                        duration_ms=1,
-                    )
-                )
+                "solution": _output(_failed(line=3)),
             },
             "solution.py raised KeyError: x on line 3",
         ),
@@ -181,8 +183,18 @@ def test_dry_run_checks_everything_and_writes_nothing(tmp_path: Path) -> None:
                     ended="malformed",
                 )
             },
-            "512 KB",
+            "solution.py returned output that can't be read",
         ),
+        (
+            {"brute_large": _output(_failed(line=None))},
+            "brute.py raised KeyError: x",
+        ),
+        ({"brute_large": _output()}, "brute.py exited before it finished"),
+        (
+            {"solution": _values(1, "a", 0, {"__repr__": "{1: 2}"}, 2, 3, 4, 5, 6)},
+            "solution.py returned a value that JSON can't hold for {'value': 1}",
+        ),
+        ({"generated": _values([1])}, "generate.py: Input should be"),
         (
             {
                 "solution": SandboxOutput(
@@ -216,6 +228,8 @@ def test_a_failed_check_names_the_problem_and_writes_nothing(
         ("_authoring/brute.py", None, "brute.py"),
         ("solution.py", "def echo(:", "solution.py: line 1"),
         ("exercise.json", "{}", "exercise.json: slug"),
+        ("exercise.json", "{", "exercise.json: Invalid JSON"),
+        ("solution.py", "\udcff", "cannot read"),
     ],
 )
 def test_a_bad_file_is_reported_before_anything_runs(
@@ -228,7 +242,9 @@ def test_a_bad_file_is_reported_before_anything_runs(
     if text is None:
         (folder / name).unlink()
     else:
-        (folder / name).write_text(data=text)
+        (folder / name).write_bytes(
+            data=text.encode(errors="surrogateescape"),
+        )
     sandbox = FakeSandbox()
     with pytest.raises(AuthoringError) as caught:
         build_cases(

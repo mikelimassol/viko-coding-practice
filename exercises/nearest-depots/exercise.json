@@ -15,7 +15,7 @@
   "constraints": [
     "1 to 12,000 depots",
     "1 <= k <= the number of depots",
-    "Coordinates are whole numbers from -10,000 to 10,000"
+    "Coordinates, the van's included, are whole numbers from -10,000 to 10,000"
   ],
   "examples": [
     {

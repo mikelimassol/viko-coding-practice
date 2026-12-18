@@ -1,5 +1,7 @@
 """Run an author's code on a list of cases in the runner container."""
 
+import json
+
 from authoring.exceptions import AuthoringError
 from authoring.models import Args
 from services.models import (
@@ -13,9 +15,9 @@ from services.sandbox import (
 )
 
 _ENDINGS = {
-    "wall_clock": "ran out of time",
+    "wall_clock": "could not be stopped at its time limit",
     "oom": "ran out of memory",
-    "malformed": "returned more than the 512 KB that fit in one run",
+    "malformed": "returned output that can't be read, or more than 512 KB in one run",
 }
 
 
@@ -116,16 +118,22 @@ def returned_values(
         One value per case.
 
     Raises:
-        AuthoringError: If a case raised, timed out or never ran.
+        AuthoringError: If a case raised, timed out, never ran, or returned a value
+            that JSON can't hold.
     """
     for result in results:
         if result.error is not None:
             error = result.error
-            raise AuthoringError(
-                f"{name} raised {error.type}: {error.message} on line {error.line}"
-            )
+            place = "" if error.line is None else f" on line {error.line}"
+            raise AuthoringError(f"{name} raised {error.type}: {error.message}{place}")
         if result.status != "ok":
             raise AuthoringError(f"{name} timed out after {result.duration_ms} ms")
     if len(results) != len(cases):
         raise AuthoringError(f"{name} exited before it finished every case")
+    for args, result in zip(cases, results, strict=True):
+        # The harness marks what it can't turn into JSON, such as {1: 2}.
+        if '"__repr__":' in json.dumps(obj=result.value):
+            raise AuthoringError(
+                f"{name} returned a value that JSON can't hold for {args}"
+            )
     return [result.value for result in results]

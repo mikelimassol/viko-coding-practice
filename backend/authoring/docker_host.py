@@ -6,6 +6,9 @@ import subprocess
 from pathlib import Path
 
 import docker
+from docker.errors import DockerException
+
+SOCKET = Path("/var/run/docker.sock")
 
 
 def docker_client() -> docker.DockerClient:
@@ -16,14 +19,20 @@ def docker_client() -> docker.DockerClient:
 
     Returns:
         A client.
+
+    Raises:
+        DockerException: If the command's current context is broken.
     """
-    if "DOCKER_HOST" in os.environ or Path("/var/run/docker.sock").exists():
+    if "DOCKER_HOST" in os.environ or SOCKET.exists():
         return docker.from_env()
-    inspected = subprocess.run(
-        ["docker", "context", "inspect"],
-        capture_output=True,
-        check=True,
-        text=True,
-    )
+    try:
+        inspected = subprocess.run(
+            ["docker", "context", "inspect"],
+            capture_output=True,
+            check=True,
+            text=True,
+        )
+    except subprocess.CalledProcessError as error:
+        raise DockerException(error.stderr) from error
     (context,) = json.loads(inspected.stdout)
     return docker.DockerClient(base_url=context["Endpoints"]["docker"]["Host"])

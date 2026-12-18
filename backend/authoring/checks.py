@@ -85,7 +85,7 @@ def timed_value(
         AuthoringError: If brute.py finishes, or solution.py fails or is too slow.
     """
     limit = draft.meta.time_limit_ms
-    (slow,) = run_cases(
+    slow = run_cases(
         sandbox=sandbox,
         name="brute.py",
         code=draft.brute,
@@ -93,9 +93,15 @@ def timed_value(
         cases=[args],
         time_limit_ms=limit,
     )
-    if slow.status != "timeout":
+    if not slow or slow[0].status != "timeout":
+        # A crash is not the same as being too fast, so report it first.
+        returned_values(
+            name="brute.py",
+            cases=[args],
+            results=slow,
+        )
         raise AuthoringError(
-            f"brute.py finished large case {number} in {slow.duration_ms} ms; "
+            f"brute.py finished large case {number} in {slow[0].duration_ms} ms; "
             "make the case larger"
         )
     results = run_cases(
