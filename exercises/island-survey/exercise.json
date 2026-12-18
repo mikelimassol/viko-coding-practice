@@ -1,0 +1,35 @@
+{
+  "slug": "island-survey",
+  "title": "Island Survey",
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "matrix"
+  ],
+  "pattern": "graphs",
+  "entrypoint": "island_survey",
+  "exports": [
+    "island_survey"
+  ],
+  "constraints": [
+    "1 to 300 rows and 1 to 300 columns, all rows the same length",
+    "The grid holds only \"#\" and \".\"",
+    "An island can be one long, winding strip of land"
+  ],
+  "examples": [
+    {
+      "input": "island_survey([\"##..\", \"#..#\", \"...#\"])",
+      "output": "[2, 3]",
+      "explanation": "The island at the top left covers 3 squares, and the one on the right covers 2."
+    },
+    {
+      "input": "island_survey([\"#.\", \".#\"])",
+      "output": "[2, 1]",
+      "explanation": "Squares that only touch at a corner are separate islands."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 11,
+  "source": null
+}

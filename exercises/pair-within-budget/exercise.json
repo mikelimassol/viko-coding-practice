@@ -1,0 +1,33 @@
+{
+  "slug": "pair-within-budget",
+  "title": "Pair Within Budget",
+  "difficulty": "easy",
+  "topics": [
+    "two-pointers"
+  ],
+  "pattern": "two-pointers",
+  "entrypoint": "pair_within_budget",
+  "exports": [
+    "pair_within_budget"
+  ],
+  "constraints": [
+    "0 to 20,000 prices, sorted from low to high",
+    "Prices and the budget are whole cents, from 1 to 10,000,000"
+  ],
+  "examples": [
+    {
+      "input": "pair_within_budget([300, 500, 800, 1200], 1400)",
+      "output": "[500, 800]",
+      "explanation": "500 + 800 = 1300 is the highest total that fits. The next one up, 300 + 1200 = 1500, is over budget."
+    },
+    {
+      "input": "pair_within_budget([200, 400, 600, 800], 1000)",
+      "output": "[200, 800]",
+      "explanation": "200 + 800 and 400 + 600 both reach 1000, so the pair with the cheaper item wins."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 2,
+  "source": null
+}

@@ -23,7 +23,9 @@ RAISES = {"args": {"value": 1}, "error": {"type": "ValueError", "message": None}
 
 def test_loads_every_real_exercise() -> None:
     catalog = load_catalog(root=EXERCISES_DIR)
-    assert len(catalog.all()) == 51
+    sources = [exercise.meta.source for exercise in catalog.all()]
+    assert len([source for source in sources if source]) == 51
+    assert len([source for source in sources if source is None]) == 8
     assert catalog.get(slug="binary-search").meta.exports == ["find"]
     assert [e.meta.slug for e in catalog.all() if e.meta.pattern is None] == []
 
@@ -45,6 +47,7 @@ def test_skips_underscore_and_dot_folders(tmp_path: Path) -> None:
         ({"samples": [VALUE]}, "samples"),
         ({"samples": [VALUE, RAISES]}, "samples"),
         ({"hidden": [VALUE, VALUE]}, "hidden"),
+        ({"source": None, "hidden": [VALUE] * 7}, "need at least 8, got 7"),
         ({"hidden": [VALUE, VALUE, {**VALUE, "function": "nope"}]}, "function"),
         ({"timeLimitMs": 0}, "timeLimitMs"),
     ],

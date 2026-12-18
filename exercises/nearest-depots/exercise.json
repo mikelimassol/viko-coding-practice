@@ -1,0 +1,36 @@
+{
+  "slug": "nearest-depots",
+  "title": "Nearest Depots",
+  "difficulty": "medium",
+  "topics": [
+    "heaps",
+    "sorting",
+    "math"
+  ],
+  "pattern": "heaps",
+  "entrypoint": "nearest_depots",
+  "exports": [
+    "nearest_depots"
+  ],
+  "constraints": [
+    "1 to 12,000 depots",
+    "1 <= k <= the number of depots",
+    "Coordinates are whole numbers from -10,000 to 10,000"
+  ],
+  "examples": [
+    {
+      "input": "nearest_depots([[5, 5], [1, 0], [0, 3]], [0, 0], 2)",
+      "output": "[1, 2]",
+      "explanation": "Depot 1 is at distance 1 and depot 2 at distance 3. Depot 0 is about 7.07 away."
+    },
+    {
+      "input": "nearest_depots([[2, 4], [4, 2], [3, 3], [0, 2]], [2, 2], 3)",
+      "output": "[2, 0, 1]",
+      "explanation": "Depot 2 is the nearest. Depots 0, 1 and 3 are all at distance 2, so the lowest numbers come first."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 9,
+  "source": null
+}

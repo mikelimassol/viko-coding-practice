@@ -1,0 +1,36 @@
+{
+  "slug": "top-k-tags",
+  "title": "Top K Tags",
+  "difficulty": "medium",
+  "topics": [
+    "heaps",
+    "dictionaries",
+    "sorting"
+  ],
+  "pattern": "heaps",
+  "entrypoint": "top_k_tags",
+  "exports": [
+    "top_k_tags"
+  ],
+  "constraints": [
+    "0 to 6,000 posts, with 0 to 10 tags each",
+    "1 <= k <= 1,000",
+    "Tags are non-empty lowercase strings"
+  ],
+  "examples": [
+    {
+      "input": "top_k_tags([[\"python\", \"api\"], [\"python\", \"sql\"], [\"sql\", \"python\"]], 2)",
+      "output": "[\"python\", \"sql\"]",
+      "explanation": "python is on three posts, sql on two and api on one."
+    },
+    {
+      "input": "top_k_tags([[\"css\", \"css\", \"css\"], [\"html\"], [\"html\", \"api\"]], 2)",
+      "output": "[\"html\", \"api\"]",
+      "explanation": "css is repeated on a single post, so it counts once. It ties with api, which comes first alphabetically."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 1000,
+  "order": 9,
+  "source": null
+}

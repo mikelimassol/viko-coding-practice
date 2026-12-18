@@ -1,0 +1,4 @@
+[
+  {"args": {"courses": ["art", "maths", "physics"], "prerequisites": [["art", "physics"], ["physics", "maths"]]}, "expected": ["maths", "physics", "art"]},
+  {"args": {"courses": ["art", "biology", "chemistry"], "prerequisites": [["art", "chemistry"]]}, "expected": ["biology", "chemistry", "art"]}
+]

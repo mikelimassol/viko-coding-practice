@@ -1,0 +1,35 @@
+{
+  "slug": "rooms-needed",
+  "title": "Rooms Needed",
+  "difficulty": "medium",
+  "topics": [
+    "intervals",
+    "sorting",
+    "heaps"
+  ],
+  "pattern": "intervals",
+  "entrypoint": "rooms_needed",
+  "exports": [
+    "rooms_needed"
+  ],
+  "constraints": [
+    "1 to 15,000 meetings, in any order",
+    "0 <= start < end <= 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "rooms_needed([[0, 30], [20, 50], [40, 60]])",
+      "output": "[2, 20]",
+      "explanation": "Two meetings overlap from 20 to 30, and again from 40 to 50. The first time is 20."
+    },
+    {
+      "input": "rooms_needed([[60, 90], [0, 60]])",
+      "output": "[1, 0]",
+      "explanation": "The second meeting starts just as the first one ends, so they can share a room."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 1000,
+  "order": 16,
+  "source": null
+}

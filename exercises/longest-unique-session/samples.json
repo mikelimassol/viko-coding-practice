@@ -1,0 +1,4 @@
+[
+  {"args": {"pages": ["/home", "/cart", "/home", "/help", "/cart", "/cart"]}, "expected": ["/cart", "/home", "/help"]},
+  {"args": {"pages": ["/home", "/home", "/home"]}, "expected": ["/home"]}
+]
