@@ -104,7 +104,7 @@ exercises/<slug>/
 | `slug` | Equals the folder name, and is unique |
 | `difficulty` | `easy`, `medium` or `hard` |
 | `topics` | From the fixed list in `services/models.py`: `dictionaries`, `grouping`, `sorting`, `intervals`, `sliding-window`, `queues`, `simulation`, `strings`, `math`, `stack`, `recursion`, `binary-search`, `dynamic-programming`, `backtracking`, `greedy`, `matrix`, `bit-manipulation`, `parsing`, `trees`, `graphs`, `two-pointers`, `prefix-sums`, `linked-lists`, `heaps`, `tries`, `union-find`, `topological-sort`, `shortest-paths`, `design` |
-| `pattern` | One of the 18 pattern categories (§12): `arrays-hashing`, `two-pointers`, `sliding-window`, `stack`, `binary-search`, `linked-lists`, `trees`, `tries`, `heaps`, `backtracking`, `graphs`, `advanced-graphs`, `dp-1d`, `dp-2d`, `greedy`, `intervals`, `math-geometry`, `bit-manipulation`. Optional until v3 (Phase 12), then required; the original exercises set it from the start. |
+| `pattern` | One of the 18 pattern categories (§12): `arrays-hashing`, `two-pointers`, `sliding-window`, `stack`, `binary-search`, `linked-lists`, `trees`, `tries`, `heaps`, `backtracking`, `graphs`, `advanced-graphs`, `dp-1d`, `dp-2d`, `greedy`, `intervals`, `math-geometry`, `bit-manipulation`. Optional until v3 (Phase 12), then required. Every exercise sets it already. |
 | `entrypoint` | The default function. `exports` lists every top-level name the cases use (functions, classes, constants), and all of them must be defined in both `starter.py` and `solution.py`. |
 | `support` | Shared helper modules from `exercises/_support/`, loaded before the user's code (v3) |
 | `examples` | `explanation` may be `null`. `constraints` may be empty. |
@@ -177,9 +177,10 @@ A step with neither `expected` nor `error` must not raise.
    - **Expected outputs never enter the sandbox.**
 3. **Start the container.** A fresh container from `coding-practice-runner:latest`, with the settings below, receives the payload on stdin. The app attaches to stdin before the start, sends the payload and closes its side, so the harness reads to the end before any user code runs.
 4. **Run the cases.** The harness loads the support modules, executes the code in a fresh module named `solution`, and runs each case under a per-case timer.
-   - If executing the code itself fails or times out, that is reported on the first case and nothing else runs.
+   - If executing the code itself fails or times out, that is reported on the first case with `loadFailed: true`, nothing else runs, and the judge counts every later case as not run.
+   - Otherwise, output printed while the code loads is added to the start of the first case's output, within the same 4 KB.
    - Docker only exposes a container's stdout and stderr, so the harness first saves the real stdout as fd 3 (`os.dup2(1, 3)`), then redirects fds 1 and 2 into the per-case capture. The app reads the results from the container's stdout.
-   - Each result goes to fd 3, separate from user output: `{index, status: ok|error|timeout, value | steps, stdout, error: {type, message, line, traceback}, durationMs}`, where `message` is `str(args[0])`.
+   - Each result goes to fd 3, separate from user output: `{index, status: ok|error|timeout, value | steps, stdout, error: {type, message, line, traceback}, durationMs, loadFailed?}`, where `message` is `str(args[0])`.
    - A script stops at its first raise.
    - The harness stops after the first case that times out, so an infinite loop costs one case limit rather than all of them. The remaining cases are reported as not run.
    - A process that exits early (`os._exit`) gives a `runtime_error` on the first case without a result. Nothing reported after the case that ended the run counts.
@@ -313,7 +314,7 @@ Static export, so pages take query parameters instead of dynamic routes.
 - **`/`, the library:**
   - difficulty, topic and pattern filters, a title search, and a group-by-pattern view with solved counts;
   - a table showing status, title, difficulty and topics;
-  - filters kept in the URL.
+  - filters kept in the URL. The page loads the whole list once and filters it in the browser; solved counts cover the whole pattern, whatever the filters hide.
 - **`/problem/?slug=`, the workspace:**
   - **Left tabs:** Description (with the attribution line) and Attempts (§11).
   - **Toolbar:** Reset, Run, Submit, **Show solution** and the **AI tutor** button, which opens the chat drawer (§8).
@@ -375,7 +376,7 @@ The target is about 150 exercises across 18 pattern categories:
   - The stub becomes `starter.py` and `.meta/example.py` becomes `solution.py`.
   - The first 2 value cases are the samples.
   - The track's 1–10 difficulty maps to easy (1–3), medium (4–6) and hard (7–10).
-  - Topics and time-limit overrides come from the `CURATED` and `TIME_LIMITS_MS` tables in the script.
+  - Patterns, topics and time-limit overrides come from the `CURATED` and `TIME_LIMITS_MS` tables in the script.
 - **Re-runs:** re-running rewrites only the curated slugs.
 - **Selection:** interview-relevant, non-deprecated exercises only.
 - **Excluded:** trivia and songs; randomness (`robot-name`, `simple-cipher`); floats and operator overloading (`darts`, `space-age`, `rational-numbers`, `complex-numbers`); callbacks (`react`); I/O (`grep`, `paasio`); dates (`meetup`, `gigasecond`); refactoring exercises (`ledger`, `markdown`).
@@ -522,7 +523,7 @@ uv run --locked pytest tests/unit/test_judge.py::test_unordered_compare
 - pastes in `solution.py`, clicks **Run** and expects every sample to pass;
 - saves a full-page screenshot to `e2e/screenshots/<slug>.png` (git-ignored) for manual review.
 
-It runs headless with `npx playwright test exercise-pages`, or `--grep <slug>` for one exercise. It uses no LLM tokens.
+It runs headless with `e2e/run.sh exercise-pages`, or with `--grep <slug>` added for one exercise. `run.sh` starts a throwaway copy of the app (its own compose project, port 8012 and volume) and removes it at the end. It uses no LLM tokens.
 
 **Browser checks by Claude** (Claude in Chrome) are kept to the cases where human-style judgement pays off, because every screenshot costs tokens:
 - the first exercise that uses a new rendering feature (the first script case, the first `$list` and `$tree` exercise, the first prompt with tables or blockquotes);
@@ -603,14 +604,14 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 - [x] Verify through the API: `binary-search`'s starter fails, and its solution is accepted, including the `ValueError` cases.
 
 ### Phase 4: Library and workspace UI · VCP-19
-- [ ] The library (filters, search, status).
-- [ ] The workspace: prompt, editor, Run and Submit, results (including cases not run), autosave, the runner-unavailable state, and a basic Attempts tab.
-- [ ] The **Show solution** button with its confirm step (§9).
-- [ ] Decide what to do with output printed at the top level of the code, which the harness drops today.
-- [ ] Report every case after a load failure as not run. Today the second sample shows a runtime error.
-- [ ] Set up Playwright in `e2e/` (config, a sign-in fixture, and `e2e/screenshots/` git-ignored), plus the exercise page check (§15). It passes for every exercise.
-- [ ] Tests: vitest for the library, the workspace and Show solution.
-- [ ] Verify in the browser: the starter fails, the solution is accepted, and after a reload the draft is kept and the problem shows as solved.
+- [x] The library (filters, search, status), with a `pattern` on all 51 exercises so that the pattern filter and grouped view work.
+- [x] The workspace: prompt, editor, Run and Submit, results (including cases not run), autosave, the runner-unavailable state, and a basic Attempts tab.
+- [x] The **Show solution** button with its confirm step (§9).
+- [x] Show output printed at the top level of the code with the first sample (§5).
+- [x] Report every case after a load failure as not run (§5).
+- [x] Set up Playwright in `e2e/` (config, a sign-in fixture, and `e2e/screenshots/` git-ignored), plus the exercise page check (§15). It passes for every exercise.
+- [x] Tests: vitest for the library, the workspace and Show solution.
+- [x] Verify in the browser: the starter fails, the solution is accepted, and after a reload the draft is kept and the problem shows as solved.
 
 ### Phase 5: Sandbox hardening · VCP-5
 The container settings themselves ship in Phase 3. This phase attacks them and adds the remaining limits.
