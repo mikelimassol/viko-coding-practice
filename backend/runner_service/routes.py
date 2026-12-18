@@ -8,9 +8,9 @@ from fastapi import (
     Request,
 )
 
-from runner_service.schemas import RunRequest
 from services.models import (
     RunnerStatus,
+    RunRequest,
     SandboxOutput,
 )
 from services.sandbox import Sandbox

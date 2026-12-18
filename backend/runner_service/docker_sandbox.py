@@ -37,10 +37,9 @@ from exceptions import (
     RunnerUnavailableError,
 )
 from runner_service.container import (
-    CONTAINER_KEYS,
     OWNER_LABEL,
     RUNNER_IMAGE,
-    container_options,
+    create_arguments,
 )
 from runner_service.results import (
     MAX_RESULT_BYTES,
@@ -169,7 +168,8 @@ class DockerSandbox:
             )
         with self._lock:
             self._status = status
-            self._status_at = now
+            # The time now: a check that had to wait for Docker is still fresh.
+            self._status_at = self._clock()
         return status
 
     def _forget_status(self) -> None:
@@ -234,19 +234,12 @@ class DockerSandbox:
             APIError: If Docker refuses a setting.
             requests.exceptions.RequestException: If Docker stops answering.
         """
-        options = container_options(owner=self._owner)
-        host_config = client.api.create_host_config(
-            **{
-                key: value
-                for key, value in options.items()
-                if key not in CONTAINER_KEYS
-            }
-        )
         client.api.create_container(
-            image=RUNNER_IMAGE,
             name=name,
-            host_config=host_config,
-            **{key: value for key, value in options.items() if key in CONTAINER_KEYS},
+            **create_arguments(
+                api=client.api,
+                owner=self._owner,
+            ),
         )
 
     def _remove(

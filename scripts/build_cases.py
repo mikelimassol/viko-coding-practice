@@ -25,10 +25,12 @@ def main() -> None:
     parser.add_argument("slug")
     parser.add_argument("--dry-run", action="store_true", help="check everything, write nothing")
     options = parser.parse_args()
+    sandbox = DockerSandbox(client_factory=docker_client, owner=f"authoring-{options.slug}")
+    sandbox.remove_leftovers()
     try:
         report = build_cases(
             folder=REPO_ROOT / "exercises" / options.slug,
-            sandbox=DockerSandbox(client_factory=docker_client, owner="authoring"),
+            sandbox=sandbox,
             dry_run=options.dry_run,
         )
     except (AuthoringError, RunnerUnavailableError) as error:

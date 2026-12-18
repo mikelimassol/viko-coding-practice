@@ -12,7 +12,9 @@ from exceptions import (
     RunnerUnavailableError,
 )
 from services.models import (
+    RunFailure,
     RunnerStatus,
+    RunRequest,
     SandboxOutput,
 )
 
@@ -23,7 +25,7 @@ CONNECT_TIMEOUT_SECONDS = 2
 STATUS_TIMEOUT_SECONDS = 35
 # What a run may take beyond its wall clock: the wait for a free sandbox, and Docker
 # creating, starting, stopping and removing the container.
-RUN_MARGIN_SECONDS = 90
+RUN_MARGIN_SECONDS = 120
 
 SERVICE_DOWN_REASON = "the runner service is not reachable"
 
@@ -83,14 +85,17 @@ class RemoteSandbox:
         try:
             response = requests.post(
                 url=f"{self._url}/run",
-                json={"payload": payload, "wallClock": wall_clock},
+                json=RunRequest(
+                    payload=payload,
+                    wall_clock=wall_clock,
+                ).model_dump(mode="json"),
                 timeout=(CONNECT_TIMEOUT_SECONDS, wall_clock + RUN_MARGIN_SECONDS),
             )
             if response.status_code == HTTPStatus.SERVICE_UNAVAILABLE:
-                reason = response.json()["reason"]
-                if reason is None:
+                failure = RunFailure.model_validate_json(json_data=response.content)
+                if failure.reason is None:
                     raise RunnerBusyError
-                raise RunnerUnavailableError(reason=reason)
+                raise RunnerUnavailableError(reason=failure.reason)
             response.raise_for_status()
             return SandboxOutput.model_validate_json(json_data=response.content)
         except (requests.RequestException, ValidationError) as error:

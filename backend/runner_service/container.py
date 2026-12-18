@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from docker.api.client import APIClient
 from docker.types import (
     LogConfig,
     Ulimit,
@@ -12,7 +13,7 @@ OWNER_LABEL = "coding-practice.owner"
 
 # Settings that docker-py takes on the container; every other setting in
 # container_options() belongs to the host config.
-CONTAINER_KEYS = frozenset(
+_CONTAINER_KEYS = frozenset(
     {
         "user",
         "environment",
@@ -30,7 +31,7 @@ def container_options(owner: str) -> dict[str, Any]:
         owner: Who starts the container, so that a cleanup removes only its own.
 
     Returns:
-        docker-py keyword arguments: the keys in ``CONTAINER_KEYS`` go to
+        docker-py keyword arguments: the keys in ``_CONTAINER_KEYS`` go to
         ``create_container``, the rest to ``create_host_config``. There are no
         mounts, and the environment is empty.
     """
@@ -70,4 +71,26 @@ def container_options(owner: str) -> dict[str, Any]:
         "labels": {OWNER_LABEL: owner},
         "stdin_open": True,
         "tty": False,
+    }
+
+
+def create_arguments(
+    api: APIClient,
+    owner: str,
+) -> dict[str, Any]:
+    """Build the arguments of docker-py's ``create_container``.
+
+    Args:
+        api: The low-level client, which builds the host config.
+        owner: Who starts the container.
+
+    Returns:
+        The image and every setting, the host's under ``host_config``.
+    """
+    options = container_options(owner=owner)
+    host = {key: options[key] for key in options if key not in _CONTAINER_KEYS}
+    return {
+        "image": RUNNER_IMAGE,
+        "host_config": api.create_host_config(**host),
+        **{key: options[key] for key in _CONTAINER_KEYS},
     }

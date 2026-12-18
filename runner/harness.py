@@ -343,7 +343,6 @@ def _run_one(
     status = "ok"
     value: object = None
     error: dict[str, object] | None = None
-    started = time.perf_counter()
     try:
         with _captured_output(path=capture_path):
             signal.setitimer(signal.ITIMER_REAL, time_limit_s)
@@ -366,12 +365,10 @@ def _run_one(
         # User code can swallow the timer's exception (a bare except); the flag
         # still records that the limit was hit.
         status, value, error = "timeout", None, None
-    duration_ms = round((time.perf_counter() - started) * 1000)
     result: dict[str, object] = {
         "status": status,
         "stdout": _read_capture(path=capture_path),
         "error": error,
-        "durationMs": duration_ms,
     }
     if status == "ok":
         result["value"] = value
@@ -454,7 +451,7 @@ class Session:
                 for each case.
 
         Returns:
-            The result: the status, value, output, error and duration.
+            The result: the status, value, output and error.
         """
         if "code" in request:
             self._time_limit_s = request["timeLimitMs"] / 1000
@@ -497,6 +494,8 @@ def _write_answer(answer: dict[str, object]) -> None:
 
 def main() -> None:
     """Answer each request on stdin until it closes."""
+    # Lowest priority, so a fork bomb can't keep the supervisor waiting.
+    os.nice(19)
     os.dup2(1, RESULT_FD)
     requests = os.fdopen(os.dup(0), "rb")
     # From here fds 0, 1 and 2 go nowhere between cases: the user's code can't read

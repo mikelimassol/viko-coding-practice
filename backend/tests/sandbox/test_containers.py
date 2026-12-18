@@ -13,10 +13,9 @@ import pytest
 from authoring.docker_host import docker_client
 from exceptions import RunnerBusyError
 from runner_service.container import (
-    CONTAINER_KEYS,
     OWNER_LABEL,
     RUNNER_IMAGE,
-    container_options,
+    create_arguments,
 )
 from runner_service.docker_sandbox import DockerSandbox
 from services.sandbox import build_payload
@@ -29,12 +28,11 @@ from tests.helpers import (
 
 def test_docker_applies_the_settings(runner_image: None) -> None:
     api = docker_client().api
-    options = container_options(owner="pytest-settings")
-    host = {key: options[key] for key in options if key not in CONTAINER_KEYS}
     created = api.create_container(
-        image=RUNNER_IMAGE,
-        host_config=api.create_host_config(**host),
-        **{key: options[key] for key in CONTAINER_KEYS},
+        **create_arguments(
+            api=api,
+            owner="pytest-settings",
+        )
     )
     try:
         config = api.inspect_container(container=created["Id"])
@@ -160,7 +158,7 @@ def test_cleanup_removes_only_its_own_containers(runner_image: None) -> None:
 
 @pytest.mark.parametrize(
     ("depth", "message"),
-    [(5, None), (19, "MemoryError")],
+    [(5, None), (19, "Source too complex to parse")],
     ids=["reasonable", "gigabytes"],
 )
 def test_syntax_check_memory_is_limited_on_linux(
@@ -190,11 +188,9 @@ def test_syntax_check_memory_is_limited_on_linux(
         logs = container.logs().decode()
     finally:
         container.remove(force=True)
-    if message is None:
-        assert (exit_code, json.loads(logs)) == (0, {"error": None})
-    else:
-        assert exit_code == 1
-        assert message in logs
+    assert exit_code == 0
+    error = json.loads(logs)["error"]
+    assert (error and error["message"]) == message
 
 
 def test_only_the_runner_service_has_the_docker_socket() -> None:

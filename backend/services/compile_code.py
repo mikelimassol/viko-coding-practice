@@ -21,15 +21,21 @@ def main() -> None:
     error: dict[str, object] | None = None
     try:
         compile(
-            sys.stdin.buffer.read().decode(encoding="utf-8"),
-            "<solution>",
-            "exec",
+            source=sys.stdin.buffer.read().decode(encoding="utf-8"),
+            filename="<solution>",
+            mode="exec",
         )
     except SyntaxError as problem:
         error = {
             "message": problem.msg,
             "line": problem.lineno,
             "column": problem.offset,
+        }
+    except MemoryError, RecursionError:
+        error = {
+            "message": "Source too complex to parse",
+            "line": None,
+            "column": None,
         }
     except ValueError as problem:
         error = {

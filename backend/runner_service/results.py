@@ -25,7 +25,7 @@ def parse_results(raw: bytes) -> list[HarnessResult] | None:
         return None
     results: list[HarnessResult] = []
     seen: set[int] = set()
-    for line in text.splitlines():
+    for line in text.split(sep="\n"):
         if not line.strip():
             continue
         try:

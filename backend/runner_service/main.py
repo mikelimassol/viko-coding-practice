@@ -20,7 +20,7 @@ from exceptions import (
 )
 from runner_service.docker_sandbox import DockerSandbox
 from runner_service.routes import router
-from runner_service.schemas import RunFailure
+from services.models import RunFailure
 
 # How long one Docker call may go unanswered. Waiting for a container to finish has
 # its own timeout, the run's wall clock.

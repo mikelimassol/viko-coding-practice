@@ -73,7 +73,6 @@ def test_value_case_returns_serialised_value(tmp_path: Path) -> None:
         tmp_path=tmp_path,
     )
     result = results[0]
-    assert result.pop("durationMs") >= 0
     assert result == {
         "index": 0,
         "status": "ok",

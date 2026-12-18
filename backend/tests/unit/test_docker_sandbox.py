@@ -33,10 +33,7 @@ from runner_service.docker_sandbox import (
     SEND_TIMEOUT_SECONDS,
     DockerSandbox,
 )
-from runner_service.results import (
-    MAX_RESULT_BYTES,
-    parse_results,
-)
+from runner_service.results import MAX_RESULT_BYTES
 from tests.helpers import FakeClock
 
 OWNER = "tests"
@@ -239,31 +236,6 @@ def result_line(
 ) -> bytes:
     line = {"index": index, "status": "ok", "value": value, "durationMs": 1}
     return (json.dumps(line) + "\n").encode()
-
-
-def test_container_options_apply_every_setting() -> None:
-    options = container_options(owner=OWNER)
-    assert options["network_mode"] == "none"
-    assert options["user"] == "10001:10001"
-    assert options["cap_drop"] == ["ALL"]
-    assert options["security_opt"] == ["no-new-privileges"]
-    assert options["privileged"] is False and options["read_only"] is True
-    assert options["tmpfs"] == {"/tmp": "size=16m,noexec,nosuid"}
-    assert options["mem_limit"] == options["memswap_limit"] == "256m"
-    assert options["nano_cpus"] == 1_000_000_000 and options["pids_limit"] == 64
-    assert {(u.name, u.soft, u.hard) for u in options["ulimits"]} == {
-        ("nofile", 64, 64),
-        ("fsize", 1_048_576, 1_048_576),
-    }
-    assert options["environment"] == {}
-    assert options["log_config"] == {
-        "Type": "json-file",
-        "Config": {"max-size": "4m", "max-file": "1"},
-    }
-    assert options["labels"] == {OWNER_LABEL: OWNER}
-    assert options["stdin_open"] is True and options["tty"] is False
-    assert "volumes" not in options and "mounts" not in options
-    assert "binds" not in options
 
 
 def test_run_passes_every_setting_to_docker() -> None:
@@ -572,10 +544,6 @@ def test_oversized_or_garbled_output_is_malformed(logs: bytes) -> None:
     assert api.removed
 
 
-def test_parse_results_accepts_blank_output() -> None:
-    assert parse_results(raw=b"") == []
-
-
 def test_status_caches_for_ten_seconds() -> None:
     clock = FakeClock()
     client = FakeDockerClient(api=FakeAPI(clock=clock))
@@ -590,6 +558,25 @@ def test_status_caches_for_ten_seconds() -> None:
     clock.now += 2
     sandbox.status()
     assert client.pings == 2
+
+
+def test_a_slow_failure_is_cached_from_when_it_was_found() -> None:
+    clock = FakeClock()
+    attempts: list[float] = []
+
+    def slow_factory() -> DockerClient:
+        attempts.append(clock.now)
+        clock.now += 10
+        raise DockerException("no answer")
+
+    sandbox = DockerSandbox(
+        client_factory=slow_factory,
+        owner=OWNER,
+        clock=clock,
+    )
+    for _ in range(3):
+        assert not sandbox.status().available
+    assert len(attempts) == 1
 
 
 def test_status_reports_missing_image() -> None:

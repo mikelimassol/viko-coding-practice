@@ -1,10 +1,12 @@
 """The syntax check, which compiles in its own process."""
 
 import subprocess
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from services import syntax
 from services.syntax import check_syntax
 
 
@@ -66,7 +68,26 @@ def test_a_check_that_hits_its_limits_is_too_complex(
             raise outcome
         return outcome
 
-    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(
+        target=subprocess,
+        name="run",
+        value=run,
+    )
     error = check_syntax(code="x = 1")
     assert error is not None
     assert error.message == "Source too complex to parse"
+
+
+def test_a_broken_check_is_not_blamed_on_the_code(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    script = tmp_path / "broken.py"
+    script.write_text(data="raise OSError('broken')")
+    monkeypatch.setattr(
+        target=syntax,
+        name="COMPILE_SCRIPT",
+        value=script,
+    )
+    with pytest.raises(subprocess.CalledProcessError):
+        check_syntax(code="x = 1")

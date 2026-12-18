@@ -14,6 +14,7 @@ import select
 import signal
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -53,11 +54,10 @@ class Worker:
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            bufsize=0,
             env={},
-            # Lowest priority, so a fork bomb can't keep the supervisor waiting.
-            preexec_fn=lambda: os.nice(19),
         )
+        assert self._process.stdin is not None
+        os.set_blocking(self._process.stdin.fileno(), False)
 
     def ask(self, request: dict[str, Any]) -> dict[str, Any] | None:
         """Send one request and wait for its answer.
@@ -77,21 +77,22 @@ class Worker:
         """
         request_id = secrets.token_hex(8)
         started = time.monotonic()
-        assert self._process.stdin is not None
         try:
-            data = json.dumps({**request, "id": request_id}).encode() + b"\n"
-            while data:
-                data = data[self._process.stdin.write(data) :]
-        except OSError:
-            return None
-        try:
+            self._send(
+                data=json.dumps({**request, "id": request_id}).encode() + b"\n",
+                deadline=started + self._allowed,
+            )
+            # The time limit is for the case, not for sending it.
+            started = time.monotonic()
             line = self._read_line(deadline=started + self._allowed)
+        except BrokenPipeError:
+            return None
         except TimeoutError:
             return {
                 "status": "timeout",
                 "stdout": "",
                 "error": None,
-                "durationMs": round((time.monotonic() - started) * 1000),
+                "durationMs": _milliseconds_since(started),
             }
         if line is None:
             return None
@@ -101,7 +102,32 @@ class Worker:
             raise BadReplyError from error
         if not isinstance(reply, dict) or reply.pop("id", None) != request_id:
             raise BadReplyError
+        # Measured here, because the user's code can change the harness's clock.
+        reply["durationMs"] = _milliseconds_since(started)
         return reply
+
+    def _send(
+        self,
+        data: bytes,
+        deadline: float,
+    ) -> None:
+        """Write a request, which the harness may be too busy to read.
+
+        Args:
+            data: The request line.
+            deadline: When to give up, on the monotonic clock.
+
+        Raises:
+            TimeoutError: If the deadline passes first.
+            BrokenPipeError: If the process has ended.
+        """
+        assert self._process.stdin is not None
+        pipe = self._process.stdin.fileno()
+        while data:
+            left = max(deadline - time.monotonic(), 0)
+            if not select.select([], [pipe], [], left)[1]:
+                raise TimeoutError
+            data = data[os.write(pipe, data) :]
 
     def _read_line(self, deadline: float) -> bytes | None:
         """Read exactly one line from the harness.
@@ -145,6 +171,18 @@ class Worker:
         """Kill the process. Any it started end with the container."""
         self._process.kill()
         self._process.wait()
+
+
+def _milliseconds_since(started: float) -> int:
+    """Return the whole milliseconds since a time on the monotonic clock.
+
+    Args:
+        started: The earlier time.
+
+    Returns:
+        The milliseconds.
+    """
+    return round((time.monotonic() - started) * 1000)
 
 
 def _result(
@@ -236,30 +274,46 @@ class Output:
             line = json.dumps(
                 result,
                 allow_nan=False,
-            )
+                ensure_ascii=False,
+            ).encode()
         except (ValueError, RecursionError) as error:
             raise BadReplyError from error
         self._written += len(line) + 1
         if self._written > MAX_OUTPUT_BYTES:
             raise BadReplyError
-        print(line, flush=True)
+        sys.stdout.buffer.write(line + b"\n")
+        sys.stdout.buffer.flush()
 
 
 def protect() -> None:
-    """Stop other processes of this user from opening this one's files and memory.
+    """Keep the user's code, which has the same user id, away from this process.
+
+    The kernel then refuses to open its files and memory. It also drops every signal
+    that the container's first process has no handler for, so this one has none.
 
     Raises:
         OSError: If the kernel refuses.
     """
     if ctypes.CDLL(None, use_errno=True).prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0:
         raise OSError(ctypes.get_errno(), "Could not protect the supervisor")
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+
+
+def limit_lifetime() -> None:
+    """End this process, and so the container, after ``MAX_LIFETIME_SECONDS``."""
+    timer = threading.Timer(
+        interval=MAX_LIFETIME_SECONDS,
+        function=os._exit,
+        args=[1],
+    )
+    timer.daemon = True
+    timer.start()
 
 
 def main() -> None:
     """Read the payload from stdin and stream the results to stdout."""
     protect()
-    signal.signal(signal.SIGALRM, lambda signum, frame: os._exit(1))
-    signal.alarm(MAX_LIFETIME_SECONDS)
+    limit_lifetime()
     payload = json.loads(sys.stdin.buffer.read())
     worker = Worker(time_limit_s=payload["timeLimitMs"] / 1000)
     try:

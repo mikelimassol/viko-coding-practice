@@ -142,6 +142,28 @@ def test_a_crash_in_the_service_is_unavailable(
     assert raised.value.reason == "the runner service is not reachable"
 
 
+@pytest.mark.parametrize(
+    "body",
+    ['{"detail": "x"}', "[]", "busy"],
+    ids=["other-object", "list", "text"],
+)
+def test_an_unexpected_503_is_unavailable(
+    body: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = requests.Response()
+    response.status_code = 503
+    response._content = body.encode()
+    monkeypatch.setattr(
+        target=requests,
+        name="post",
+        value=lambda **kwargs: response,
+    )
+    with pytest.raises(RunnerUnavailableError) as raised:
+        run(url="http://unused")
+    assert raised.value.reason == "the runner service is not reachable"
+
+
 def test_no_service_is_unavailable() -> None:
     # Nothing listens on port 1.
     nowhere = "http://127.0.0.1:1"

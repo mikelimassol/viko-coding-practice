@@ -28,6 +28,9 @@ def check_syntax(code: str) -> SyntaxErrorInfo | None:
     Returns:
         The error's details, or None when the code compiles. Code that needs too much
         memory or time to compile is an error too.
+
+    Raises:
+        subprocess.CalledProcessError: If the check itself is broken.
     """
     try:
         done = subprocess.run(
@@ -39,7 +42,9 @@ def check_syntax(code: str) -> SyntaxErrorInfo | None:
         )
     except subprocess.TimeoutExpired:
         return _TOO_COMPLEX
-    if done.returncode != 0:
+    if done.returncode < 0:
+        # Killed at its CPU limit, or crashed by running out of memory.
         return _TOO_COMPLEX
+    done.check_returncode()
     error = json.loads(done.stdout)["error"]
     return None if error is None else SyntaxErrorInfo.model_validate(obj=error)

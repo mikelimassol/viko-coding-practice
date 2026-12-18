@@ -6,6 +6,7 @@ from typing import (
 )
 
 from services.models import (
+    WALL_CLOCK_CAP_SECONDS,
     Exercise,
     Kind,
     RunnerStatus,
@@ -13,7 +14,6 @@ from services.models import (
 )
 
 WALL_CLOCK_SLACK_SECONDS = 3
-WALL_CLOCK_CAP_SECONDS = 30
 
 
 def build_payload(

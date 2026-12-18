@@ -173,16 +173,40 @@ def test_supervisor_cannot_be_opened(
     assert outcome.verdict == "accepted"
 
 
-def test_supervisor_survives_a_kill(
+@pytest.mark.parametrize(
+    "name",
+    ["SIGKILL", "SIGTERM", "SIGINT", "SIGALRM", "SIGSTOP"],
+)
+def test_supervisor_survives_every_signal(
+    judge_code: JudgeCode,
+    tmp_path: Path,
+    name: str,
+) -> None:
+    outcome = attack(
+        judge_code=judge_code,
+        tmp_path=tmp_path,
+        body=(
+            f"    import os, signal\n    os.kill(1, signal.{name})\n    return 'ok'\n"
+        ),
+    )
+    assert outcome.verdict == "accepted"
+
+
+def test_run_time_cannot_be_faked(
     judge_code: JudgeCode,
     tmp_path: Path,
 ) -> None:
     outcome = attack(
         judge_code=judge_code,
         tmp_path=tmp_path,
-        body="    import os\n    os.kill(1, 9)\n    return 'ok'\n",
+        body=(
+            "    import time\n    clock = iter([10**30])\n"
+            "    time.perf_counter = time.monotonic = lambda: next(clock, 10**30)\n"
+            "    return 'ok'\n"
+        ),
     )
     assert outcome.verdict == "accepted"
+    assert 0 <= outcome.duration_ms < 2000
 
 
 def test_later_cases_are_not_in_the_process(

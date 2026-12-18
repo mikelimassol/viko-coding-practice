@@ -106,6 +106,7 @@ def create_app(
     Set ``CORS_ORIGINS`` (comma-separated) to let a frontend dev server on another
     origin call the API. Docker leaves it unset: the frontend is served same-origin.
     Set ``ALLOW_SIGNUP=true`` to keep sign-up open after the first account exists.
+    ``RUNNER_URL`` is the runner service's address, by default its one in compose.
 
     Args:
         frontend_export: Directory containing the static frontend export.
