@@ -33,6 +33,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v2 | 10 | 8 core pattern exercises (heaps, intervals, graphs, sliding window, two pointers) and the authoring scripts | VCP-20 | Not started | – |
 | v2 | 11 | Class-based exercises: script cases, about 37 more Exercism exercises | VCP-8 | Not started | – |
 | v3 | 12 | 52 more original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Not started | – |
+| v3 | 13 | 42 original exercises for the NeetCode 150 techniques still missing, in 6 groups | VCP-22 | Not started | – |
 
 VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises. The 8 core pattern exercises in VCP-20 are different ones, moved up from v3.
 
@@ -64,7 +65,7 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Node image:** Docker Hub can lag behind Node releases, so check that a `node:` tag exists before raising it in the `Dockerfile`.
 - **`.env`:** `LLM_API_KEY` is the OpenAI key copied from `viko-prelegal/.env`. `POSTGRES_PASSWORD` is a fresh random hex value, so it is safe in a URL.
 - **Accounts** (2026-12-17): email and password with DB-backed sessions, modelled on `viko-prelegal`'s VIKO-7. The owner is the only user for now, so sign-up closes once the first account exists (`ALLOW_SIGNUP=true` reopens it), only failed sign-ins are rate limited, and password reset is a CLI command. Every run and submit is stored, and the history shows only submits by default.
-- **Exercises** (2026-12-17): no LeetCode or NeetCode content, because of copyright and LeetCode's terms. 51 Exercism Python exercises (MIT) are imported by `scripts/import_exercism.py`, which parses the track's tests with `ast` and never runs the clone. Keep `exercises/LICENSE-exercism`. The sandbox suite checks that every reference solution is accepted and every starter rejected. The system `python3` is 3.9, so the script keeps `from __future__ import annotations`.
+- **Exercises** (2026-12-17): no LeetCode or NeetCode content, because of copyright and LeetCode's terms. VCP-22 uses the NeetCode 150 only as a checklist of techniques, never its text, code or tests. 51 Exercism Python exercises (MIT) are imported by `scripts/import_exercism.py`, which parses the track's tests with `ast` and never runs the clone. Keep `exercises/LICENSE-exercism`. The sandbox suite checks that every reference solution is accepted and every starter rejected. The system `python3` is 3.9, so the script keeps `from __future__ import annotations`.
 - **Accounts as built** (VCP-3): a port of `viko-prelegal`'s auth without names, address limits or the Secure cookie (the app is plain HTTP on localhost).
   - Protected feature routers go in the `protected` list in `backend/api/__init__.py`, and a test fails if an `/api` route outside health and auth lacks `get_current_user`.
   - The sign-up lock (`pg_advisory_xact_lock`) makes every sign-up wait its turn, so there is no separate handling for two sign-ups racing on one email.
