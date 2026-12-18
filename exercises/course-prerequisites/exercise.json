@@ -1,0 +1,36 @@
+{
+  "slug": "course-prerequisites",
+  "title": "Course Prerequisites",
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "topological-sort",
+    "heaps"
+  ],
+  "pattern": "graphs",
+  "entrypoint": "course_prerequisites",
+  "exports": [
+    "course_prerequisites"
+  ],
+  "constraints": [
+    "1 to 4,000 courses, all with different names made of lowercase letters and digits",
+    "0 to 8,000 prerequisites, with no pair listed twice",
+    "Both names in a pair are in courses, and they are different"
+  ],
+  "examples": [
+    {
+      "input": "course_prerequisites([\"art\", \"maths\", \"physics\"], [[\"art\", \"physics\"], [\"physics\", \"maths\"]])",
+      "output": "[\"maths\", \"physics\", \"art\"]",
+      "explanation": "art needs physics, and physics needs maths, so there is only one possible order."
+    },
+    {
+      "input": "course_prerequisites([\"art\", \"biology\", \"chemistry\"], [[\"art\", \"chemistry\"]])",
+      "output": "[\"biology\", \"chemistry\", \"art\"]",
+      "explanation": "biology and chemistry are both available at the start, and biology comes first alphabetically."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 11,
+  "source": null
+}

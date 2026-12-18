@@ -1,0 +1,4 @@
+[
+  {"args": {"posts": [["python", "api"], ["python", "sql"], ["sql", "python"]], "k": 2}, "expected": ["python", "sql"]},
+  {"args": {"posts": [["css", "css", "css"], ["html"], ["html", "api"]], "k": 2}, "expected": ["html", "api"]}
+]

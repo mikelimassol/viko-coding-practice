@@ -25,6 +25,7 @@ from services.models import (
 
 MIN_SAMPLES = 2
 MIN_HIDDEN = 3
+MIN_ORIGINAL_HIDDEN = 8
 
 _SAMPLES = TypeAdapter(list[ValueCase])
 _HIDDEN = TypeAdapter(list[Case])
@@ -247,9 +248,10 @@ def _load_exercise(folder: Path) -> Exercise:
         raise CatalogError(
             f"{samples_path}: samples: need at least {MIN_SAMPLES}, got {len(samples)}"
         )
-    if len(hidden) < MIN_HIDDEN:
+    min_hidden = MIN_HIDDEN if meta.source else MIN_ORIGINAL_HIDDEN
+    if len(hidden) < min_hidden:
         raise CatalogError(
-            f"{hidden_path}: hidden: need at least {MIN_HIDDEN}, got {len(hidden)}"
+            f"{hidden_path}: hidden: need at least {min_hidden}, got {len(hidden)}"
         )
     for path, cases in ((samples_path, samples), (hidden_path, hidden)):
         for index, case in enumerate(cases):

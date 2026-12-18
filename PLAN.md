@@ -56,6 +56,7 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 │   ├── api/           # health, auth, exercises, attempts, runner, tutor; schemas.py; dependencies.py
 │   ├── services/      # auth, rate_limit, catalog, judge, sandbox, draft, attempts, text, progress, tutor; models.py
 │   ├── repositories/  # models.py, database.py, user, session, draft, attempt, tutor_message
+│   ├── authoring/     # tools for writing exercises (§12), not in the Docker image
 │   ├── migrations/
 │   └── tests/{unit,api,integration,sandbox}/  helpers.py
 ├── frontend/
@@ -439,8 +440,9 @@ Eight problems are left out:
    - a `generate.py` with edge cases (empty, single item, duplicates, negatives, limits), a seeded random generator, and at least one performance-sized case.
 3. **Build the cases:** `scripts/build_cases.py <slug>` runs everything in the locked-down container.
    - It cross-checks `solution.py` against `brute.py` on every small case.
-   - It checks that `brute.py` times out on the performance case while `solution.py` passes at least 5× under the limit.
-   - It writes `samples.json` and `hidden.json`.
+   - It checks that `brute.py` times out on every performance case while `solution.py` passes at least 5× under the limit.
+   - It checks that `generate.py` returns the same cases twice.
+   - It writes `samples.json` and `hidden.json` only if every check passes. `--dry-run` runs every check and writes nothing.
 4. **Check in the sandbox:** the sandbox suite accepts `solution.py` and rejects `starter.py`.
 5. **Review:** clarity, no ambiguity, constraints that match the tests, and a unique story.
 
@@ -670,14 +672,15 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 ## v2: core pattern and class-based exercises
 
 ### Phase 10: Core pattern exercises (§12) · VCP-20
-- [ ] Add the new topics.
-- [ ] `scripts/new_exercise.py` and `scripts/build_cases.py`, with a `build_cases.py` dry-run test.
-- [ ] Add the authoring workflow to the README.
-- [ ] Heaps: `top-k-tags`, `nearest-depots`
-- [ ] Intervals: `insert-maintenance-window`, `rooms-needed`
-- [ ] Graphs: `island-survey`, `course-prerequisites`
-- [ ] Sliding window and two pointers: `longest-unique-session`, `pair-within-budget`
-- [ ] Every exercise sets `pattern` and passes `build_cases.py`, the sandbox suite and the exercise page check. Claude browser-checks 1–2 of them (§15).
+Moved ahead of Phase 5, because v1 had no heap or interval exercises.
+- [x] Add the new topics.
+- [x] `scripts/new_exercise.py` and `scripts/build_cases.py`, with a `build_cases.py` dry-run test.
+- [x] Add the authoring workflow to the README.
+- [x] Heaps: `top-k-tags`, `nearest-depots`
+- [x] Intervals: `insert-maintenance-window`, `rooms-needed`
+- [x] Graphs: `island-survey`, `course-prerequisites`
+- [x] Sliding window and two pointers: `longest-unique-session`, `pair-within-budget`
+- [x] Every exercise sets `pattern` and passes `build_cases.py`, the sandbox suite and the exercise page check. Claude browser-checks 1–2 of them (§15).
 
 ### Phase 11: Class-based exercises (§4, §12) · VCP-8
 - [ ] Catalog: the value, exception and script case union, and script name validation against `exports` and earlier `let` variables.

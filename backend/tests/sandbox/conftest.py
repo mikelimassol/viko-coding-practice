@@ -1,14 +1,11 @@
 """Run sandbox tests against the real runner image in Docker."""
 
-import json
-import os
-import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 
-import docker
 import pytest
 
+from authoring.docker_host import docker_client
 from services.judge import judge
 from services.models import (
     Exercise,
@@ -39,38 +36,10 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.add_marker(marker=pytest.mark.sandbox)
 
 
-@pytest.fixture(
-    scope="session",
-    autouse=True,
-)
-def docker_host() -> Iterator[None]:
-    """Point ``docker.from_env`` at the current Docker context's socket.
-
-    Docker Desktop for Mac has no ``/var/run/docker.sock``, so without
-    ``DOCKER_HOST`` the SDK finds nothing; the ``docker`` CLI knows the socket.
-    """
-    if "DOCKER_HOST" in os.environ or Path("/var/run/docker.sock").exists():
-        yield
-        return
-    inspected = subprocess.run(
-        ["docker", "context", "inspect"],
-        capture_output=True,
-        check=True,
-        text=True,
-    )
-    (context,) = json.loads(inspected.stdout)
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setenv(
-            name="DOCKER_HOST",
-            value=context["Endpoints"]["docker"]["Host"],
-        )
-        yield
-
-
 @pytest.fixture(scope="session")
-def runner_image(docker_host: None) -> None:
+def runner_image() -> None:
     """Build the runner image once per session, so tests run the current harness."""
-    docker.from_env().images.build(
+    docker_client().images.build(
         path=str(REPO_ROOT / "runner"),
         tag=RUNNER_IMAGE,
         rm=True,
@@ -80,8 +49,8 @@ def runner_image(docker_host: None) -> None:
 @pytest.fixture
 def sandbox(runner_image: None) -> Iterator[DockerSandbox]:
     """A sandbox on the real Docker; no runner container may outlive the test."""
-    yield DockerSandbox(client_factory=docker.from_env)
-    leftover = docker.from_env().containers.list(
+    yield DockerSandbox(client_factory=docker_client)
+    leftover = docker_client().containers.list(
         all=True,
         filters={"label": RUNNER_LABEL},
     )
