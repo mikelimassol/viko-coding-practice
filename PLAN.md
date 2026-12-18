@@ -24,7 +24,7 @@ The spec comes first, then the phased implementation checklist. Tick the checkbo
 |---|---|---|
 | **v1** | The complete app: library, editor and runner, sandbox, AI tutor, accounts, attempt history, timed test mode and end-to-end tests | The 51 imported function-style exercises |
 | **v2** | Core pattern exercises, then class-based exercises through script cases | 8 original and about 37 more imported, about 96 in total |
-| **v3** | Original pattern exercises with shared list and tree types | 52 more, about 148 in total |
+| **v3** | Original pattern exercises with shared list and tree types | 94 more, about 190 in total |
 
 Features marked v2 or v3 in this spec are designed now, so the v1 formats don't change later, but they are built in their version.
 
@@ -359,7 +359,7 @@ Every Run and Submit is stored. Views show Submits by default, with a toggle to 
 
 ## 12. Exercise library
 
-The target is about 150 exercises across 18 pattern categories:
+The target is about 190 exercises across 18 pattern categories:
 
 | Source | Count | When |
 |---|---|---|
@@ -367,6 +367,7 @@ The target is about 150 exercises across 18 pattern categories:
 | Imported Exercism class-based exercises, using script cases | about 37 | v2, Phase 11 |
 | Original core pattern exercises | 8 | v2, Phase 10 |
 | Original pattern exercises | 52 | v3, Phase 12 |
+| Original exercises for the missing NeetCode 150 techniques | 42 | v3, Phase 13 |
 
 **Exercism import (`scripts/import_exercism.py`):**
 - **What it does:** it reads a local clone of `github.com/exercism/python` using only the standard library. It parses the generated unittest files with `ast` and never runs code from the clone.
@@ -419,6 +420,13 @@ The target is about 150 exercises across 18 pattern categories:
 | Bit manipulation | secret-handshake, variable-length-quantity | 1 | `odd-badge-out` (the single unpaired id, in O(1) space) |
 
 A coverage test counts exercises per pattern against the "New" targets.
+
+**Missing NeetCode 150 techniques (v3, Phase 13).** The [reference list](https://github.com/richard7ao/neetcode-150) is used only as a checklist of problem names and techniques. Its descriptions, examples, code and tests are never copied or reworded, because the problems come from LeetCode. Each exercise starts from the technique and gets its own story, signature, solution and tests. `docs/neetcode-coverage.md` matches all 150 names to our exercises, and the app never shows it, because it gives away the approach. The prompt and the starter don't name the technique either.
+
+Eight problems are left out:
+- Clone Graph and Copy List with Random Pointer, because the judge compares values and can't tell a copy from the original;
+- Plus One, Reverse Integer and Sum of Two Integers, which have little practice value with Python's unlimited integers;
+- Subsets, Palindromic Substrings and Number of 1 Bits, which are too close to exercises in the phase.
 
 **Authoring workflow for original exercises:**
 1. **Scaffold:** `scripts/new_exercise.py <slug> --pattern <pattern>` creates the folder, including `_authoring/brute.py` and `_authoring/generate.py`.
@@ -552,7 +560,7 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 ## v1: the complete app with 51 exercises
 
 ### Phase 0: Project setup · VCP-1
-- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-21, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
+- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-22, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
 - [x] Create the git repository, `.gitignore` and the GitHub repository.
 - [x] Add `.gitattributes` (`* text=auto`, `*.sh text eol=lf`) and `.dockerignore`.
 - [x] Add `.env.example` and a local `.env` (§13).
@@ -699,6 +707,16 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [ ] **E. Backtracking, graphs (8) · VCP-17:** `budget-combinations`, `team-seating`, `n-guards`, `spreading-outage`, `redundant-cable`, `network-latency`, `cheapest-wiring`, `budget-flights`
 - [ ] **F. DP, greedy, intervals (11) · VCP-18:** `staircase-steps`, `house-heist-planner`, `message-decodings`, `longest-rising-trend`, `grid-routes`, `shared-subsequence`, `weighted-edit-cost`, `change-combinations`, `relay-reachability`, `fuel-loop`, `cancel-fewest-bookings`
 - [ ] The coverage test passes for all 18 patterns.
+
+### Phase 13: Missing NeetCode 150 techniques (§12) · VCP-22
+Needs the authoring scripts (Phase 10), script cases (Phase 11) and the list and tree types (Phase 12). Each group is one PR, and every exercise passes `build_cases.py`, the sandbox suite and the exercise page check. The ticket matches each slug to its NeetCode problem.
+- [ ] **A. Arrays, sliding window, greedy (10):** `gift-card-pair`, `output-without-one`, `shift-grid-check`, `best-single-trade`, `longest-uniform-run`, `most-profitable-stretch`, `split-delivery-log`, `consecutive-crews`, `blend-to-spec`, `wildcard-brackets`
+- [ ] **B. Stack, binary search, backtracking, intervals (8):** `lowest-price-stack`, `convoy-count`, `nested-box-layouts`, `merged-median`, `distinct-toppings`, `one-use-vouchers`, `mirror-segments`, `tightest-booking-slot`
+- [ ] **C. Linked lists, trees (6):** `weave-playlist`, `reverse-in-batches`, `digit-chain-sum`, `matching-org-charts`, `find-team-structure`, `mirror-floor-plan`
+- [ ] **D. Graphs (4):** `two-basin-runoff`, `infer-sort-order`, `use-every-ticket`, `lowest-flood-crossing`
+- [ ] **E. DP (7):** `split-hashtag`, `longest-mirror-text`, `strongest-multiplier-run`, `demolition-order`, `longest-climb`, `mini-pattern-matcher`, `trading-with-rest-days`
+- [ ] **F. Math, bits (7):** `fast-growth-factor`, `long-multiplication`, `outage-grid`, `square-plot-counter`, `active-flags-table`, `missing-ticket-number`, `reversed-signal`
+- [ ] `docs/neetcode-coverage.md`, and higher per-pattern targets in the coverage test.
 
 ### Later
 - [ ] Per-exercise notes and a spaced-repetition review queue.
