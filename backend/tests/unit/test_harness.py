@@ -1,6 +1,5 @@
 """The runner harness: case execution, capture and serialisation (in-process)."""
 
-import importlib.util
 import json
 import os
 import resource
@@ -12,26 +11,35 @@ from typing import Any
 
 import pytest
 
-from tests.helpers import REPO_ROOT
+from tests.helpers import (
+    REPO_ROOT,
+    load_runner_module,
+)
 
 HARNESS_PATH = REPO_ROOT / "runner" / "harness.py"
 
 
-def _load() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("harness", HARNESS_PATH)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-harness = _load()
+harness = load_runner_module(name="harness")
+supervisor = load_runner_module(name="supervisor")
 
 
 def case(index: int, function: str, args: dict[str, Any]) -> dict[str, Any]:
     """Build one payload case."""
     return {"index": index, "function": function, "args": args}
+
+
+def payload_of(
+    code: str,
+    cases: list[dict[str, Any]],
+    time_limit_ms: int = 1000,
+) -> dict[str, Any]:
+    """Build what the app sends."""
+    return {
+        "code": code,
+        "timeLimitMs": time_limit_ms,
+        "support": [],
+        "cases": cases,
+    }
 
 
 def run(
@@ -42,16 +50,19 @@ def run(
 ) -> list[dict[str, Any]]:
     """Run cases in-process and return the emitted results."""
     results: list[dict[str, Any]] = []
-    harness.run_cases(
-        payload={
-            "code": code,
-            "timeLimitMs": time_limit_ms,
-            "support": [],
-            "cases": cases,
-        },
-        emit=results.append,
-        capture_dir=str(tmp_path),
-    )
+    session = harness.Session(capture_dir=str(tmp_path))
+    try:
+        supervisor.supervise(
+            payload=payload_of(
+                code=code,
+                cases=cases,
+                time_limit_ms=time_limit_ms,
+            ),
+            ask=session.handle,
+            emit=results.append,
+        )
+    finally:
+        session.close()
     return results
 
 
@@ -351,22 +362,20 @@ def test_main_sends_stray_output_to_devnull(tmp_path: Path) -> None:
         "    threading.Thread(target=late).start()\n"
         "    return 1\n"
     )
-    payload = {
-        "code": code,
-        "timeLimitMs": 1000,
-        "support": [],
-        "cases": [case(0, "f", {})],
-    }
+    requests = [
+        {"code": code, "timeLimitMs": 1000, "id": "a"},
+        {"function": "f", "args": {}, "id": "b"},
+    ]
     done = subprocess.run(
         [sys.executable, "-I", "-S", str(HARNESS_PATH)],
-        input=json.dumps(payload),
+        input="".join(json.dumps(request) + "\n" for request in requests),
         capture_output=True,
         text=True,
         check=True,
     )
-    lines = [json.loads(line) for line in done.stdout.splitlines()]
-    assert len(lines) == 1
-    assert lines[0]["value"] == 1
+    answers = [json.loads(line) for line in done.stdout.splitlines()]
+    assert [answer["id"] for answer in answers] == ["a", "b"]
+    assert answers[1]["value"] == 1
 
 
 def test_lone_surrogates_are_escaped_everywhere(tmp_path: Path) -> None:

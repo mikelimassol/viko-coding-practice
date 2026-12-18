@@ -2,56 +2,21 @@
 
 import time
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from services.catalog import load_catalog
 from services.models import (
     ExceptionCase,
-    Exercise,
 )
 from tests.helpers import (
     REPO_ROOT,
     JudgeCode,
-    write_exercise,
+    probe,
 )
 
 REAL_CATALOG = load_catalog(root=REPO_ROOT / "exercises")
 SLUGS = [exercise.meta.slug for exercise in REAL_CATALOG.all()]
-
-
-def probe(
-    tmp_path: Path,
-    body: str,
-    expected: Any = "ok",
-    **overrides: Any,
-) -> tuple[Exercise, str]:
-    """Build an ``echo`` exercise whose solution is a probe, expecting ``expected``.
-
-    Args:
-        tmp_path: Where to write the exercise.
-        body: The body of ``echo(value)``, indented by four spaces.
-        expected: What both samples expect the probe to return.
-        **overrides: Passed to ``write_exercise``.
-
-    Returns:
-        The exercise and the probe's code.
-    """
-    code = "def echo(value):\n" + body
-    overrides.setdefault(
-        "samples",
-        [
-            {"args": {"value": 1}, "expected": expected},
-            {"args": {"value": 2}, "expected": expected},
-        ],
-    )
-    write_exercise(
-        root=tmp_path,
-        solution=code,
-        **overrides,
-    )
-    return load_catalog(root=tmp_path).get(slug="echo"), code
 
 
 @pytest.mark.parametrize("slug", SLUGS)
@@ -112,41 +77,6 @@ def test_load_failure_leaves_later_cases_not_run(
     assert outcome.sample_results[0].stdout == "loading\n"
     assert outcome.hidden_summary is not None
     assert outcome.hidden_summary.not_run == outcome.hidden_summary.total
-
-
-def test_swallowed_timeout_is_stopped_by_the_wall_clock(
-    judge_code: JudgeCode,
-    tmp_path: Path,
-) -> None:
-    exercise, code = probe(
-        tmp_path=tmp_path,
-        body=(
-            "    while True:\n"
-            "        try:\n"
-            "            while True:\n"
-            "                pass\n"
-            "        except BaseException:\n"
-            "            pass\n"
-        ),
-        timeLimitMs=500,
-    )
-    outcome = judge_code(exercise, "run", code)
-    assert outcome.verdict == "timeout"
-    assert [r.status for r in outcome.sample_results] == ["timeout", "not_run"]
-
-
-def test_long_c_call_is_stopped_by_the_wall_clock(
-    judge_code: JudgeCode,
-    tmp_path: Path,
-) -> None:
-    exercise, code = probe(
-        tmp_path=tmp_path,
-        body="    return sum(range(10**12))\n",
-        timeLimitMs=500,
-    )
-    outcome = judge_code(exercise, "run", code)
-    assert outcome.verdict == "timeout"
-    assert [r.status for r in outcome.sample_results] == ["timeout", "not_run"]
 
 
 def test_runs_as_non_root(

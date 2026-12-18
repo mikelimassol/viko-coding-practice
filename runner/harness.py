@@ -1,9 +1,9 @@
-"""Sandbox harness: run user code against cases, reporting one JSON line per case.
+"""Sandbox harness: run user code against cases, answering one request at a time.
 
-Runs as ``python -I -S`` inside the locked-down runner container, with the
-standard library only. The payload arrives as JSON on stdin; each result is one
-JSON line on fd 3, which ``main`` points at the container's real stdout so user
-output (fds 1 and 2) is captured separately and is never mistaken for a result.
+Started by ``supervisor.py`` as ``python -I -S``, with the standard library only.
+Each request is a JSON line on stdin: first the code, then one case at a time. Each
+answer is a JSON line on fd 3, which ``main`` points at the supervisor's pipe, so
+user output (fds 1 and 2) is captured separately and never mistaken for an answer.
 """
 
 import io
@@ -324,7 +324,6 @@ def _text_stream(descriptor: int) -> io.TextIOWrapper:
 def _run_one(
     *,
     call: Callable[[], object],
-    index: int,
     time_limit_s: float,
     capture_path: str,
 ) -> dict[str, object]:
@@ -332,15 +331,15 @@ def _run_one(
 
     Args:
         call: Runs the user's code and returns its value.
-        index: The case's index, copied to the result.
         time_limit_s: Seconds before the timer fires.
         capture_path: The capture file, removed afterwards.
 
     Returns:
-        The case's result, ready to emit.
+        The case's result, ready to send.
     """
     global _timer_fired
     _timer_fired = False
+    process = os.getpid()
     status = "ok"
     value: object = None
     error: dict[str, object] | None = None
@@ -360,13 +359,15 @@ def _run_one(
     except _CaseTimeout:
         # The timer fired while an error was being described.
         status = "timeout"
+    if os.getpid() != process:
+        # A child that the user's code forked; only the original answers.
+        os._exit(0)
     if _timer_fired:
         # User code can swallow the timer's exception (a bare except); the flag
         # still records that the limit was hit.
         status, value, error = "timeout", None, None
     duration_ms = round((time.perf_counter() - started) * 1000)
     result: dict[str, object] = {
-        "index": index,
         "status": status,
         "stdout": _read_capture(path=capture_path),
         "error": error,
@@ -405,7 +406,7 @@ def _call_case(
     """Call the function a case names, with the case's arguments.
 
     Args:
-        case: ``{"index", "function", "args"}``.
+        case: ``{"function", "args"}``.
         namespace: The solution module's namespace.
 
     Returns:
@@ -426,105 +427,93 @@ def _call_case(
     )
 
 
-def run_cases(
-    payload: dict[str, Any],
-    emit: Callable[[dict[str, object]], None],
-    capture_dir: str,
-) -> None:
-    """Execute the user's code once, then each case, emitting one result per case.
+class Session:
+    """The user's loaded code and the settings its cases run with."""
 
-    If the code itself fails to load, the first case reports it with ``loadFailed``
-    and nothing else runs. Otherwise whatever it printed while loading is added to
-    the start of the first case's output.
+    def __init__(self, capture_dir: str) -> None:
+        """Register an empty solution module and the case timer.
 
-    Args:
-        payload: ``{"code", "timeLimitMs", "support", "cases"}``.
-        emit: Called with each result dict.
-        capture_dir: Writable directory for the per-case output capture files.
-    """
-    cases: list[dict[str, Any]] = payload["cases"]
-    time_limit_s = payload["timeLimitMs"] / 1000
-    # A real, registered module: dataclasses look their class's module up in
-    # sys.modules to resolve string annotations.
-    module = ModuleType(SOLUTION_MODULE)
-    namespace = module.__dict__
-    previous_module = sys.modules.get(SOLUTION_MODULE)
-    sys.modules[SOLUTION_MODULE] = module
-    previous = signal.signal(signal.SIGALRM, _on_alarm)
-    try:
-        if not cases:
-            return
-        capture_path = os.path.join(capture_dir, "capture.out")
-        loaded = _run_one(
-            call=partial(
+        Args:
+            capture_dir: Writable directory for the output capture file.
+        """
+        self._capture_path = os.path.join(capture_dir, "capture.out")
+        self._time_limit_s = 0.0
+        # A real, registered module: dataclasses look their class's module up in
+        # sys.modules to resolve string annotations.
+        module = ModuleType(SOLUTION_MODULE)
+        self._namespace = module.__dict__
+        self._previous_module = sys.modules.get(SOLUTION_MODULE)
+        sys.modules[SOLUTION_MODULE] = module
+        self._previous_handler = signal.signal(signal.SIGALRM, _on_alarm)
+
+    def handle(self, request: dict[str, Any]) -> dict[str, object]:
+        """Load the code or run one case.
+
+        Args:
+            request: ``{"code", "timeLimitMs"}`` first, then ``{"function", "args"}``
+                for each case.
+
+        Returns:
+            The result: the status, value, output, error and duration.
+        """
+        if "code" in request:
+            self._time_limit_s = request["timeLimitMs"] / 1000
+            call = partial(
                 _load_solution,
-                code=payload["code"],
-                namespace=namespace,
-            ),
-            index=cases[0]["index"],
-            time_limit_s=time_limit_s,
-            capture_path=capture_path,
-        )
-        if loaded["status"] != "ok":
-            emit({**loaded, "loadFailed": True})
-            return
-        load_output = str(loaded["stdout"])
-        for item in cases:
-            result = _run_one(
-                call=partial(
-                    _call_case,
-                    case=item,
-                    namespace=namespace,
-                ),
-                index=item["index"],
-                time_limit_s=time_limit_s,
-                capture_path=capture_path,
+                code=request["code"],
+                namespace=self._namespace,
             )
-            output = f"{load_output}{result['stdout']}".encode()
-            # A character split by the cut is dropped.
-            result["stdout"] = output[:OUTPUT_LIMIT].decode(errors="ignore")
-            load_output = ""
-            emit(result)
-            if result["status"] == "timeout":
-                return
-    finally:
-        signal.signal(signal.SIGALRM, previous)
-        if previous_module is None:
+        else:
+            call = partial(
+                _call_case,
+                case=request,
+                namespace=self._namespace,
+            )
+        return _run_one(
+            call=call,
+            time_limit_s=self._time_limit_s,
+            capture_path=self._capture_path,
+        )
+
+    def close(self) -> None:
+        """Put the previous module and signal handler back."""
+        signal.signal(signal.SIGALRM, self._previous_handler)
+        if self._previous_module is None:
             sys.modules.pop(SOLUTION_MODULE, None)
         else:
-            sys.modules[SOLUTION_MODULE] = previous_module
+            sys.modules[SOLUTION_MODULE] = self._previous_module
 
 
-def _write_result(result: dict[str, object]) -> None:
-    """Write one result as a JSON line to the saved stdout (fd 3).
+def _write_answer(answer: dict[str, object]) -> None:
+    """Write one answer as a JSON line to the supervisor's pipe (fd 3).
 
     Args:
-        result: The case's result.
+        answer: The result, with the request's id.
     """
-    data = (json.dumps(result) + "\n").encode("utf-8")
+    data = (json.dumps(answer) + "\n").encode("utf-8")
     while data:
         data = data[os.write(RESULT_FD, data) :]
 
 
 def main() -> None:
-    """Read the payload from stdin and stream results to fd 3."""
-    payload = json.loads(sys.stdin.read())
+    """Answer each request on stdin until it closes."""
     os.dup2(1, RESULT_FD)
-    # From here fds 1 and 2 go nowhere between cases, so stray or late writes
-    # (a thread, a buffered sys.__stdout__) can't reach the container's stdout.
-    devnull = os.open(os.devnull, os.O_WRONLY)
-    os.dup2(devnull, 1)
-    os.dup2(devnull, 2)
+    requests = os.fdopen(os.dup(0), "rb")
+    # From here fds 0, 1 and 2 go nowhere between cases: the user's code can't read
+    # a request with input(), and late writes (a thread, a buffered sys.__stdout__)
+    # can't reach the supervisor.
+    devnull = os.open(os.devnull, os.O_RDWR)
+    for descriptor in (0, 1, 2):
+        os.dup2(devnull, descriptor)
     os.close(devnull)
     # Ignore SIGXFSZ: past the 1 MB fsize ulimit a write must raise OSError in
     # the user's code (an ordinary error result), not kill the harness.
     signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
     os.environ.clear()
-    run_cases(
-        payload=payload,
-        emit=_write_result,
-        capture_dir="/tmp",
-    )
+    session = Session(capture_dir="/tmp")
+    for line in requests:
+        request = json.loads(line)
+        _write_answer({**session.handle(request=request), "id": request["id"]})
 
 
 if __name__ == "__main__":

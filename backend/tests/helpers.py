@@ -1,13 +1,16 @@
 """Values and builders shared by the backend tests."""
 
+import importlib.util
 import json
 from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from fastapi.testclient import TestClient
 
 from exceptions import RunnerUnavailableError
+from services.catalog import load_catalog
 from services.models import (
     Account,
     Exercise,
@@ -34,6 +37,25 @@ ACCOUNT = Account(
 EMAIL = ACCOUNT.email
 
 PASSWORD = "correct horse battery"
+
+
+def load_runner_module(name: str) -> ModuleType:
+    """Import a file that runs in the runner container.
+
+    Args:
+        name: The module's name in ``runner/``.
+
+    Returns:
+        A fresh copy of the module.
+    """
+    spec = importlib.util.spec_from_file_location(
+        name=name,
+        location=REPO_ROOT / "runner" / f"{name}.py",
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec=spec)
+    spec.loader.exec_module(module=module)
+    return module
 
 
 class FakeClock:
@@ -168,6 +190,39 @@ def write_exercise(
     for name in ("samples", "hidden"):
         (folder / f"{name}.json").write_text(data=json.dumps(files[name]))
     return folder
+
+
+def probe(
+    tmp_path: Path,
+    body: str,
+    expected: Any = "ok",
+    **overrides: Any,
+) -> tuple[Exercise, str]:
+    """Build an ``echo`` exercise whose solution is a probe, expecting ``expected``.
+
+    Args:
+        tmp_path: Where to write the exercise.
+        body: The body of ``echo(value)``, indented by four spaces.
+        expected: What both samples expect the probe to return.
+        **overrides: Passed to ``write_exercise``.
+
+    Returns:
+        The exercise and the probe's code.
+    """
+    code = "def echo(value):\n" + body
+    overrides.setdefault(
+        "samples",
+        [
+            {"args": {"value": 1}, "expected": expected},
+            {"args": {"value": 2}, "expected": expected},
+        ],
+    )
+    write_exercise(
+        root=tmp_path,
+        solution=code,
+        **overrides,
+    )
+    return load_catalog(root=tmp_path).get(slug="echo"), code
 
 
 class FakeSandbox:
