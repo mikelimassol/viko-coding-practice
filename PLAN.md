@@ -22,9 +22,9 @@ The spec comes first, then the phased implementation checklist. Tick the checkbo
 
 | Version | Scope | Exercises |
 |---|---|---|
-| **v1** | The complete app: library, editor and runner, sandbox, AI tutor, accounts, attempt history, timed test mode and end-to-end tests | The 51 imported function-style exercises |
+| **v1** | The complete app: library, editor and runner, sandbox, accounts, attempt history, timed test mode and end-to-end tests | The 51 imported function-style exercises |
 | **v2** | Core pattern exercises, then class-based exercises through script cases | 8 original and about 37 more imported, about 96 in total |
-| **v3** | Original pattern exercises with shared list and tree types | 94 more, about 190 in total |
+| **v3** | Original pattern exercises with shared list and tree types, then solution explanations, the essentials course and the AI tutor | 94 more, about 190 in total |
 
 Features marked v2 or v3 in this spec are designed now, so the v1 formats don't change later, but they are built in their version.
 
@@ -527,7 +527,7 @@ uv run --locked pytest tests/unit/test_judge.py::test_unordered_compare
 **E2E** (`e2e/`, Playwright against the compose stack on a fresh volume):
 - accounts and the sign-up gate;
 - an accepted submit, a wrong answer, a timeout and a syntax error;
-- the tutor disabled: with no `LLM_API_KEY`, the AI tutor button is greyed out, a click shows the warning popup and opens no drawer, and Run, Submit and Show solution still work;
+- the tutor disabled: with no `LLM_API_KEY`, the AI tutor button is greyed out, a click shows the warning popup and opens no drawer, and Run, Submit and Show solution still work (added with the tutor in v3);
 - the runner unavailable;
 - history and Load into editor;
 - a timed test: solved within the limit, and one that runs over;
@@ -550,6 +550,8 @@ It runs headless with `e2e/run.sh exercise-pages`, or with `--grep <slug>` added
 Claude reads page text (`get_page_text` or `read_page`) where it can, takes screenshots only to judge layout, and attaches its findings to the PR.
 
 ## 16. Timed test mode
+
+The AI tutor arrives last (Phase 16). Until then, everything below about its button applies to Show solution only.
 
 Practice without a clock is the default, with the tutor and Show solution available. A timed test is for checking that you can solve an exercise on your own.
 
@@ -654,14 +656,6 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [x] Replace the Docker proxy with a runner service that has two routes, and confirm the app has no socket mounted.
 - [x] Complete the sandbox suite (§15).
 
-### Phase 6: AI tutor (§8) · VCP-6
-- [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
-- [ ] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
-- [ ] The `solution` action and the "Ask AI for a full solution" confirm flow.
-- [ ] Frontend: the **AI tutor** toolbar button and chat drawer (actions, the conversation in Markdown, chat, New conversation, a pending indicator). When `enabled` is false, the button is greyed out (`aria-disabled`, with a tooltip) and a click shows the "not configured" warning popup instead of opening the drawer.
-- [ ] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, every tutor endpoint returning 503 without a provider call when the key is empty, and vitest for the button (greyed out, popup on click, no drawer and no request when disabled; drawer toggles when enabled).
-- [ ] Smoke test with a real key: a hint gives no code, a review covers complexity, and the mock interview asks one question at a time.
-
 ### Phase 7: Attempt history (§11) · VCP-7
 - [ ] Complete `GET /api/attempts` (filters and paging) and `GET /api/attempts/{id}`.
 - [ ] `GET /api/progress?tz=`.
@@ -674,7 +668,7 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [ ] The `timed_runs` table, its migration and repository, with `.claude/rules/database.md` updated in the same commit.
 - [ ] The endpoints to read, start and end a timed test. An accepted Submit within the limit ends the open test as solved.
 - [ ] The best time in the exercise and library responses.
-- [ ] Frontend: Start timed test with the time limit and the recommended time, the countdown, no tutor or Show solution during a test, the result, Get help, Keep going when time runs out, and the best time.
+- [ ] Frontend: Start timed test with the time limit and the recommended time, the countdown, no Show solution during a test, the result, Get help, Keep going when time runs out, and the best time.
 - [ ] Tests: unit, API, integration (best time, over-time tests, one open test, per-user isolation) and vitest (the hidden buttons, the countdown after a reload, Get help, Keep going).
 
 ### Phase 9: End-to-end verification and documentation · VCP-10
@@ -684,7 +678,6 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [ ] A minimal `README.md` covering:
   - prerequisites, `.env` setup, the start and stop scripts, and the URL;
   - the first account and `ALLOW_SIGNUP`, and the password reset command;
-  - enabling the tutor;
   - adding an exercise.
 
 ## v2: core pattern and class-based exercises
@@ -704,7 +697,7 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 - [ ] Catalog: the value, exception and script case union, and script name validation against `exports` and earlier `let` variables.
 - [ ] Harness: script execution (`call`, `args: null`, `then`, `let`, `$ref`, `view`) and serialisation.
 - [ ] Judge: per-step checks, expected and unexpected raises, and the first failing step.
-- [ ] Frontend and tutor: render scripts as Python and highlight the failing step. Extend the sentinel test to scripts.
+- [ ] Frontend: render scripts as Python and highlight the failing step.
 - [ ] Importer: script conversion, the extra assertions, the `__class__` expected values, `scripts/exercism_manual/`, and the Phase 11 exercise list.
 - [ ] Re-import, then run the sandbox suite and the exercise page check on every exercise.
 - [ ] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
@@ -717,7 +710,7 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 **Setup · VCP-12**
 - [ ] Make the `pattern` field required for every exercise, and add the coverage test.
 - [ ] `exercises/_support/linked_list.py` and `tree.py`, loaded by the harness and validated by the catalog.
-- [ ] Render `$list` and `$tree` values in the UI and in the tutor context.
+- [ ] Render `$list` and `$tree` values in the UI.
 - [ ] Tests: support builders and serialisers (including cycles), the `_` folder skip, and support types end to end in the sandbox.
 - [ ] Extend the authoring scripts and the README workflow to script cases and support types.
 
@@ -741,18 +734,30 @@ Needs the authoring scripts (Phase 10), script cases (Phase 11) and the list and
 - [ ] `docs/neetcode-coverage.md`, and higher per-pattern targets in the coverage test.
 
 ### Phase 14: Solution explanations · VCP-23
-Comes last, once every exercise is written. Batches by pattern, one PR each.
+Comes once every exercise is written. Batches by pattern, one PR each.
 - [ ] An `explanation.md` in every exercise folder, loaded and validated by the catalog: the idea in plain words, the steps of the code, why it is correct, time and space complexity, edge cases and easy mistakes, and other approaches with their trade-offs. All written by us, for the imported exercises too.
 - [ ] Return it from `GET /api/exercises/{slug}/solution` and show it in the solution view only, after its confirm step, because it gives the approach away. It is never sent to the AI tutor.
 - [ ] Tests: every exercise has one, and the exercise page check covers it.
 
 ### Phase 15: Essentials course (§17) · VCP-24
-Comes last, after the solution explanations.
+Comes after the solution explanations.
 - [ ] Propose the list of about 50 exercises, and agree it with the owner.
 - [ ] The course file, its validation at startup and the endpoint.
 - [ ] The 18 lessons.
 - [ ] Frontend: the course page with progress and Continue, the lessons, and a link in the header.
 - [ ] Tests: unit (validation), API, vitest, and a Playwright scenario for Continue.
+
+### Phase 16: AI tutor (§8) · VCP-6
+The last phase (it was Phase 6), so that it handles every kind of exercise from the start.
+- [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
+- [ ] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
+- [ ] The `solution` action and the "Ask AI for a full solution" confirm flow.
+- [ ] Frontend: the **AI tutor** toolbar button and chat drawer (actions, the conversation in Markdown, chat, New conversation, a pending indicator). When `enabled` is false, the button is greyed out (`aria-disabled`, with a tooltip) and a click shows the "not configured" warning popup instead of opening the drawer.
+- [ ] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, every tutor endpoint returning 503 without a provider call when the key is empty, and vitest for the button (greyed out, popup on click, no drawer and no request when disabled; drawer toggles when enabled).
+- [ ] Smoke test with a real key: a hint gives no code, a review covers complexity, and the mock interview asks one question at a time.
+- [ ] Show scripts, `$list` and `$tree` values as the UI does, and extend the sentinel test to scripts.
+- [ ] Timed tests: hide the AI tutor button during a test, and bring it back after Get help or Keep going.
+- [ ] The tutor-disabled e2e scenario (§15), and the README section on enabling the tutor.
 
 ### Later
 - [ ] Per-exercise notes and a spaced-repetition review queue.
