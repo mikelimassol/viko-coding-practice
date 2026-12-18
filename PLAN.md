@@ -35,9 +35,9 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 | Backend | `backend/`: a uv project with Python 3.14 and FastAPI, served by Uvicorn through an app factory (`main:create_app --factory`) |
 | Database | PostgreSQL 17 (`postgres:17-alpine`), SQLAlchemy 2.x (sync, psycopg 3) mapped models, Alembic migrations in `backend/migrations/` |
 | LLM | LiteLLM `completion()` against any OpenAI-compatible endpoint |
-| Sandbox | A `runner/` image (Python 3.14 slim plus a harness), started per Run or Submit through the Docker Engine API (`docker` SDK) behind a socket proxy |
+| Sandbox | A `runner/` image (Python 3.14 slim plus a supervisor and a harness), started per Run or Submit by a small runner service, the only part that reaches Docker |
 | Frontend | `frontend/`: Next.js static export served by FastAPI, CodeMirror 6 (`@uiw/react-codemirror`, `@codemirror/lang-python`, `@codemirror/merge`), `react-markdown`, vitest |
-| Packaging | A multi-stage `Dockerfile`, and `compose.yaml` with the `db`, `docker-proxy` and `app` services |
+| Packaging | A multi-stage `Dockerfile`, and `compose.yaml` with the `db`, `runner` and `app` services |
 | Port | `127.0.0.1:8002` |
 
 ## 3. Repository layout
@@ -50,12 +50,13 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 │   ├── <slug>/                 # one folder per exercise (§4)
 │   ├── _support/               # shared helper types (§4)
 │   └── LICENSE-exercism
-├── runner/  Dockerfile  harness.py
+├── runner/  Dockerfile  supervisor.py  harness.py
 ├── backend/
 │   ├── main.py  cli.py  exceptions.py  alembic.ini  entrypoint.sh  pyproject.toml
 │   ├── api/           # health, auth, exercises, attempts, runner, tutor; schemas.py; dependencies.py
-│   ├── services/      # auth, rate_limit, catalog, judge, sandbox, draft, attempts, text, progress, tutor; models.py
+│   ├── services/      # auth, rate_limit, catalog, judge, sandbox, remote_sandbox, syntax, compile_code, draft, attempts, text, progress, tutor; models.py
 │   ├── repositories/  # models.py, database.py, user, session, draft, attempt, tutor_message
+│   ├── runner_service/ # the only code that reaches Docker, run as its own container (§5)
 │   ├── authoring/     # tools for writing exercises (§12), not in the Docker image
 │   ├── migrations/
 │   └── tests/{unit,api,integration,sandbox}/  helpers.py
@@ -170,20 +171,23 @@ A step with neither `expected` nor `error` must not raise.
 
 **Run and Submit flow.** The app checks that the runner is available first, so an unavailable runner gives 503 even for code with a syntax error.
 
-1. **Syntax check in the app.** The app enforces a 20 KB code limit, then calls `compile`, which executes nothing. Anything that doesn't compile returns `syntax_error` with its line and column where known, and no container starts. This includes `return` outside a function, NUL characters and source too complex to parse.
+1. **Syntax check in the app.** The app enforces a 20 KB code limit, then compiles the code, which executes nothing, in a separate process with its own limits (256 MB of memory, 5 s of CPU), because a few hundred bytes can take gigabytes to compile. Anything that doesn't compile returns `syntax_error` with its line and column where known, and no container starts. This includes `return` outside a function, NUL characters and source too complex to compile within those limits.
 2. **Build the payload:** `{code, timeLimitMs, support, cases}`.
    - Value and exception cases are sent as `{index, function, args}`.
    - Script cases are sent as `{index, script}` with every `expected` and `error` removed.
    - Run sends the samples; Submit sends the samples and the hidden cases.
    - **Expected outputs never enter the sandbox.**
-3. **Start the container.** A fresh container from `coding-practice-runner:latest`, with the settings below, receives the payload on stdin. The app attaches to stdin before the start, sends the payload and closes its side, so the harness reads to the end before any user code runs.
-4. **Run the cases.** The harness loads the support modules, executes the code in a fresh module named `solution`, and runs each case under a per-case timer.
+3. **Start the container.** A fresh container from `coding-practice-runner:latest`, with the settings below, receives the payload on stdin. The runner service attaches to stdin before the start, sends the payload and closes its side, so it is read to the end before any user code runs.
+4. **Run the cases.** Two processes run in the container. The **supervisor** is the first process: it holds the payload, gives the harness one case at a time, measures the run time and writes the results. The **harness** runs the user's code in a process of its own, so that code can't see the cases still to come, and can't open, signal or read the supervisor. The harness loads the support modules, executes the code in a fresh module named `solution`, and runs each case under a per-case timer.
    - If executing the code itself fails or times out, that is reported on the first case with `loadFailed: true`, nothing else runs, and the judge counts every later case as not run.
    - Otherwise, output printed while the code loads is added to the start of the first case's output, within the same 4 KB.
-   - Docker only exposes a container's stdout and stderr, so the harness first saves the real stdout as fd 3 (`os.dup2(1, 3)`), then redirects fds 1 and 2 into the per-case capture. The app reads the results from the container's stdout.
-   - Each result goes to fd 3, separate from user output: `{index, status: ok|error|timeout, value | steps, stdout, error: {type, message, line, traceback}, durationMs, loadFailed?}`, where `message` is `str(args[0])`.
+   - The harness answers the supervisor on fd 3 and redirects fds 1 and 2 into the per-case capture. The supervisor writes the results to the container's stdout.
+   - Every request has a random id, and an answer without it, or anything else on fd 3, makes the run a `runner_error`.
+   - **Known limit:** the user's code shares a process with the harness, so it can answer the cases itself, and a thread it leaves running can read a later case's arguments. It gains nothing, because the expected outputs never enter the sandbox.
+   - Each result is `{index, status: ok|error|timeout, value | steps, stdout, error: {type, message, line, traceback}, durationMs, loadFailed?}`, where `message` is `str(args[0])`.
    - A script stops at its first raise.
-   - The harness stops after the first case that times out, so an infinite loop costs one case limit rather than all of them. The remaining cases are reported as not run.
+   - The harness stops its own code at the limit. If it doesn't answer within another 0.5 s, the supervisor reports the timeout.
+   - The run stops after the first case that times out, so an infinite loop costs one case limit rather than all of them. The remaining cases are reported as not run.
    - A process that exits early (`os._exit`) gives a `runtime_error` on the first case without a result. Nothing reported after the case that ended the run counts.
 5. **Judge outside the sandbox.** The app discards malformed or oversized output as a `runner_error`.
    - A value case compares `value` with `expected` using the case's or the exercise's `compare` mode.
@@ -193,7 +197,7 @@ A step with neither `expected` nor `error` must not raise.
 
 A Docker failure at any point gives a 503, and saves neither the draft nor the attempt.
 
-**Container settings** (all in `services/sandbox.py`):
+**Container settings** (all in `runner_service/container.py`):
 
 | Limit | Setting |
 |---|---|
@@ -203,16 +207,18 @@ A Docker failure at any point gives a 503, and saves neither the draft nor the a
 | Filesystem | `read_only=True`, `tmpfs={"/tmp": "size=16m,noexec,nosuid"}`, no mounts |
 | Memory | `mem_limit="256m"`, `memswap_limit="256m"`. An OOM kill gives `memory_exceeded`. |
 | CPU and processes | `nano_cpus=1_000_000_000`, `pids_limit=64`, ulimits `nofile=64`, `fsize=1 MB` |
-| Time | Per case: `timeLimitMs`, enforced by the harness. Per container: the sum of the case limits plus 3 s, capped at 30 s, enforced by the app and measured from the container's start. If the app stops the container, the first case with no result counts as `timeout` and the rest as not run. |
-| Output | User stdout and stderr are captured at 4 KB per case. Writing more than 1 MB (the `fsize` limit) raises `OSError` in the user's code. The result channel is read up to 512 KB |
-| Environment and secrets | Empty environment, no Docker socket, no exercise files. The image contains only `harness.py`. |
+| Time | Per case: `timeLimitMs`, enforced by the harness. Per container: the sum of the case limits plus 3 s, capped at 30 s, enforced by the runner service and measured from the container's start. If it stops the container, the first case with no result counts as `timeout` and the rest as not run. |
+| Output | User stdout and stderr are captured at 4 KB per case. Writing more than 1 MB (the `fsize` limit) raises `OSError` in the user's code. The results are read up to 512 KB, and Docker keeps at most 4 MB of a container's log |
+| Environment and secrets | Empty environment, no Docker socket, no exercise files. The image contains only `supervisor.py` and `harness.py`. |
 | Concurrency | At most 2 sandboxes at once. Time spent queueing never counts toward a time limit. A request that waits 30 s for a slot gets a 503 "runner busy", and no attempt is saved. |
 
-**Docker access:** the `app` container never mounts the Docker socket. It connects through a `docker-proxy` compose service (`DOCKER_HOST=tcp://docker-proxy:2375`) on an internal network with no published port, limited to its `CONTAINERS`, `IMAGES` and `POST` flags. Those are wider than the endpoints the app uses, and Phase 5 narrows them. The proxy can create containers with any settings, so the app must only be reachable on `127.0.0.1`.
+**Docker access:** only the `runner` compose service mounts the Docker socket. It runs `runner_service/` from the app's image, on an internal network with no published port, and has two routes: `GET /status` and `POST /run`, which takes a payload and a time limit. The app calls it at `RUNNER_URL` and can't choose any container setting. The service runs as root, which the socket needs, but with no capabilities, a read-only filesystem and no credentials.
+
+**Cleanup:** every container gets its name before it is created, so it is removed even if Docker's answer is lost. It also gets an owner label (the compose project's name), and the service removes its owner's leftovers when it starts. A container whose service has died ends itself after 40 s.
 
 **Runner image:** the start scripts build it (`docker build --tag coding-practice-runner:latest runner/`).
 
-**Availability:** `GET /api/runner/status` pings Docker and inspects the image, and caches the answer for 10 s. When the runner is unavailable, Run and Submit return 503 and are disabled in the UI, which shows *"Code runner unavailable: \<reason\>. Start Docker and run scripts/start-mac.sh (it builds the runner image)."*
+**Availability:** `GET /api/runner/status` asks the runner service, which pings Docker, inspects the image and caches the answer for 10 s. When the runner is unavailable, Run and Submit return 503 and are disabled in the UI, which shows *"Code runner unavailable: \<reason\>. Start Docker and run scripts/start-mac.sh (it builds the runner image)."*
 
 **Verdicts:**
 - The possible verdicts are `accepted`, `wrong_answer`, `runtime_error`, `timeout`, `memory_exceeded`, `syntax_error` and `runner_error`.
@@ -470,7 +476,7 @@ POSTGRES_DB=practice
 # CORS_ORIGINS=http://localhost:3000
 ```
 
-`DATABASE_URL` and `DOCKER_HOST` are set by compose.
+`DATABASE_URL`, `RUNNER_URL` and `RUNNER_OWNER` are set by compose.
 
 **`.claude/`:**
 
@@ -486,11 +492,11 @@ POSTGRES_DB=practice
   - a Node stage builds `frontend/out`;
   - a uv Python 3.14 stage runs `uv sync --locked --no-dev`, then copies `backend/`, `exercises/` (to `/app/exercises`) and `frontend/out`;
   - it runs as the non-root `app` user, with a `/api/health` health check and `ENTRYPOINT ["./entrypoint.sh"]`.
-- **`runner/Dockerfile`:** `python:3.14-slim`, `uid 10001`, the standard library and `harness.py` only, with `ENTRYPOINT ["python", "-I", "-S", "/opt/harness/harness.py"]`.
+- **`runner/Dockerfile`:** `python:3.14-slim`, `uid 10001`, the standard library, `supervisor.py` and `harness.py` only, with `ENTRYPOINT ["python", "-I", "-S", "/opt/harness/supervisor.py"]`.
 - **`compose.yaml`:**
   - `db`: Postgres 17, with a health check and the `practice_pgdata` volume;
-  - `docker-proxy`: the Docker socket read-only, on an internal network with no ports;
-  - `app`: depends on a healthy `db`, gets `DATABASE_URL`, `DOCKER_HOST`, `LLM_*`, `ALLOW_SIGNUP` and `CORS_ORIGINS`, and is published on `127.0.0.1:8002:8000`.
+  - `runner`: the runner service (§5), the only one with the Docker socket, on an internal network with no ports;
+  - `app`: depends on a healthy `db`, gets `DATABASE_URL`, `RUNNER_URL`, `LLM_*`, `ALLOW_SIGNUP` and `CORS_ORIGINS`, and is published on `127.0.0.1:8002:8000`.
 - **Scripts:** `scripts/start-{mac,linux}.sh` (POSIX `sh`, `set -eu`) and `start-windows.ps1` (`$ErrorActionPreference = 'Stop'`, passing on `$LASTEXITCODE`).
   - Start resolves the repo root, fails with a hint if `.env` is missing, builds the runner image, runs `docker compose --project-directory <root> up --build --detach --wait`, and prints `http://localhost:8002`.
   - Stop runs `docker compose down` and never passes `--volumes`.
@@ -625,16 +631,16 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 
 ### Phase 5: Sandbox hardening · VCP-5
 The container settings themselves ship in Phase 3. This phase attacks them and adds the remaining limits.
-- [ ] Abuse tests: a memory bomb, a fork bomb, network access, writes to the root filesystem, and secrets in the environment.
-- [ ] Output caps. Malformed or oversized output gives `runner_error`.
-- [ ] Prove that output on stdout and stderr can't forge results, and stop user code from writing result lines straight to fd 3.
-- [ ] The concurrency limit of 2. Queue time never counts toward a time limit, and a 30 s wait gives 503 "runner busy".
-- [ ] Container cleanup on every path, checked by the runner label, including containers orphaned by an app crash.
-- [ ] A container log size limit, and a send timeout on the attached stdin socket.
-- [ ] Bound the memory of the in-app syntax check (nested `try/finally` grows exponentially in `compile`), and create the Docker client without holding the sandbox lock.
-- [ ] OOM kill → `memory_exceeded`; wall-clock kill → `timeout`.
-- [ ] Restrict the proxy to the endpoints the app uses, and confirm the app has no socket mounted.
-- [ ] Complete the sandbox suite (§15).
+- [x] Abuse tests: a memory bomb, a fork bomb, network access, writes to the root filesystem, and secrets in the environment.
+- [x] Output caps. Malformed or oversized output gives `runner_error`.
+- [x] Prove that output on stdout and stderr can't forge results, and that user code can't write results for other cases (it runs in its own process, watched by a supervisor).
+- [x] The concurrency limit of 2. Queue time never counts toward a time limit, and a 30 s wait gives 503 "runner busy".
+- [x] Container cleanup on every path, checked by the runner label, including containers orphaned by an app crash.
+- [x] A container log size limit, and a send timeout on the attached stdin socket.
+- [x] Bound the memory of the in-app syntax check (nested `try/finally` grows exponentially in `compile`), and create the Docker client without holding the sandbox lock.
+- [x] OOM kill → `memory_exceeded`; wall-clock kill → `timeout`.
+- [x] Replace the Docker proxy with a runner service that has two routes, and confirm the app has no socket mounted.
+- [x] Complete the sandbox suite (§15).
 
 ### Phase 6: AI tutor (§8) · VCP-6
 - [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
