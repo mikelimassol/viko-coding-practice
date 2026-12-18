@@ -3,6 +3,8 @@
 @theme {
   --color-canvas: #f5f7f6;
   --color-line: #d3dad7;
+  /* The edge of inputs and buttons, at least 3:1 against white and the canvas. */
+  --color-control: #6b7a75;
   --color-ink: #16231f;
   --color-muted: #55645f;
   --color-accent: #0b6b50;

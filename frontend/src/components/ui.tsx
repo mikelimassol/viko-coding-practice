@@ -4,15 +4,20 @@ import type { CaseStatus, ExerciseStatus, Verdict } from "@/lib/types";
 
 const BUTTONS = {
   primary: "border-accent bg-accent text-white hover:opacity-90",
-  secondary: "border-line bg-white hover:border-accent",
+  secondary: "border-control bg-white hover:border-accent",
 };
 
-export function Button({ variant = "secondary", ...props }: ComponentProps<"button"> & { variant?: keyof typeof BUTTONS }) {
+type ButtonProps = ComponentProps<"button"> & { variant?: keyof typeof BUTTONS };
+
+/** A disabled button stays focusable, so switching it off never drops the keyboard's place. */
+export function Button({ variant = "secondary", disabled = false, onClick, ...props }: ButtonProps) {
   return (
     <button
       type="button"
       {...props}
-      className={`rounded-md border px-3 py-1.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${BUTTONS[variant]}`}
+      aria-disabled={disabled}
+      onClick={disabled ? undefined : onClick}
+      className={`rounded-md border px-3 py-1.5 text-sm font-semibold aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${BUTTONS[variant]}`}
     />
   );
 }

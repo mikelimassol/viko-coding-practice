@@ -41,6 +41,7 @@ test("typing is saved without running", async ({ page }) => {
 test("code typed just before leaving is saved", async ({ page }) => {
   await page.goto("/problem/?slug=binary-search");
   await paste(page, "answer = 43");
+  // The first reload leaves the page, which saves. Its own answer can be older than that save.
   await page.reload();
   await page.reload();
   await expectCode(page, "answer = 43");

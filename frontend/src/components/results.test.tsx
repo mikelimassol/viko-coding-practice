@@ -8,9 +8,10 @@ afterEach(cleanup);
 
 const cases = () => screen.getAllByRole("group") as HTMLDetailsElement[];
 
-test("announces the verdict and the count", () => {
+test("shows the verdict and the count", () => {
   render(<Results attempt={attempt()} />);
-  expect(screen.getByRole("status").textContent).toMatch(/Accepted.*2 of 2 cases passed/);
+  expect(screen.getByText("Accepted")).toBeTruthy();
+  expect(screen.getByText("2 of 2 cases passed in 6 ms")).toBeTruthy();
 });
 
 test("says a passing run only covers the samples", () => {
@@ -32,7 +33,7 @@ test("shows an exception with its traceback, and cases that were not run", () =>
   const error = { type: "NameError", message: "name 'x' is not defined", line: 2, traceback: "Traceback: line 2" };
   const results = [
     sample({ status: "runtime_error", actual: null, error }),
-    sample({ index: 1, status: "not_run", actual: null, durationMs: null }),
+    sample({ index: 1, status: "not_run", actual: null }),
   ];
   render(<Results attempt={attempt({ verdict: "runtime_error", passedCount: 0, sampleResults: results })} />);
   expect(screen.getByText("NameError: name 'x' is not defined (line 2)")).toBeTruthy();

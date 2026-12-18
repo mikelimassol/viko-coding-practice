@@ -11,6 +11,8 @@ import { Button, ErrorMessage, VerdictBadge } from "./ui";
 /** The latest attempts at one exercise; a new `version` refreshes the list. */
 export function AttemptsTab({ slug, version }: { slug: string; version: number }) {
   const [openId, setOpenId] = useState<number | null>(null);
+  // Going back puts the focus on the attempt that was open.
+  const [lastId, setLastId] = useState<number | null>(null);
   const { data, error } = useApi<{ items: AttemptSummary[] }>(`/api/attempts?slug=${slug}&limit=20`, version);
 
   if (openId !== null) return <Attempt id={openId} onBack={() => setOpenId(null)} />;
@@ -23,7 +25,11 @@ export function AttemptsTab({ slug, version }: { slug: string; version: number }
         <li key={item.id}>
           <button
             type="button"
-            onClick={() => setOpenId(item.id)}
+            autoFocus={item.id === lastId}
+            onClick={() => {
+              setOpenId(item.id);
+              setLastId(item.id);
+            }}
             className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-2 py-2.5 text-left text-sm hover:bg-canvas"
           >
             <VerdictBadge verdict={item.verdict} />
@@ -46,8 +52,9 @@ function Attempt({ id, onBack }: { id: number; onBack: () => void }) {
   const { data, error } = useApi<AttemptDetail>(`/api/attempts/${id}`);
   return (
     <div className="space-y-4">
-      <Button onClick={onBack}>Back to attempts</Button>
+      <Button autoFocus onClick={onBack}>Back to attempts</Button>
       {error && <ErrorMessage>{error.message}</ErrorMessage>}
+      {!data && !error && <p className="text-muted">Loading attempt…</p>}
       {data && (
         <>
           <Results attempt={data} />

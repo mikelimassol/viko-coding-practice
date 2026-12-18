@@ -29,6 +29,7 @@ export function SolutionDialog({ slug, onClose }: { slug: string; onClose: () =>
       <div className="mt-4 max-h-[60vh] overflow-auto rounded-md border border-line">
         {error && <ErrorMessage>{error.message}</ErrorMessage>}
         {data && <CodeEditor value={data.code} />}
+        {!data && !error && <p className="p-3 text-muted">Loading solution…</p>}
       </div>
       <DialogActions>
         <Button onClick={onClose}>Close</Button>

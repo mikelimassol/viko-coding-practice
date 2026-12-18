@@ -395,7 +395,14 @@ def main() -> None:
         entry = entries[slug]
         if entry.get("status") == "deprecated":
             raise SystemExit(f"{slug} is deprecated in the Exercism track; remove it from CURATED")
-        metadata, files, skipped = build_exercise(options.track, slug, pattern, topics, entry, ORDER_START + index)
+        metadata, files, skipped = build_exercise(
+            track=options.track,
+            slug=slug,
+            pattern=pattern,
+            topics=topics,
+            track_entry=entry,
+            order=ORDER_START + index,
+        )
         target = options.dest / slug
         if target.exists():
             shutil.rmtree(target)

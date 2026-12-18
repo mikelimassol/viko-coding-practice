@@ -5,13 +5,13 @@ import { VerdictBadge, verdictTone } from "./ui";
 
 /** What a Run or Submit found: one just judged, or a stored attempt. */
 export function Results({ attempt }: { attempt: AttemptDetail }) {
-  const { verdict, kind, passedCount, totalCount, durationMs, syntaxError, sampleResults, hiddenSummary } = attempt;
+  const { verdict, kind, durationMs, syntaxError, sampleResults, hiddenSummary } = attempt;
   return (
     <div className="space-y-4">
-      <div role="status" className={`rounded-md px-4 py-3 ${verdictTone(verdict)}`}>
+      <div className={`rounded-md px-4 py-3 ${verdictTone(verdict)}`}>
         <strong className="text-lg">{VERDICTS[verdict]}</strong>
         <span className="ml-3 text-sm">
-          {passedCount} of {totalCount} cases passed in {durationMs} ms
+          {passedText(attempt)} in {durationMs} ms
         </span>
       </div>
       {kind === "run" && verdict === "accepted" && (
@@ -32,6 +32,10 @@ export function Results({ attempt }: { attempt: AttemptDetail }) {
       {hiddenSummary && <HiddenCases summary={hiddenSummary} />}
     </div>
   );
+}
+
+export function passedText({ passedCount, totalCount }: AttemptDetail): string {
+  return `${passedCount} of ${totalCount} cases passed`;
 }
 
 function position(line: number | null, column: number | null = null): string {

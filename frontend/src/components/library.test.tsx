@@ -58,7 +58,7 @@ test.each([
 });
 
 test("starts from the filters in the URL and ignores unknown ones", async () => {
-  navigation.search = "q=gram&difficulty=easy&pattern=nonsense";
+  navigation.search = "q=gram&difficulty=easy&pattern=nonsense&topic=nonsense";
   render(<Library />);
   await screen.findByRole("link", { name: "Anagram" });
   expect(titles()).toEqual(["Anagram", "Pangram"]);

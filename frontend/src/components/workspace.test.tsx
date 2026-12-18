@@ -45,7 +45,9 @@ afterEach(() => {
 
 const editor = () => screen.findByLabelText<HTMLTextAreaElement>("Code");
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+const button = (name: string) => screen.getByRole("button", { name });
+// aria-disabled rather than disabled, so a button keeps the focus while it is off.
+const isOff = (name: string) => button(name).getAttribute("aria-disabled") === "true";
 
 async function open(routes?: Routes) {
   const calls = stub(routes);
@@ -82,13 +84,24 @@ test("runs the current code and shows the result", async () => {
   const { calls, code } = await open();
   fireEvent.change(code, { target: { value: "new code" } });
   click("Run");
-  expect(button("Running…").disabled).toBe(true);
-  expect(button("Submit").disabled).toBe(true);
+  expect(isOff("Running…")).toBe(true);
+  expect(isOff("Submit")).toBe(true);
   expect(await screen.findByText("Accepted")).toBeTruthy();
   expect(calls.find((call) => call.key === RUN)?.body).toEqual({ code: "new code" });
   expect(screen.getByText("Saved")).toBeTruthy();
-  expect(button("Run").disabled).toBe(false);
+  expect(isOff("Run")).toBe(false);
   expect(screen.getByText("Attempted")).toBeTruthy();
+});
+
+test("running keeps the focus and announces the verdict", async () => {
+  await open();
+  const live = screen.getByTestId("verdict");
+  expect(live.getAttribute("role")).toBe("status");
+  button("Run").focus();
+  click("Run");
+  expect(document.activeElement).toBe(button("Running…"));
+  await waitFor(() => expect(live.textContent).toBe("Accepted, 2 of 2 cases passed"));
+  expect(document.activeElement).toBe(button("Run"));
 });
 
 test("an accepted submit marks the problem as solved", async () => {
@@ -114,12 +127,13 @@ test("an unavailable runner disables Run and Submit until it is back", async () 
     [STATUS]: () => Response.json({ available, reason: available ? null : "Docker is not reachable" }),
   });
   expect(await screen.findByText(SETUP)).toBeTruthy();
-  expect(button("Run").disabled).toBe(true);
-  expect(button("Submit").disabled).toBe(true);
+  expect(isOff("Run")).toBe(true);
+  expect(isOff("Submit")).toBe(true);
   fireEvent.keyDown(code, { key: "Enter", metaKey: true });
+  click("Run");
   available = true;
   click("Check again");
-  await waitFor(() => expect(button("Run").disabled).toBe(false));
+  await waitFor(() => expect(isOff("Run")).toBe(false));
   expect(screen.queryByText(SETUP)).toBeNull();
   expect(calls.some((call) => call.key === RUN)).toBe(false);
 });
@@ -192,8 +206,10 @@ test("the Attempts tab lists attempts, refreshes after a run and opens one read-
   expect((await panel.findByLabelText<HTMLTextAreaElement>("Code")).value).toBe("old code");
   expect(panel.getByText("9")).toBeTruthy();
   expect(code.value).toBe(EXERCISE.starter);
-  fireEvent.click(panel.getByRole("button", { name: "Back to attempts" }));
-  expect(await panel.findByRole("button", { name: /Wrong answer/ })).toBeTruthy();
+  const back = panel.getByRole("button", { name: "Back to attempts" });
+  expect(document.activeElement).toBe(back);
+  fireEvent.click(back);
+  expect(document.activeElement).toBe(panel.getByRole("button", { name: /Wrong answer/ }));
 });
 
 test("the arrow keys move between tabs", async () => {

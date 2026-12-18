@@ -41,7 +41,6 @@ export type ExerciseDetail = ExerciseSummary & {
   samples: SampleCase[];
   draft: string | null;
   source: Source | null;
-  timeLimitMs: number;
 };
 
 export type SampleResult = {
@@ -53,7 +52,6 @@ export type SampleResult = {
   actual: unknown;
   error: { type: string; message: string; line: number | null; traceback: string } | null;
   stdout: string;
-  durationMs: number | null;
 };
 
 export type HiddenSummary = {

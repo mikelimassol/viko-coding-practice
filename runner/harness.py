@@ -480,7 +480,9 @@ def run_cases(
                 time_limit_s=time_limit_s,
                 capture_path=capture_path,
             )
-            result["stdout"] = f"{load_output}{result['stdout']}"[:OUTPUT_LIMIT]
+            output = f"{load_output}{result['stdout']}".encode()
+            # A character split by the cut is dropped.
+            result["stdout"] = output[:OUTPUT_LIMIT].decode(errors="ignore")
             load_output = ""
             emit(result)
             if result["status"] == "timeout":

@@ -6,14 +6,14 @@ import { useEffect, useEffectEvent, useState, useSyncExternalStore, type Keyboar
 import { api, ApiError } from "@/lib/api";
 import { DraftSaver } from "@/lib/autosave";
 import { callText, python } from "@/lib/format";
-import { DIFFICULTIES } from "@/lib/labels";
+import { DIFFICULTIES, VERDICTS } from "@/lib/labels";
 import type { AttemptDetail, ExerciseDetail, Kind, RunnerStatus } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { AttemptsTab } from "./attempts-tab";
 import { CodeEditor } from "./code-editor";
 import { Description } from "./description";
 import { Dialog, DialogActions } from "./dialog";
-import { Output, Results } from "./results";
+import { Output, passedText, Results } from "./results";
 import { SolutionDialog } from "./solution-dialog";
 import { Button, ErrorMessage, StatusBadge } from "./ui";
 
@@ -51,10 +51,9 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   const [attempts, setAttempts] = useState(0);
   const [status, setStatus] = useState(exercise.status);
   const [dialog, setDialog] = useState<"reset" | "solution" | null>(null);
-  const runner = useApi<RunnerStatus>("/api/runner/status");
-  const reloadRunner = runner.reload;
+  const { data: runner, reload: reloadRunner } = useApi<RunnerStatus>("/api/runner/status");
   // An unknown status leaves the buttons on: a run then reports the problem itself.
-  const runnerDown = runner.data?.available === false;
+  const runnerDown = runner?.available === false;
 
   useEffect(() => {
     const flush = () => saver.flush();
@@ -131,7 +130,12 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
             <Button onClick={() => setDialog("solution")}>Show solution</Button>
             <SaveIndicator saver={saver} />
             <div className="ml-auto flex gap-2">
-              <Button onClick={() => judge("run")} disabled={blocked} title="Ctrl or Cmd + Enter">
+              <Button
+                onClick={() => judge("run")}
+                disabled={blocked}
+                title="Ctrl or Cmd + Enter"
+                aria-keyshortcuts="Control+Enter Meta+Enter"
+              >
                 {judging === "run" ? "Running…" : "Run"}
               </Button>
               <Button
@@ -139,6 +143,7 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
                 onClick={() => judge("submit")}
                 disabled={blocked}
                 title="Ctrl or Cmd + Shift + Enter"
+                aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
               >
                 {judging === "submit" ? "Submitting…" : "Submit"}
               </Button>
@@ -147,7 +152,7 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
           {runnerDown && (
             <div role="status" className="flex items-center gap-3 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">
               <p>
-                {`Code runner unavailable: ${runner.data?.reason}. Start Docker and run scripts/start-mac.sh (it builds the runner image).`}
+                {`Code runner unavailable: ${runner?.reason}. Start Docker and run scripts/start-mac.sh (it builds the runner image).`}
               </p>
               <Button onClick={reloadRunner}>Check again</Button>
             </div>
@@ -155,6 +160,10 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
           <div className="h-96 shrink-0 overflow-hidden rounded-md border border-line bg-white lg:h-auto lg:min-h-0 lg:flex-3 lg:shrink">
             <CodeEditor value={code} onChange={edit} />
           </div>
+          {/* Always on the page, because a live region that arrives with its text is often not announced. */}
+          <p role="status" data-testid="verdict" className="sr-only">
+            {result && !judging && `${VERDICTS[result.verdict]}, ${passedText(result)}`}
+          </p>
           <section aria-label="Results" aria-busy={judging !== null} className="space-y-3 lg:min-h-0 lg:flex-2 lg:overflow-y-auto">
             {/* The banner above already says the same when the runner is down. */}
             {failure && !runnerDown && <ErrorMessage>{failure}</ErrorMessage>}

@@ -59,11 +59,13 @@ export function Library() {
 
   const { items } = data;
   const topics = [...new Set(items.flatMap((item) => item.topics))].sort();
+  // Topics come from the data, so one from an old link can only be checked here.
+  const topic = topics.includes(filters.topic) ? filters.topic : "";
   const patterns = Object.keys(PATTERNS).filter((pattern) => items.some((item) => item.pattern === pattern));
   const shown = items.filter(
     (item) =>
       (!filters.difficulty || item.difficulty === filters.difficulty) &&
-      (!filters.topic || item.topics.includes(filters.topic)) &&
+      (!topic || item.topics.includes(topic)) &&
       (!filters.pattern || item.pattern === filters.pattern) &&
       item.title.toLowerCase().includes(filters.q.trim().toLowerCase()),
   );
@@ -81,7 +83,7 @@ export function Library() {
             type="search"
             value={filters.q}
             onChange={(event) => change({ q: event.target.value })}
-            className="mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 font-normal"
+            className="mt-1 block w-full rounded-md border border-control bg-white px-3 py-2 font-normal"
           />
         </label>
         <Select
@@ -92,9 +94,9 @@ export function Library() {
         />
         <Select
           label="Topic"
-          value={filters.topic}
-          options={topics.map((topic) => [topic, topicLabel(topic)])}
-          onChange={(topic) => change({ topic })}
+          value={topic}
+          options={topics.map((option) => [option, topicLabel(option)])}
+          onChange={(value) => change({ topic: value })}
         />
         <Select
           label="Pattern"
@@ -142,7 +144,7 @@ function Select({ label, value, options, onChange }: SelectProps) {
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 block rounded-md border border-line bg-white px-3 py-2 font-normal"
+        className="mt-1 block rounded-md border border-control bg-white px-3 py-2 font-normal"
       >
         <option value="">All</option>
         {options.map(([option, text]) => (

@@ -127,7 +127,7 @@ function TextField({ id, label, value, onChange, error, hint, type = "text", aut
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={Boolean(error)}
         aria-describedby={described}
-        className="mt-1 w-full rounded-md border border-line bg-white px-3 py-2 focus:border-accent aria-invalid:border-error"
+        className="mt-1 w-full rounded-md border border-control bg-white px-3 py-2 focus:border-accent aria-invalid:border-error"
       />
       {error && (
         <p id={`${id}-error`} className="mt-1 text-sm text-error">

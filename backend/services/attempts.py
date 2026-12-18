@@ -175,13 +175,13 @@ def judge_and_record(
         RunnerUnavailableError: If the runner is unavailable or fails; nothing is
             saved.
     """
+    with session_scope(engine=engine) as session:
+        received_at = current_time(session=session)
     status = sandbox.status()
     if not status.available:
         raise RunnerUnavailableError(
             reason=status.reason or "the runner is unavailable"
         )
-    with session_scope(engine=engine) as session:
-        received_at = current_time(session=session)
     outcome = _outcome(
         sandbox=sandbox,
         exercise=exercise,

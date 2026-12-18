@@ -25,7 +25,6 @@ export const EXERCISE: ExerciseDetail = {
     originalSource: "Wikipedia",
     originalSourceUrl: null,
   },
-  timeLimitMs: 2000,
 };
 
 export const sample = (rest: Partial<SampleResult> = {}): SampleResult => ({
@@ -37,7 +36,6 @@ export const sample = (rest: Partial<SampleResult> = {}): SampleResult => ({
   actual: 1,
   error: null,
   stdout: "",
-  durationMs: 3,
   ...rest,
 });
 
