@@ -1,0 +1,203 @@
+"""The runner harness: case execution, capture and serialisation (in-process)."""
+
+import importlib.util
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+HARNESS_PATH = Path(__file__).resolve().parents[3] / "runner" / "harness.py"
+
+
+def _load() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("harness", HARNESS_PATH)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+harness = _load()
+
+
+def case(index: int, function: str, args: dict[str, Any]) -> dict[str, Any]:
+    """Build one payload case."""
+    return {"index": index, "function": function, "args": args}
+
+
+def run(
+    code: str,
+    cases: list[dict[str, Any]],
+    tmp_path: Path,
+    time_limit_ms: int = 1000,
+) -> list[dict[str, Any]]:
+    """Run cases in-process and return the emitted results."""
+    results: list[dict[str, Any]] = []
+    harness.run_cases(
+        {"code": code, "timeLimitMs": time_limit_ms, "support": [], "cases": cases},
+        results.append,
+        str(tmp_path),
+    )
+    return results
+
+
+def test_value_case_returns_serialised_value(tmp_path: Path) -> None:
+    results = run(
+        "def f(a, b): return (a, b)", [case(0, "f", {"x": 1, "y": [2]})], tmp_path
+    )
+    result = results[0]
+    assert result.pop("durationMs") >= 0
+    assert result == {
+        "index": 0,
+        "status": "ok",
+        "value": [1, [2]],
+        "stdout": "",
+        "error": None,
+    }
+
+
+def test_args_are_positional_in_listed_order(tmp_path: Path) -> None:
+    code = "def f(b, a): return b - a"
+    results = run(code, [case(0, "f", {"first": 5, "second": 2})], tmp_path)
+    assert results[0]["value"] == 3
+
+
+def test_ref_arg_resolves_exported_name(tmp_path: Path) -> None:
+    code = "LIMIT = 3\ndef f(n): return n"
+    results = run(code, [case(0, "f", {"n": {"$ref": "LIMIT"}})], tmp_path)
+    assert results[0]["value"] == 3
+
+
+def test_exception_reports_type_message_and_line(tmp_path: Path) -> None:
+    code = 'def f():\n    raise ValueError("value not in array")'
+    result = run(code, [case(0, "f", {})], tmp_path)[0]
+    assert result["status"] == "error"
+    assert result["error"]["type"] == "ValueError"
+    assert result["error"]["message"] == "value not in array"
+    assert result["error"]["line"] == 2
+    assert "<solution>" in result["error"]["traceback"]
+
+
+def test_exception_without_args_has_empty_message(tmp_path: Path) -> None:
+    result = run("def f(): raise KeyError()", [case(0, "f", {})], tmp_path)[0]
+    assert result["error"]["message"] == ""
+
+
+def test_timeout_stops_after_first_timed_out_case(tmp_path: Path) -> None:
+    code = "def f():\n    while True: pass"
+    results = run(
+        code, [case(i, "f", {}) for i in range(3)], tmp_path, time_limit_ms=100
+    )
+    assert [r["status"] for r in results] == ["timeout"]
+
+
+def test_module_error_fails_first_case_only(tmp_path: Path) -> None:
+    results = run("1/0", [case(0, "f", {}), case(1, "f", {})], tmp_path)
+    assert len(results) == 1
+    assert results[0]["index"] == 0
+    assert results[0]["error"]["type"] == "ZeroDivisionError"
+
+
+def test_system_exit_is_an_error(tmp_path: Path) -> None:
+    result = run("def f(): raise SystemExit(3)", [case(0, "f", {})], tmp_path)[0]
+    assert result["status"] == "error"
+    assert result["error"]["type"] == "SystemExit"
+
+
+def test_missing_function_is_name_error(tmp_path: Path) -> None:
+    result = run("x = 1", [case(0, "f", {})], tmp_path)[0]
+    assert result["status"] == "error"
+    assert result["error"]["type"] == "NameError"
+
+
+def test_stdout_is_captured_per_case_and_cut_at_4kb(tmp_path: Path) -> None:
+    code = "def f(n):\n    if n: print('x' * 10_000)\n    return n"
+    results = run(code, [case(0, "f", {"n": 1}), case(1, "f", {"n": 0})], tmp_path)
+    assert len(results[0]["stdout"]) == 4096
+    assert results[1]["stdout"] == ""
+
+
+def test_printed_result_line_is_only_stdout(tmp_path: Path) -> None:
+    fake = '{"index": 0, "status": "ok", "value": 3}'
+    code = f"def f():\n    print({fake!r})\n    return 1"
+    result = run(code, [case(0, "f", {})], tmp_path)[0]
+    assert result["value"] == 1
+    assert "status" in result["stdout"]
+
+
+def test_write_past_file_size_limit_is_an_ordinary_error_and_later_cases_run(
+    tmp_path: Path,
+) -> None:
+    import resource
+
+    soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (65536, hard))
+    try:
+        code = "def f(n):\n    print('x' * n)\n    return n"
+        results = run(
+            code,
+            [case(0, "f", {"n": 500_000}), case(1, "f", {"n": 3})],
+            tmp_path,
+        )
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (soft, hard))
+    assert results[0]["status"] == "error"
+    assert results[0]["error"]["type"] == "OSError"
+    assert results[1]["status"] == "ok"
+    assert results[1]["stdout"] == "xxx\n"
+
+
+def test_fds_are_restored_after_run(tmp_path: Path) -> None:
+    import os
+
+    before = os.fstat(1)
+    run("def f(): print('hi')", [case(0, "f", {})], tmp_path)
+    after = os.fstat(1)
+    assert (before.st_ino, before.st_dev) == (after.st_ino, after.st_dev)
+
+
+def _generator() -> object:
+    return (i for i in range(3))
+
+
+def _self_containing() -> list[object]:
+    items: list[object] = [1]
+    items.append(items)
+    return items
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ((1, 2), [1, 2]),
+        ({3, 1}, [1, 3]),
+        (True, True),
+        (float("nan"), {"__repr__": "nan"}),
+        ({1: "a"}, {"__repr__": "{1: 'a'}"}),
+        ({"a": (1, {2})}, {"a": [1, [2]]}),
+    ],
+)
+def test_serialise(value: object, expected: object) -> None:
+    assert harness.serialise(value) == expected
+
+
+def test_serialise_generator_is_repr_only() -> None:
+    out = harness.serialise(_generator())
+    assert list(out) == ["__repr__"]
+
+
+def test_serialise_self_containing_list_terminates() -> None:
+    out = harness.serialise(_self_containing())
+    assert out[0] == 1
+    assert list(out[1]) == ["__repr__"]
+
+
+def test_serialise_user_class_instance(tmp_path: Path) -> None:
+    code = (
+        "class P:\n    def __init__(self):\n        self.x = 1\n        self._h = 2\n"
+        "def f(): return P()"
+    )
+    result = run(code, [case(0, "f", {})], tmp_path)[0]
+    assert result["value"] == {"__class__": "P", "x": 1}

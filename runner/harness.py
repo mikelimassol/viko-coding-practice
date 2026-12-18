@@ -1,13 +1,282 @@
-"""Placeholder runner harness: echoes stdin back as one JSON line (replaced in Task 4)."""
+"""Sandbox harness: runs user code against cases and reports one JSON result per case.
 
+Runs as ``python -I -S`` inside the locked-down runner container, with the
+standard library only. The payload arrives as JSON on stdin; each result is one
+JSON line on fd 3, which ``main`` points at the container's real stdout so user
+output (fds 1 and 2) can be captured separately and can never forge a result.
+"""
+
+import io
 import json
+import math
+import os
+import signal
 import sys
+import time
+import traceback
+from collections.abc import Callable
+from types import FrameType
+from typing import Any
+
+SOLUTION_FILE = "<solution>"
+OUTPUT_LIMIT = 4096
+TRACEBACK_LIMIT = 4096
+MAX_DEPTH = 100
+RESULT_FD = 3
+
+
+class _CaseTimeout(BaseException):  # noqa: N818
+    """Raised by the timer; a BaseException so user code's ``except Exception`` can't eat it."""
+
+
+def _on_alarm(signum: int, frame: FrameType | None) -> None:
+    """Signal handler for the per-case timer."""
+    raise _CaseTimeout
+
+
+def _repr_value(value: object) -> dict[str, str]:
+    """Return the ``__repr__`` fallback form for a value."""
+    try:
+        text = repr(value)
+    except BaseException as exc:  # noqa: BLE001
+        if isinstance(exc, _CaseTimeout):
+            raise
+        text = f"<unrepresentable {type(value).__name__}>"
+    return {"__repr__": text[:OUTPUT_LIMIT]}
+
+
+def serialise(value: object) -> object:
+    """Turn a returned value into plain JSON data.
+
+    Args:
+        value: Whatever the user's function returned.
+
+    Returns:
+        JSON-safe data: lists for tuples, sorted lists for sets, ``__class__``
+        dicts for the user's own class instances, and ``{"__repr__": ...}`` for
+        everything else (including cycles, non-finite floats and deep nesting).
+    """
+    return _serialise(value=value, depth=0, path=set())
+
+
+def _serialise(*, value: object, depth: int, path: set[int]) -> object:
+    """Recursive worker for ``serialise``; ``path`` holds the ids being visited."""
+    if value is None or isinstance(value, bool | int | str):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else _repr_value(value)
+    if depth >= MAX_DEPTH or id(value) in path:
+        return _repr_value(value)
+    path.add(id(value))
+    try:
+        if isinstance(value, list | tuple):
+            return [_serialise(value=item, depth=depth + 1, path=path) for item in value]
+        if isinstance(value, set | frozenset):
+            try:
+                ordered = sorted(value)
+            except TypeError:
+                ordered = sorted(value, key=repr)
+            return [_serialise(value=item, depth=depth + 1, path=path) for item in ordered]
+        if isinstance(value, dict):
+            if all(isinstance(key, str) for key in value):
+                return {
+                    key: _serialise(value=item, depth=depth + 1, path=path)
+                    for key, item in value.items()
+                }
+            return _repr_value(value)
+        if type(value).__module__ == "solution":
+            attributes = getattr(value, "__dict__", {})
+            result: dict[str, object] = {"__class__": type(value).__name__}
+            for name, item in attributes.items():
+                if isinstance(name, str) and not name.startswith("_"):
+                    result[name] = _serialise(value=item, depth=depth + 1, path=path)
+            return result
+        return _repr_value(value)
+    finally:
+        path.discard(id(value))
+
+
+def resolve_args(args: dict[str, object], namespace: dict[str, object]) -> list[object]:
+    """Return the argument values in listed order, resolving ``{"$ref": NAME}``.
+
+    Args:
+        args: The case's arguments, in signature order (names are ignored).
+        namespace: The user's namespace, for ``$ref`` lookups.
+
+    Returns:
+        The positional arguments.
+    """
+    resolved: list[object] = []
+    for value in args.values():
+        if isinstance(value, dict) and set(value) == {"$ref"}:
+            resolved.append(namespace[str(value["$ref"])])
+        else:
+            resolved.append(value)
+    return resolved
+
+
+def _error_info(exc: BaseException) -> dict[str, object]:
+    """Describe an exception: type, message, last solution line and solution frames."""
+    frames = [
+        frame
+        for frame in traceback.extract_tb(exc.__traceback__)
+        if frame.filename == SOLUTION_FILE
+    ]
+    try:
+        message = str(exc.args[0]) if exc.args else ""
+    except BaseException:  # noqa: BLE001
+        message = ""
+    return {
+        "type": type(exc).__name__,
+        "message": message,
+        "line": frames[-1].lineno if frames else None,
+        "traceback": "".join(traceback.format_list(frames))[:TRACEBACK_LIMIT],
+    }
+
+
+def _read_capture(path: str) -> str:
+    """Return the first 4 KB of a capture file, decoded leniently."""
+    with open(path, "rb") as handle:
+        return handle.read(OUTPUT_LIMIT).decode("utf-8", errors="replace")
+
+
+def _run_one(
+    *,
+    call: Callable[[], object],
+    index: int,
+    time_limit_s: float,
+    capture_path: str,
+) -> dict[str, object]:
+    """Run one case with fds 1 and 2 captured and the timer armed."""
+    # A fresh file per case (O_TRUNC), so one case's output never eats the next
+    # case's budget. The container's fsize ulimit is 1 MB; main() ignores SIGXFSZ
+    # so a write past it raises OSError in the user's code instead of killing us.
+    capture_fd = os.open(capture_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    saved_out, saved_err = os.dup(1), os.dup(2)
+    old_stdout, old_stderr = sys.stdout, sys.stderr
+    status = "ok"
+    value: object = None
+    error: dict[str, object] | None = None
+    started = time.perf_counter()
+    try:
+        os.dup2(capture_fd, 1)
+        os.dup2(capture_fd, 2)
+        sys.stdout = io.TextIOWrapper(
+            io.FileIO(1, "w", closefd=False),
+            encoding="utf-8",
+            errors="replace",
+            write_through=True,
+        )
+        sys.stderr = io.TextIOWrapper(
+            io.FileIO(2, "w", closefd=False),
+            encoding="utf-8",
+            errors="replace",
+            write_through=True,
+        )
+        signal.setitimer(signal.ITIMER_REAL, time_limit_s)
+        try:
+            value = serialise(call())
+        except _CaseTimeout:
+            status = "timeout"
+        except BaseException as exc:  # noqa: BLE001
+            status = "error"
+            error = _error_info(exc)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+    except _CaseTimeout:
+        status = "timeout"
+    finally:
+        sys.stdout, sys.stderr = old_stdout, old_stderr
+        os.dup2(saved_out, 1)
+        os.dup2(saved_err, 2)
+        for descriptor in (saved_out, saved_err, capture_fd):
+            os.close(descriptor)
+    duration_ms = round((time.perf_counter() - started) * 1000)
+    result: dict[str, object] = {
+        "index": index,
+        "status": status,
+        "stdout": _read_capture(capture_path),
+        "error": error,
+        "durationMs": duration_ms,
+    }
+    if status == "ok":
+        result["value"] = value
+    os.unlink(capture_path)
+    return result
+
+
+def run_cases(
+    payload: dict[str, Any],
+    emit: Callable[[dict[str, object]], None],
+    capture_dir: str,
+) -> None:
+    """Execute the user's code once, then each case, emitting one result per case.
+
+    Args:
+        payload: ``{"code", "timeLimitMs", "support", "cases"}``.
+        emit: Called with each result dict.
+        capture_dir: Writable directory for the per-case output capture files.
+    """
+    cases: list[dict[str, Any]] = payload["cases"]
+    time_limit_s = payload["timeLimitMs"] / 1000
+    namespace: dict[str, object] = {"__name__": "solution"}
+    previous = signal.signal(signal.SIGALRM, _on_alarm)
+    try:
+        if not cases:
+            return
+        capture_path = os.path.join(capture_dir, "capture.out")
+
+        def load() -> object:
+            exec(compile(payload["code"], SOLUTION_FILE, "exec"), namespace)
+            return None
+
+        loaded = _run_one(
+            call=load,
+            index=cases[0]["index"],
+            time_limit_s=time_limit_s,
+            capture_path=capture_path,
+        )
+        if loaded["status"] != "ok":
+            emit(loaded)
+            return
+        for item in cases:
+
+            def call(item: dict[str, Any] = item) -> object:
+                function = namespace.get(item["function"])
+                if function is None and item["function"] not in namespace:
+                    raise NameError(f"name '{item['function']}' is not defined")
+                return function(*resolve_args(item["args"], namespace))  # type: ignore[operator]
+
+            result = _run_one(
+                call=call,
+                index=item["index"],
+                time_limit_s=time_limit_s,
+                capture_path=capture_path,
+            )
+            emit(result)
+            if result["status"] == "timeout":
+                return
+    finally:
+        signal.signal(signal.SIGALRM, previous)
+
+
+def _write_result(result: dict[str, object]) -> None:
+    """Write one result as a JSON line to the saved stdout (fd 3)."""
+    data = (json.dumps(result) + "\n").encode("utf-8")
+    while data:
+        data = data[os.write(RESULT_FD, data) :]
 
 
 def main() -> None:
-    """Read the payload from stdin and write it to stdout as one JSON line."""
+    """Read the payload from stdin and stream results to fd 3."""
     payload = json.loads(sys.stdin.read())
-    sys.stdout.write(json.dumps(payload) + "\n")
+    os.dup2(1, RESULT_FD)
+    # Ignore SIGXFSZ: past the 1 MB fsize ulimit a write must raise OSError in
+    # the user's code (an ordinary error result), not kill the harness.
+    signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+    os.environ.clear()
+    run_cases(payload, _write_result, "/tmp")
 
 
-main()
+if __name__ == "__main__":
+    main()
