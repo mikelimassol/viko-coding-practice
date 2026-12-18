@@ -30,7 +30,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v1 | 7 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
 | v1 | 8 | Timed test mode: your own time limit, no tutor or solution, best time per exercise | VCP-21 | Not started | – |
 | v1 | 9 | E2E verification and README (v1 release) | VCP-10 | Not started | – |
-| v2 | 11 | Class-based exercises: script cases, about 37 more Exercism exercises | VCP-8 | Not started | – |
+| v2 | 11 | Class-based exercises: script cases, about 37 more Exercism exercises | VCP-8 | In progress | – |
 | v3 | 12 | 52 more original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Not started | – |
 | v3 | 13 | 42 original exercises for the NeetCode 150 techniques still missing, in 6 groups | VCP-22 | Not started | – |
 | v3 | 14 | A detailed explanation of every solution, once all exercises are written | VCP-23 | Not started | – |
@@ -76,7 +76,7 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Verifying on a fresh volume without touching yours:** run a second compose project with its own port, using an override file with `ports: !override ["127.0.0.1:8012:8000"]` and `-p <name>`, then `down --volumes` on that project only. `docker compose exec -T app python -m cli reset-password <email>` reads the two passwords from stdin when piped (with a getpass warning).
 - **Frontend tests:** `next/link` drops the trailing slash outside a Next build, so tests match `href` with `/^\/login\/?$/`. There is no `user-event`; tests use `fireEvent`.
 - **Port `127.0.0.1:8002`**, because 8000 is taken by `viko-prelegal` and `pm-app-1`.
-- **Build order** (2026-12-18): the AI tutor (VCP-6) moved from v1 to the very end, because the owner starts studying only once everything is built. The next ticket is VCP-7.
+- **Build order** (2026-12-18): all the exercises first (VCP-8, VCP-11, VCP-22), then VCP-7, VCP-21, VCP-23, VCP-24, VCP-6 and finally VCP-10. The owner starts studying only once everything is built, so nothing waits on the features, and history and the tutor can handle every kind of exercise from the start.
 - **LLM:** LiteLLM with `model="openai/<LLM_MODEL>"`, `api_base=LLM_BASE_URL` and `api_key=LLM_API_KEY`, so any OpenAI-compatible provider works, OpenRouter included. An empty key disables the tutor only.
 - **Plan review** (2026-12-17): the old Phase 3 was split into a backend (VCP-4) and a UI ticket (VCP-19), and later phases were renumbered. All container settings ship with the first sandbox run. The harness stops at the first timeout, and queue time never counts toward a limit.
 - **Timed test mode** (2026-12-17): its own ticket (VCP-21) after attempt history, because it needs stored results. Practice without a clock stays the default.

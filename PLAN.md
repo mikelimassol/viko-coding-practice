@@ -580,6 +580,18 @@ A guided path through the most important exercises, to get the hang of each patt
 
 Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: build, test, review the backend diff, open the PR, and update `CLAUDE.md`. Tickets are labelled `v1`, `v2` or `v3`. Phase 12's setup and batches are subtasks of VCP-11.
 
+**Build order** (the phase numbers and version labels stay as they are): after Phase 5, all the exercises come first, then the remaining features, then the final checks.
+
+1. Phase 11 · VCP-8: class-based exercises
+2. Phase 12 · VCP-11: original pattern exercises
+3. Phase 13 · VCP-22: missing NeetCode 150 techniques
+4. Phase 7 · VCP-7: attempt history, which then handles every kind of result from the start
+5. Phase 8 · VCP-21: timed test mode
+6. Phase 14 · VCP-23: solution explanations
+7. Phase 15 · VCP-24: essentials course
+8. Phase 16 · VCP-6: AI tutor
+9. Phase 9 · VCP-10: final checks and documentation, over the finished app
+
 ## v1: the complete app with 51 exercises
 
 ### Phase 0: Project setup · VCP-1
@@ -672,8 +684,7 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [ ] Tests: unit, API, integration (best time, over-time tests, one open test, per-user isolation) and vitest (the hidden buttons, the countdown after a reload, Get help, Keep going).
 
 ### Phase 9: End-to-end verification and documentation · VCP-10
-- [ ] Playwright scenarios (§15), and the exercise page check across all 51 exercises.
-- [ ] Run the page check in CI on every PR that touches `exercises/`, `runner/` or `frontend/`.
+- [ ] Playwright scenarios (§15), and the exercise page check across every exercise.
 - [ ] The full check suite passes: backend, frontend and e2e.
 - [ ] A minimal `README.md` covering:
   - prerequisites, `.env` setup, the start and stop scripts, and the URL;
@@ -700,6 +711,7 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 - [ ] Frontend: render scripts as Python and highlight the failing step.
 - [ ] Importer: script conversion, the extra assertions, the `__class__` expected values, `scripts/exercism_manual/`, and the Phase 11 exercise list.
 - [ ] Re-import, then run the sandbox suite and the exercise page check on every exercise.
+- [ ] Run the exercise page check in CI on every PR that touches `exercises/`, `runner/`, `backend/` or `frontend/` (moved here from Phase 9, to cover the exercises still to come).
 - [ ] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
 - [ ] Tests: script validation, serialisation, `view`, `$ref`, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
 
@@ -748,7 +760,7 @@ Comes after the solution explanations.
 - [ ] Tests: unit (validation), API, vitest, and a Playwright scenario for Continue.
 
 ### Phase 16: AI tutor (§8) · VCP-6
-The last phase (it was Phase 6), so that it handles every kind of exercise from the start.
+The last feature (it was Phase 6), so that it handles every kind of exercise from the start.
 - [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
 - [ ] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
 - [ ] The `solution` action and the "Ask AI for a full solution" confirm flow.
