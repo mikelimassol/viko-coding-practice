@@ -5,6 +5,7 @@
   "topics": [
     "recursion"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "flatten",
   "exports": [
     "flatten"

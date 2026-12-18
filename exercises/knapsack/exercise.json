@@ -5,6 +5,7 @@
   "topics": [
     "dynamic-programming"
   ],
+  "pattern": "dp-2d",
   "entrypoint": "maximum_value",
   "exports": [
     "maximum_value"

@@ -135,6 +135,60 @@ def test_module_error_fails_first_case_only(tmp_path: Path) -> None:
     assert len(results) == 1
     assert results[0]["index"] == 0
     assert results[0]["error"]["type"] == "ZeroDivisionError"
+    assert results[0]["loadFailed"] is True
+
+
+def test_case_error_is_not_a_load_failure(tmp_path: Path) -> None:
+    results = run(
+        code="def f(): return 1/0",
+        cases=[case(0, "f", {}), case(1, "f", {})],
+        tmp_path=tmp_path,
+    )
+    assert [r["status"] for r in results] == ["error", "error"]
+    assert not any(r.get("loadFailed") for r in results)
+
+
+def test_top_level_output_goes_to_the_first_case(tmp_path: Path) -> None:
+    results = run(
+        code='print("loading")\ndef f(): print("called")',
+        cases=[case(0, "f", {}), case(1, "f", {})],
+        tmp_path=tmp_path,
+    )
+    assert [r["stdout"] for r in results] == ["loading\ncalled\n", "called\n"]
+
+
+def test_top_level_output_limit_counts_bytes(tmp_path: Path) -> None:
+    results = run(
+        code='print("é" * 1500)\ndef f(): print("é" * 1500)',
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )
+    stdout = results[0]["stdout"]
+    assert len(stdout.encode()) <= harness.OUTPUT_LIMIT
+    assert stdout.startswith("é" * 1500 + "\né")
+    assert "\ufffd" not in stdout
+
+
+def test_top_level_timeout_is_a_load_failure(tmp_path: Path) -> None:
+    results = run(
+        code='print("loading")\nwhile True: pass',
+        cases=[case(0, "f", {}), case(1, "f", {})],
+        tmp_path=tmp_path,
+        time_limit_ms=100,
+    )
+    assert [r["status"] for r in results] == ["timeout"]
+    assert results[0]["loadFailed"] is True
+    assert results[0]["stdout"] == "loading\n"
+
+
+def test_top_level_output_shares_the_first_case_limit(tmp_path: Path) -> None:
+    results = run(
+        code='print("a" * 4000)\ndef f(): print("b" * 4000)',
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )
+    assert len(results[0]["stdout"]) == harness.OUTPUT_LIMIT
+    assert results[0]["stdout"].startswith("a" * 4000 + "\nb")
 
 
 def test_system_exit_is_an_error(tmp_path: Path) -> None:

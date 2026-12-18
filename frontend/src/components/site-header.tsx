@@ -16,7 +16,7 @@ export function SiteHeader() {
 
   return (
     <header className="border-b border-line bg-white">
-      <div className="mx-auto flex max-w-5xl items-center gap-8 px-6 py-4">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 px-6 py-3">
         <span className="font-semibold">Viko Coding Practice</span>
         {session && (
           <>

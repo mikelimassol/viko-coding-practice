@@ -5,6 +5,7 @@
   "topics": [
     "bit-manipulation"
   ],
+  "pattern": "bit-manipulation",
   "entrypoint": "commands",
   "exports": [
     "commands"

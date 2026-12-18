@@ -6,6 +6,7 @@
     "sliding-window",
     "strings"
   ],
+  "pattern": "sliding-window",
   "entrypoint": "slices",
   "exports": [
     "slices"

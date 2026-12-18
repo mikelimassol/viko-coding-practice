@@ -6,6 +6,7 @@
     "strings",
     "parsing"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "abbreviate",
   "exports": [
     "abbreviate"

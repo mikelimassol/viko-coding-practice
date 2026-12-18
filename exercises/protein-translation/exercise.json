@@ -6,6 +6,7 @@
     "dictionaries",
     "parsing"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "proteins",
   "exports": [
     "proteins"

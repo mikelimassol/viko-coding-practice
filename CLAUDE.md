@@ -16,7 +16,7 @@ Follow the development process and the rules for keeping this file up to date in
 
 ## Implementation status
 
-The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell with a placeholder library page), the Docker stack and the start and stop scripts. Accounts are built (Phase 2, VCP-3, PR #9): email and password sign-up that closes after the first user, sign-in with a failed-attempt limit, DB-backed sessions, `/login/` and `/signup/`, the signed-out redirect, and `python -m cli reset-password`. The Run and Submit backend is built (Phase 3, VCP-4, PR #10): the exercise catalog, the exercises, attempts and runner API, the `runner/` harness image and the Docker sandbox behind `docker-proxy`. There is no library or workspace UI yet. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
+The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell), the Docker stack and the start and stop scripts. Accounts are built (Phase 2, VCP-3, PR #9): email and password sign-up that closes after the first user, sign-in with a failed-attempt limit, DB-backed sessions, `/login/` and `/signup/`, the signed-out redirect, and `python -m cli reset-password`. The Run and Submit backend is built (Phase 3, VCP-4, PR #10): the exercise catalog, the exercises, attempts and runner API, the `runner/` harness image and the Docker sandbox behind `docker-proxy`. The library and workspace UI are built (Phase 4, VCP-19, PR #12): filters and a grouped view at `/`, and at `/problem/?slug=` the prompt, editor, results, autosave, Show solution and a basic Attempts tab, with a Playwright suite in `e2e/`. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
 
 | Version | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Merged | #6 |
 | v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Merged | #9 |
 | v1 | 3 | Run and Submit backend: `binary-search` end to end through the API, sandbox, judge, `exports` rename | VCP-4 | Merged | #10 |
-| v1 | 4 | Library and workspace UI, Show solution button, Playwright and the exercise page check | VCP-19 | Not started | – |
+| v1 | 4 | Library and workspace UI, Show solution button, Playwright and the exercise page check | VCP-19 | Merged | #12 |
 | v1 | 5 | Sandbox hardening and limits | VCP-5 | Not started | – |
 | v1 | 6 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
 | v1 | 7 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
@@ -48,6 +48,8 @@ uv run --locked pytest -m "not integration and not sandbox"
 uv run --locked pytest -m integration
 uv run --locked pytest -m sandbox   # builds the runner image itself
 ```
+
+End to end, from anywhere (needs Docker, and `npm ci` in `e2e/` once): `e2e/run.sh`, or `e2e/run.sh workspace.spec` or `e2e/run.sh exercise-pages --grep two-bucket` for a part. Filters match the full path, so a bare `workspace` matches every test. Screenshots of every exercise go to `e2e/screenshots/`.
 
 Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For `npm run dev`, set `CORS_ORIGINS=http://localhost:3000` in `.env`, restart the stack, and run it with `NEXT_PUBLIC_API_BASE=http://localhost:8002`.
 
@@ -78,10 +80,16 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Sandbox:** the app reaches Docker through a `docker-proxy` compose service and never mounts the socket itself. Expected outputs never enter the sandbox, and comparison happens in the app (PLAN.md §5).
 - **Sandbox stdin** (VCP-4): the payload goes in by attaching before the start (`create_container(stdin_open=True, tty=False)`, `attach_socket(params={"stdin": 1, "stream": 1})`, `start`, `sendall`, `shutdown(SHUT_WR)`), both directly and through `docker-proxy`. Ulimits and labels need the low-level `create_host_config` and `create_container`. Docker Desktop for Mac has no `/var/run/docker.sock` on the host, so the sandbox suite takes `DOCKER_HOST` from `docker context inspect`.
 - **Run and Submit as built** (VCP-4): `sample_results` is `json`, because `jsonb` re-sorts keys and loses the argument order. A run never overwrites a draft saved after its request arrived. The harness runs the code as a registered `solution` module, because dataclasses look it up in `sys.modules`.
+- **Library and workspace as built** (VCP-19, 2026-12-18):
+  - Autosave is `DraftSaver` in `frontend/src/lib/autosave.ts`, a class outside React. Run and Submit go through its `judge`, which waits for a save in flight, because the server stores judged code as the draft. The arrival time of a Run is taken before the runner check, so a draft saved during a slow check is kept.
+  - One `Results` component shows both a fresh result and a stored attempt, because both are the same API shape.
+  - `Button` uses `aria-disabled` instead of `disabled`, so it keeps the focus while it is off. Tests check that attribute.
+  - Patterns come from the `CURATED` table in `scripts/import_exercism.py`. `book-store` fits two patterns and is under `dp-1d`.
+  - The images in `killer-sudoku-helper` load from assets.exercism.org. The e2e suite replaces them, so it needs no network.
+- **Playwright** is pinned to 1.65.1, which uses the Chromium build already cached on this machine (1255). Raising it needs `npx playwright install chromium`. Each test signs up its own user, so tests share no state.
 - **Migration names:** pass constraint names through `op.f()`, or the naming convention adds its `ck_<table>_` prefix twice. `alembic check` does not notice, so the tests compare the exact name.
 - **Deferred from VCP-4:**
   - To VCP-5: user code can write result lines straight to fd 3 (it can't learn the expected outputs, so it only fools the owner), a container log size limit, cleanup of orphaned containers by label, and a send timeout on the attached socket. The syntax check compiles in the app, where deeply nested `try/finally` can use over 1 GB, so it needs a memory bound. Creating the first Docker client holds the sandbox lock across a network call, so a hung Docker queues requests.
-  - To VCP-19: output printed at the top level of the code is dropped. When the code fails to load, the second sample is reported as a runtime error instead of not run.
   - Not planned: ruff's `D` rules, and ruff and mypy on `runner/`; both are a repo-wide change of their own.
   - Kept on purpose: a broken pipe while sending the payload is a 503, because the harness reads all its input before any user code runs.
 

@@ -5,6 +5,7 @@
   "topics": [
     "matrix"
   ],
+  "pattern": "math-geometry",
   "entrypoint": "rectangles",
   "exports": [
     "rectangles"

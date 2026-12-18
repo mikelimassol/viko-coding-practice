@@ -6,6 +6,7 @@
     "math",
     "binary-search"
   ],
+  "pattern": "binary-search",
   "entrypoint": "square_root",
   "exports": [
     "square_root"

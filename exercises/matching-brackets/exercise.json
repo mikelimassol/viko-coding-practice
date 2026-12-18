@@ -6,6 +6,7 @@
     "stack",
     "strings"
   ],
+  "pattern": "stack",
   "entrypoint": "is_paired",
   "exports": [
     "is_paired"

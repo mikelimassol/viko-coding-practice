@@ -6,6 +6,7 @@
     "greedy",
     "math"
   ],
+  "pattern": "greedy",
   "entrypoint": "roman",
   "exports": [
     "roman"

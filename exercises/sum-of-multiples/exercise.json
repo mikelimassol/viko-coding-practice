@@ -5,6 +5,7 @@
   "topics": [
     "math"
   ],
+  "pattern": "math-geometry",
   "entrypoint": "sum_of_multiples",
   "exports": [
     "sum_of_multiples"

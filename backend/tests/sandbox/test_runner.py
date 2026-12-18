@@ -98,6 +98,22 @@ def test_infinite_loop_ends_after_one_case_limit(
     assert outcome.hidden_summary.not_run == outcome.hidden_summary.total
 
 
+def test_load_failure_leaves_later_cases_not_run(
+    judge_code: JudgeCode,
+    tmp_path: Path,
+) -> None:
+    exercise, code = probe(
+        tmp_path=tmp_path,
+        body="    return 'ok'\n",
+    )
+    outcome = judge_code(exercise, "submit", f"{code}print('loading')\n1 / 0\n")
+    assert outcome.verdict == "runtime_error"
+    assert [r.status for r in outcome.sample_results] == ["runtime_error", "not_run"]
+    assert outcome.sample_results[0].stdout == "loading\n"
+    assert outcome.hidden_summary is not None
+    assert outcome.hidden_summary.not_run == outcome.hidden_summary.total
+
+
 def test_swallowed_timeout_is_stopped_by_the_wall_clock(
     judge_code: JudgeCode,
     tmp_path: Path,

@@ -277,7 +277,7 @@ def judge(
                 case=case,
                 result=result,
             )
-            stopped = result.status == "timeout"
+            stopped = result.status == "timeout" or result.load_failed
         else:
             stopped = True
             if output.ended == "wall_clock":

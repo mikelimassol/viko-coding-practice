@@ -236,6 +236,21 @@ def test_process_exit_with_missing_results_is_a_runtime_error(tmp_path: Path) ->
     assert error.type == "SystemExit"
 
 
+def test_load_failure_leaves_every_later_case_not_run(tmp_path: Path) -> None:
+    failed = fail(0, kind="NameError").model_copy(update={"load_failed": True})
+    outcome = judge(
+        exercise=exercise_of(tmp_path=tmp_path),
+        kind="submit",
+        output=output(failed, *ALL_OK[1:]),
+    )
+    assert outcome.verdict == "runtime_error"
+    assert [s.status for s in outcome.sample_results] == ["runtime_error", "not_run"]
+    assert outcome.sample_results[1].error is None
+    assert outcome.hidden_summary is not None
+    assert outcome.hidden_summary.not_run == 3
+    assert outcome.hidden_summary.errors == 0
+
+
 def test_malformed_output_is_a_runner_error(tmp_path: Path) -> None:
     outcome = judge(
         exercise=exercise_of(tmp_path=tmp_path),

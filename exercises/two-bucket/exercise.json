@@ -5,6 +5,7 @@
   "topics": [
     "graphs"
   ],
+  "pattern": "graphs",
   "entrypoint": "measure",
   "exports": [
     "measure"

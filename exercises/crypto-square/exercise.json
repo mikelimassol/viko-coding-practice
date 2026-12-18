@@ -6,6 +6,7 @@
     "strings",
     "matrix"
   ],
+  "pattern": "math-geometry",
   "entrypoint": "cipher_text",
   "exports": [
     "cipher_text"

@@ -5,6 +5,7 @@
   "topics": [
     "parsing"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "answer",
   "exports": [
     "answer"

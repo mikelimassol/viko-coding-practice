@@ -37,6 +37,7 @@ from services.models import (
     AttemptDetail,
     Exercise,
     Kind,
+    RunnerStatus,
     SandboxOutput,
 )
 from tests.helpers import (
@@ -614,6 +615,43 @@ def test_draft_saved_during_a_run_is_kept(
         user_id=user_id,
         kind="run",
         sandbox=_busy_sandbox(on_run=autosave),
+    )
+    assert _draft_and_attempts(
+        engine=engine,
+        user_id=user_id,
+    ) == ("newer", 1)
+
+
+def test_draft_saved_during_a_slow_runner_check_is_kept(
+    engine: Engine,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user_id = _user(engine=engine)
+    sandbox = FakeSandbox(outputs=[_accepted(kind="run")])
+    check = sandbox.status
+
+    def slow_check() -> RunnerStatus:
+        with session_scope(engine=engine) as session:
+            draft.save_draft(
+                session=session,
+                user_id=user_id,
+                slug="echo",
+                code="newer",
+            )
+        return check()
+
+    monkeypatch.setattr(
+        target=sandbox,
+        name="status",
+        value=slow_check,
+    )
+    _record(
+        engine=engine,
+        exercise=_exercise(tmp_path=tmp_path),
+        user_id=user_id,
+        kind="run",
+        sandbox=sandbox,
     )
     assert _draft_and_attempts(
         engine=engine,

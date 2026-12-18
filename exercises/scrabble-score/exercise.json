@@ -6,6 +6,7 @@
     "dictionaries",
     "strings"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "score",
   "exports": [
     "score"

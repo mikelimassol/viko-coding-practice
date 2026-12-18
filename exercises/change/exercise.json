@@ -5,6 +5,7 @@
   "topics": [
     "dynamic-programming"
   ],
+  "pattern": "dp-1d",
   "entrypoint": "find_fewest_coins",
   "exports": [
     "find_fewest_coins"

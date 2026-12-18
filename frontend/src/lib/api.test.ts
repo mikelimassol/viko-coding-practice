@@ -32,6 +32,12 @@ test("throws a generic message when the server gives none", async () => {
   await expect(api("/api/thing")).rejects.toMatchObject({ status: 500, message: "Something went wrong. Try again." });
 });
 
+test("turns a validation error into its message", async () => {
+  const detail = [{ loc: ["body", "code"], msg: "Value error, code is over 20480 bytes", type: "value_error" }];
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ detail }, { status: 422 })));
+  await expect(api("/api/thing")).rejects.toMatchObject({ status: 422, message: "Code is over 20480 bytes" });
+});
+
 test("reports an unreachable server as status 0", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("offline"))));
   await expect(api("/api/thing")).rejects.toMatchObject({ status: 0 });

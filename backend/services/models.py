@@ -354,6 +354,7 @@ class HarnessResult(CamelModel):
         stdout: Captured user output.
         error: The raised exception, if any.
         duration_ms: How long the case took.
+        load_failed: Whether the code failed before any case could run.
     """
 
     index: int
@@ -362,6 +363,7 @@ class HarnessResult(CamelModel):
     stdout: str = ""
     error: RunError | None = None
     duration_ms: int
+    load_failed: bool = False
 
 
 class SandboxOutput(BaseModel):

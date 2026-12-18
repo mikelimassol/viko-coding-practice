@@ -5,6 +5,7 @@
   "topics": [
     "math"
   ],
+  "pattern": "two-pointers",
   "entrypoint": "triplets_with_sum",
   "exports": [
     "triplets_with_sum"

@@ -6,6 +6,7 @@
     "recursion",
     "strings"
   ],
+  "pattern": "math-geometry",
   "entrypoint": "say",
   "exports": [
     "say"

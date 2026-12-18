@@ -6,6 +6,7 @@
     "matrix",
     "simulation"
   ],
+  "pattern": "math-geometry",
   "entrypoint": "spiral_matrix",
   "exports": [
     "spiral_matrix"

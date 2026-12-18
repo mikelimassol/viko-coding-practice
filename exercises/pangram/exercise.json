@@ -6,6 +6,7 @@
     "strings",
     "dictionaries"
   ],
+  "pattern": "arrays-hashing",
   "entrypoint": "is_pangram",
   "exports": [
     "is_pangram"

@@ -5,6 +5,7 @@
   "topics": [
     "math"
   ],
+  "pattern": "math-geometry",
   "entrypoint": "factors",
   "exports": [
     "factors"

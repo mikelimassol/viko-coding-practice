@@ -25,6 +25,7 @@ def test_loads_every_real_exercise() -> None:
     catalog = load_catalog(root=EXERCISES_DIR)
     assert len(catalog.all()) == 51
     assert catalog.get(slug="binary-search").meta.exports == ["find"]
+    assert [e.meta.slug for e in catalog.all() if e.meta.pattern is None] == []
 
 
 def test_skips_underscore_and_dot_folders(tmp_path: Path) -> None:

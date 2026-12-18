@@ -6,6 +6,7 @@
     "math",
     "strings"
   ],
+  "pattern": "math-geometry",
   "entrypoint": "encode",
   "exports": [
     "encode",
