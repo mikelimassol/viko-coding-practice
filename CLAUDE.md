@@ -16,7 +16,7 @@ Follow the development process and the rules for keeping this file up to date in
 
 ## Implementation status
 
-The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell), the Docker stack and the start and stop scripts. Accounts are built (Phase 2, VCP-3, PR #9): email and password sign-up that closes after the first user, sign-in with a failed-attempt limit, DB-backed sessions, `/login/` and `/signup/`, the signed-out redirect, and `python -m cli reset-password`. The Run and Submit backend is built (Phase 3, VCP-4, PR #10): the exercise catalog, the exercises, attempts and runner API, the `runner/` harness image and the Docker sandbox behind `docker-proxy`. The library and workspace UI are built (Phase 4, VCP-19, PR #12): filters and a grouped view at `/`, and at `/problem/?slug=` the prompt, editor, results, autosave, Show solution and a basic Attempts tab, with a Playwright suite in `e2e/`. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
+The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell), the Docker stack and the start and stop scripts. Accounts are built (Phase 2, VCP-3, PR #9): email and password sign-up that closes after the first user, sign-in with a failed-attempt limit, DB-backed sessions, `/login/` and `/signup/`, the signed-out redirect, and `python -m cli reset-password`. The Run and Submit backend is built (Phase 3, VCP-4, PR #10): the exercise catalog, the exercises, attempts and runner API, the `runner/` harness image and the Docker sandbox behind `docker-proxy`. The library and workspace UI are built (Phase 4, VCP-19, PR #12): filters and a grouped view at `/`, and at `/problem/?slug=` the prompt, editor, results, autosave, Show solution and a basic Attempts tab, with a Playwright suite in `e2e/`. The first 8 original exercises and the tools for writing more are built (Phase 10, VCP-20, done before Phase 5). `exercises/` also holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
 
 | Version | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|---|
@@ -25,12 +25,12 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Merged | #9 |
 | v1 | 3 | Run and Submit backend: `binary-search` end to end through the API, sandbox, judge, `exports` rename | VCP-4 | Merged | #10 |
 | v1 | 4 | Library and workspace UI, Show solution button, Playwright and the exercise page check | VCP-19 | Merged | #12 |
+| v2 | 10 | 8 core pattern exercises (heaps, intervals, graphs, sliding window, two pointers) and the authoring scripts | VCP-20 | In review | TBD |
 | v1 | 5 | Sandbox hardening and limits | VCP-5 | Not started | – |
 | v1 | 6 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
 | v1 | 7 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
 | v1 | 8 | Timed test mode: your own time limit, no tutor or solution, best time per exercise | VCP-21 | Not started | – |
 | v1 | 9 | E2E verification and README (v1 release) | VCP-10 | Not started | – |
-| v2 | 10 | 8 core pattern exercises (heaps, intervals, graphs, sliding window, two pointers) and the authoring scripts | VCP-20 | Not started | – |
 | v2 | 11 | Class-based exercises: script cases, about 37 more Exercism exercises | VCP-8 | Not started | – |
 | v3 | 12 | 52 more original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Not started | – |
 | v3 | 13 | 42 original exercises for the NeetCode 150 techniques still missing, in 6 groups | VCP-22 | Not started | – |
@@ -88,6 +88,12 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
   - Patterns come from the `CURATED` table in `scripts/import_exercism.py`. `book-store` fits two patterns and is under `dp-1d`.
   - The images in `killer-sudoku-helper` load from assets.exercism.org. The e2e suite replaces them, so it needs no network.
 - **Playwright** is pinned to 1.65.1, which uses the Chromium build already cached on this machine (1255). Raising it needs `npx playwright install chromium`. Each test signs up its own user, so tests share no state.
+- **Original exercises** (VCP-20, 2026-12-18): the README has the workflow. The tools are the `backend/authoring/` package, one small file per job, behind `scripts/new_exercise.py` and `scripts/build_cases.py`.
+  - All the author's code runs in the sandbox, `generate.py` included, with the slug as its seed. The expected values come from `solution.py`.
+  - `order` is the pattern's position in the `Pattern` list (1 to 18), so originals sort by pattern ahead of the imported exercises, which start at 100.
+  - Each has an easy-to-miss rule, exactly one correct answer, and a large hidden case that a slow solution times out on. Choose a size or limit that puts `brute.py` at 3 times the limit or more, because a faster machine narrows the margin.
+  - The catalog requires 8 hidden cases when `source` is null, so `write_exercise` in the tests has a source by default.
+  - Results of one run share 512 KB, so large cases should not return large values.
 - **Migration names:** pass constraint names through `op.f()`, or the naming convention adds its `ck_<table>_` prefix twice. `alembic check` does not notice, so the tests compare the exact name.
 - **Deferred from VCP-4:**
   - To VCP-5: user code can write result lines straight to fd 3 (it can't learn the expected outputs, so it only fools the owner), a container log size limit, cleanup of orphaned containers by label, and a send timeout on the attached socket. The syntax check compiles in the app, where deeply nested `try/finally` can use over 1 GB, so it needs a memory bound. Creating the first Docker client holds the sandbox lock across a network call, so a hung Docker queues requests.
