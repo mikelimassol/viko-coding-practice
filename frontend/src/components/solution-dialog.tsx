@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useApi } from "@/lib/use-api";
 import { CodeEditor } from "./code-editor";
+import { CopyButton } from "./copy-button";
 import { Dialog, DialogActions } from "./dialog";
 import { Button, ErrorMessage } from "./ui";
 
@@ -32,6 +33,7 @@ export function SolutionDialog({ slug, onClose }: { slug: string; onClose: () =>
         {!data && !error && <p className="p-3 text-muted">Loading solution…</p>}
       </div>
       <DialogActions>
+        {data && <CopyButton text={data.code} />}
         <Button onClick={onClose}>Close</Button>
       </DialogActions>
     </Dialog>

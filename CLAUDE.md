@@ -26,7 +26,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v1 | 3 | Run and Submit backend: `binary-search` end to end through the API, sandbox, judge, `exports` rename | VCP-4 | Merged | #10 |
 | v1 | 4 | Library and workspace UI, Show solution button, Playwright and the exercise page check | VCP-19 | Merged | #12 |
 | v2 | 10 | 8 core pattern exercises (heaps, intervals, graphs, sliding window, two pointers) and the authoring scripts | VCP-20 | Merged | #14 |
-| v1 | 5 | Sandbox hardening and limits | VCP-5 | In review | #15 |
+| v1 | 5 | Sandbox hardening and limits | VCP-5 | Merged | #15 |
 | v1 | 6 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
 | v1 | 7 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
 | v1 | 8 | Timed test mode: your own time limit, no tutor or solution, best time per exercise | VCP-21 | Not started | – |
@@ -34,6 +34,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v2 | 11 | Class-based exercises: script cases, about 37 more Exercism exercises | VCP-8 | Not started | – |
 | v3 | 12 | 52 more original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Not started | – |
 | v3 | 13 | 42 original exercises for the NeetCode 150 techniques still missing, in 6 groups | VCP-22 | Not started | – |
+| v3 | 14 | A detailed explanation of every solution, once all exercises are written | VCP-23 | Not started | – |
 
 VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises. The 8 core pattern exercises in VCP-20 are different ones, moved up from v3.
 

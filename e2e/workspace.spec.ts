@@ -79,12 +79,16 @@ test("code that fails to load reports later samples as not run, with its output"
   await expect(results(page).getByText("loading", { exact: true })).toBeVisible();
 });
 
-test("Show solution asks first, and Escape closes it", async ({ page }) => {
+test("Show solution asks first, can be copied, and Escape closes it", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/problem/?slug=binary-search");
   await page.getByRole("button", { name: "Show solution" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Show solution" }).click();
   await expect(dialog.locator(".cm-content")).toContainText("def find");
+  await dialog.getByRole("button", { name: "Copy" }).click();
+  await expect(dialog.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(SOLUTION);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expectCode(page, read("binary-search", "starter.py"));

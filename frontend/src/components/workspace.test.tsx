@@ -165,6 +165,7 @@ test("show solution asks first, then shows it without touching the code", async 
   const dialog = screen.getByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: "Show solution" }));
   await waitFor(() => expect(within(dialog).getByLabelText<HTMLTextAreaElement>("Code").value).toBe("def echo(v): return v"));
+  expect(within(dialog).getByRole("button", { name: "Copy" })).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(code.value).toBe(EXERCISE.starter);
