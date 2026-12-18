@@ -11,7 +11,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from exceptions import RunnerUnavailableError
+from exceptions import (
+    RunnerBusyError,
+    RunnerUnavailableError,
+)
 from services import (
     attempts,
     draft,
@@ -243,6 +246,23 @@ def test_run_returns_503_with_setup_message_when_runner_unavailable(
     assert response.json()["detail"] == (
         "Code runner unavailable: Docker is not reachable. "
         "Start Docker and run scripts/start-mac.sh (it builds the runner image)."
+    )
+
+
+def test_run_returns_503_when_the_runner_is_busy(
+    app: FastAPI,
+    client: TestClient,
+    signed_in: None,
+    no_database: None,
+) -> None:
+    app.state.sandbox = FakeSandbox(error=RunnerBusyError())
+    response = client.post(
+        url="/api/exercises/echo/run",
+        json={"code": "def echo(value):\n    return value\n"},
+    )
+    assert response.status_code == 503
+    assert response.json()["detail"] == (
+        "Code runner busy. Wait a moment and try again."
     )
 
 

@@ -15,7 +15,7 @@ from authoring.build import build_cases  # noqa: E402
 from authoring.docker_host import docker_client  # noqa: E402
 from authoring.exceptions import AuthoringError  # noqa: E402
 from exceptions import RunnerUnavailableError  # noqa: E402
-from services.sandbox import DockerSandbox  # noqa: E402
+from runner_service.docker_sandbox import DockerSandbox  # noqa: E402
 
 
 def main() -> None:
@@ -28,7 +28,7 @@ def main() -> None:
     try:
         report = build_cases(
             folder=REPO_ROOT / "exercises" / options.slug,
-            sandbox=DockerSandbox(client_factory=docker_client),
+            sandbox=DockerSandbox(client_factory=docker_client, owner="authoring"),
             dry_run=options.dry_run,
         )
     except (AuthoringError, RunnerUnavailableError) as error:

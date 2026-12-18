@@ -53,6 +53,7 @@ class Worker:
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
+            bufsize=0,
             env={},
             # Lowest priority, so a fork bomb can't keep the supervisor waiting.
             preexec_fn=lambda: os.nice(19),
@@ -78,10 +79,9 @@ class Worker:
         started = time.monotonic()
         assert self._process.stdin is not None
         try:
-            self._process.stdin.write(
-                json.dumps({**request, "id": request_id}).encode() + b"\n"
-            )
-            self._process.stdin.flush()
+            data = json.dumps({**request, "id": request_id}).encode() + b"\n"
+            while data:
+                data = data[self._process.stdin.write(data) :]
         except OSError:
             return None
         try:

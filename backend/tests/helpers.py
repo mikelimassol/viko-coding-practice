@@ -9,7 +9,10 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from exceptions import RunnerUnavailableError
+from exceptions import (
+    RunnerBusyError,
+    RunnerUnavailableError,
+)
 from services.catalog import load_catalog
 from services.models import (
     Account,
@@ -239,7 +242,7 @@ class FakeSandbox:
         self,
         outputs: list[SandboxOutput] | None = None,
         available: bool = True,
-        error: RunnerUnavailableError | None = None,
+        error: RunnerBusyError | RunnerUnavailableError | None = None,
         on_run: Callable[[], None] | None = None,
     ) -> None:
         """Script the sandbox.
@@ -287,7 +290,7 @@ class FakeSandbox:
             The next output.
 
         Raises:
-            RunnerUnavailableError: If one was scripted.
+            Exception: The scripted error, if any.
         """
         self.runs += 1
         if self.on_run is not None:

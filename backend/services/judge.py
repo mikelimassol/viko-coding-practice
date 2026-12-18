@@ -1,6 +1,5 @@
-"""Judging: syntax pre-check and comparing sandbox results with expectations."""
+"""Judging: comparing sandbox results with expectations."""
 
-import warnings
 from collections import Counter
 from collections.abc import Hashable
 from typing import Any
@@ -31,46 +30,6 @@ _EXITED_ERROR = RunError(
     line=None,
     traceback="",
 )
-
-
-def check_syntax(code: str) -> SyntaxErrorInfo | None:
-    """Compile the code without running it.
-
-    Compiling also finds what parsing misses, such as ``return`` outside a function.
-
-    Args:
-        code: The user's code.
-
-    Returns:
-        The error's details, or None when the code compiles.
-    """
-    try:
-        # Only SyntaxWarning: the filters are shared between threads, so a race can
-        # at worst leave this one in place.
-        with warnings.catch_warnings():
-            warnings.simplefilter(
-                action="ignore",
-                category=SyntaxWarning,
-            )
-            compile(
-                source=code,
-                filename="<solution>",
-                mode="exec",
-                dont_inherit=True,
-            )
-    except SyntaxError as error:
-        return SyntaxErrorInfo(
-            message=error.msg,
-            line=error.lineno,
-            column=error.offset,
-        )
-    except (ValueError, MemoryError, RecursionError) as error:
-        return SyntaxErrorInfo(
-            message=str(error) or "Source too complex to parse",
-            line=None,
-            column=None,
-        )
-    return None
 
 
 def _comparison_key(value: Any) -> Hashable:

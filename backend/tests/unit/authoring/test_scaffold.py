@@ -7,8 +7,8 @@ import pytest
 
 from authoring.exceptions import AuthoringError
 from authoring.scaffold import scaffold
-from services.judge import check_syntax
 from services.models import ExerciseMeta
+from services.syntax import check_syntax
 
 
 def test_creates_every_file_the_author_fills_in(tmp_path: Path) -> None:

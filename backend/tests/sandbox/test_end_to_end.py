@@ -3,16 +3,12 @@
 from collections.abc import Iterator
 from pathlib import Path
 
-import docker
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 
 from main import create_app
-from services.sandbox import (
-    RUNNER_LABEL,
-    DockerSandbox,
-)
+from runner_service.docker_sandbox import DockerSandbox
 from tests.helpers import (
     REPO_ROOT,
     sign_up,
@@ -27,7 +23,7 @@ SOLUTION = (EXERCISE / "solution.py").read_text(encoding="utf-8")
 def client(
     engine: Engine,
     database_url: str,
-    runner_image: None,
+    sandbox: DockerSandbox,
     tmp_path: Path,
 ) -> Iterator[TestClient]:
     """The whole app with the real catalog, database and sandbox."""
@@ -35,16 +31,9 @@ def client(
         frontend_export=tmp_path,
         database_url=database_url,
     )
-    app.state.sandbox = DockerSandbox(client_factory=docker.from_env)
+    app.state.sandbox = sandbox
     with TestClient(app=app) as test_client:
         yield test_client
-    assert (
-        docker.from_env().containers.list(
-            all=True,
-            filters={"label": RUNNER_LABEL},
-        )
-        == []
-    )
 
 
 def test_binary_search_through_the_api(client: TestClient) -> None:
