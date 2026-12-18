@@ -457,3 +457,15 @@ class JudgeOutcome(BaseModel):
     sample_results: list[SampleResult]
     hidden_summary: HiddenSummary | None
     syntax_error: SyntaxErrorInfo | None
+
+
+class RunnerStatus(CamelModel):
+    """Whether the code runner can run code.
+
+    Attributes:
+        available: True when Docker answers and the runner image exists.
+        reason: Why it is unavailable, or None when it is available.
+    """
+
+    available: bool
+    reason: str | None

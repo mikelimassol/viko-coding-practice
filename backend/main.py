@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from os import environ
 from pathlib import Path
 
+import docker
 from fastapi import (
     FastAPI,
     HTTPException,
@@ -17,6 +18,7 @@ from api import router as api_router
 from repositories.database import create_db_engine
 from services.catalog import load_catalog
 from services.rate_limit import SlidingWindowLimiter
+from services.sandbox import DockerSandbox
 
 # Failed sign-ins allowed per email in any window (PLAN.md §10).
 SIGN_IN_FAILURE_LIMIT = 10
@@ -94,6 +96,8 @@ def create_app(
         database_url=database_url or environ["DATABASE_URL"]
     )
     app.state.catalog = load_catalog(root=exercises_dir)
+    # Lazy: nothing connects to Docker until the first status check or run.
+    app.state.sandbox = DockerSandbox(client_factory=docker.from_env)
     app.state.allow_sign_up = (
         environ.get(
             key="ALLOW_SIGNUP",

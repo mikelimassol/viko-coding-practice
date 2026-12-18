@@ -48,3 +48,20 @@ class CatalogError(Exception):
 
 class ExerciseNotFoundError(Exception):
     """No exercise has this slug."""
+
+
+class RunnerUnavailableError(Exception):
+    """The code runner can't run code: Docker is down or the image is missing.
+
+    Attributes:
+        reason: Why, in words that fit "Code runner unavailable: <reason>."
+    """
+
+    def __init__(self, reason: str) -> None:
+        """Say why the runner is unavailable.
+
+        Args:
+            reason: Why, in words that fit "Code runner unavailable: <reason>."
+        """
+        super().__init__(f"Code runner unavailable: {reason}")
+        self.reason = reason
