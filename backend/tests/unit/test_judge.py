@@ -266,6 +266,10 @@ def test_check_syntax_rejects_null_bytes() -> None:
     assert check_syntax(code="x = 1\0") is not None
 
 
+def test_check_syntax_reports_source_too_complex_to_parse() -> None:
+    assert check_syntax(code="-" * 20000 + "1") is not None
+
+
 def test_check_syntax_accepts_valid_code() -> None:
     assert check_syntax(code="x = 1\n") is None
 

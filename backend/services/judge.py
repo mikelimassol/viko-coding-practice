@@ -49,9 +49,9 @@ def check_syntax(code: str) -> SyntaxErrorInfo | None:
             line=error.lineno,
             column=error.offset,
         )
-    except ValueError as error:
+    except (ValueError, MemoryError, RecursionError) as error:
         return SyntaxErrorInfo(
-            message=str(error),
+            message=str(error) or "Source too complex to parse",
             line=None,
             column=None,
         )
