@@ -22,6 +22,7 @@ SOLUTION_FILE = "<solution>"
 OUTPUT_LIMIT = 4096
 TRACEBACK_LIMIT = 4096
 MAX_DEPTH = 100
+MAX_INT_BITS = 10_000  # json.dumps refuses ints past 4300 digits (about 14,000 bits)
 RESULT_FD = 3
 
 
@@ -29,8 +30,13 @@ class _CaseTimeout(BaseException):  # noqa: N818
     """Raised by the timer; a BaseException so user code's ``except Exception`` can't eat it."""
 
 
+_timer_fired = False
+
+
 def _on_alarm(signum: int, frame: FrameType | None) -> None:
-    """Signal handler for the per-case timer."""
+    """Signal handler for the per-case timer: records the expiry, then raises."""
+    global _timer_fired
+    _timer_fired = True
     raise _CaseTimeout
 
 
@@ -61,7 +67,9 @@ def serialise(value: object) -> object:
 
 def _serialise(*, value: object, depth: int, path: set[int]) -> object:
     """Recursive worker for ``serialise``; ``path`` holds the ids being visited."""
-    if value is None or isinstance(value, bool | int | str):
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value if value.bit_length() <= MAX_INT_BITS else _repr_value(value)
+    if value is None or isinstance(value, bool | str):
         return value
     if isinstance(value, float):
         return value if math.isfinite(value) else _repr_value(value)
@@ -154,6 +162,8 @@ def _run_one(
     capture_fd = os.open(capture_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     saved_out, saved_err = os.dup(1), os.dup(2)
     old_stdout, old_stderr = sys.stdout, sys.stderr
+    global _timer_fired
+    _timer_fired = False
     status = "ok"
     value: object = None
     error: dict[str, object] | None = None
@@ -186,11 +196,21 @@ def _run_one(
     except _CaseTimeout:
         status = "timeout"
     finally:
+        for stream in (sys.__stdout__, sys.__stderr__):
+            try:
+                if stream is not None:
+                    stream.flush()
+            except (OSError, ValueError):
+                pass
         sys.stdout, sys.stderr = old_stdout, old_stderr
         os.dup2(saved_out, 1)
         os.dup2(saved_err, 2)
         for descriptor in (saved_out, saved_err, capture_fd):
             os.close(descriptor)
+    if _timer_fired:
+        # User code can swallow the timer's exception (a bare except); the flag
+        # still records that the limit was hit.
+        status, value, error = "timeout", None, None
     duration_ms = round((time.perf_counter() - started) * 1000)
     result: dict[str, object] = {
         "index": index,
@@ -271,6 +291,12 @@ def main() -> None:
     """Read the payload from stdin and stream results to fd 3."""
     payload = json.loads(sys.stdin.read())
     os.dup2(1, RESULT_FD)
+    # From here fds 1 and 2 go nowhere between cases, so stray or late writes
+    # (a thread, a buffered sys.__stdout__) can't reach the container's stdout.
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    os.dup2(devnull, 1)
+    os.dup2(devnull, 2)
+    os.close(devnull)
     # Ignore SIGXFSZ: past the 1 MB fsize ulimit a write must raise OSError in
     # the user's code (an ordinary error result), not kill the harness.
     signal.signal(signal.SIGXFSZ, signal.SIG_IGN)

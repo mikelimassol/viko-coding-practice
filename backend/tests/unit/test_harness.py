@@ -1,6 +1,9 @@
 """The runner harness: case execution, capture and serialisation (in-process)."""
 
 import importlib.util
+import json
+import subprocess
+import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -201,3 +204,46 @@ def test_serialise_user_class_instance(tmp_path: Path) -> None:
     )
     result = run(code, [case(0, "f", {})], tmp_path)[0]
     assert result["value"] == {"__class__": "P", "x": 1}
+
+
+def test_huge_int_return_falls_back_to_repr(tmp_path: Path) -> None:
+    result = run("def f(): return 10**5000", [case(0, "f", {})], tmp_path)[0]
+    assert result["status"] == "ok"
+    assert list(result["value"]) == ["__repr__"]
+    json.dumps(result)
+
+
+def test_swallowed_timeout_is_still_a_timeout(tmp_path: Path) -> None:
+    code = "def f():\n    try:\n        while True: pass\n    except:\n        return 7"
+    results = run(code, [case(0, "f", {}), case(1, "f", {})], tmp_path, 200)
+    assert [r["status"] for r in results] == ["timeout"]
+    assert "value" not in results[0]
+
+
+def test_main_sends_stray_output_to_devnull(tmp_path: Path) -> None:
+    forged = '{"index": 0, "status": "ok", "value": 99, "stdout": "", "error": null}'
+    code = (
+        "import os, sys, threading, time\n"
+        "def late():\n    time.sleep(0.3)\n"
+        f"    os.write(1, ({forged!r} + '\\n').encode())\n"
+        "def f():\n"
+        f"    sys.__stdout__.write({forged!r} + '\\n')\n"
+        "    threading.Thread(target=late).start()\n"
+        "    return 1\n"
+    )
+    payload = {
+        "code": code,
+        "timeLimitMs": 1000,
+        "support": [],
+        "cases": [case(0, "f", {})],
+    }
+    done = subprocess.run(
+        [sys.executable, "-I", "-S", str(HARNESS_PATH)],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    lines = [json.loads(line) for line in done.stdout.splitlines()]
+    assert len(lines) == 1
+    assert lines[0]["value"] == 1
