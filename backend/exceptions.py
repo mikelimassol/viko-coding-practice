@@ -40,3 +40,11 @@ class RateLimitedError(Exception):
         """
         super().__init__(f"Rate limited; retry after {retry_after}s")
         self.retry_after = retry_after
+
+
+class CatalogError(Exception):
+    """An exercise folder is missing a file or fails validation."""
+
+
+class ExerciseNotFoundError(Exception):
+    """No exercise has this slug."""

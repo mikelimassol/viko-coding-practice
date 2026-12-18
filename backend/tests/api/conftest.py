@@ -12,6 +12,7 @@ from main import create_app
 from tests.helpers import (
     ACCOUNT,
     UNUSED_DATABASE_URL,
+    write_exercise,
 )
 
 
@@ -27,11 +28,21 @@ def frontend_export(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def app(frontend_export: Path) -> FastAPI:
+def exercises_dir(tmp_path: Path) -> Path:
+    """Write a catalog holding the minimal ``echo`` exercise."""
+    root = tmp_path / "exercises"
+    root.mkdir()
+    write_exercise(root=root)
+    return root
+
+
+@pytest.fixture
+def app(frontend_export: Path, exercises_dir: Path) -> FastAPI:
     """Build the app on a database URL that nothing answers."""
     return create_app(
         frontend_export=frontend_export,
         database_url=UNUSED_DATABASE_URL,
+        exercises_dir=exercises_dir,
     )
 
 

@@ -1,0 +1,277 @@
+"""Load and validate the exercise folders, and look exercises up."""
+
+import ast
+import json
+from pathlib import Path
+from typing import Any
+
+from pydantic import (
+    TypeAdapter,
+    ValidationError,
+)
+
+from exceptions import (
+    CatalogError,
+    ExerciseNotFoundError,
+)
+from services.models import (
+    Case,
+    Difficulty,
+    Exercise,
+    ExerciseMeta,
+    Pattern,
+    ValueCase,
+)
+
+MIN_SAMPLES = 2
+MIN_HIDDEN = 3
+
+_SAMPLES = TypeAdapter(list[ValueCase])
+_HIDDEN = TypeAdapter(list[Case])
+
+
+def defined_names(source: str) -> set[str]:
+    """List the names a module defines at top level.
+
+    Args:
+        source: Python source.
+
+    Returns:
+        Names of top-level functions, classes and assignment targets.
+    """
+    names: set[str] = set()
+    for node in ast.parse(source=source).body:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            names.add(node.name)
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                names.update(
+                    n.id for n in ast.walk(node=target) if isinstance(n, ast.Name)
+                )
+        elif isinstance(node, ast.AnnAssign | ast.AugAssign):
+            names.update(
+                n.id for n in ast.walk(node=node.target) if isinstance(n, ast.Name)
+            )
+    return names
+
+
+class Catalog:
+    """All exercises, sorted by ``order`` then slug."""
+
+    def __init__(self, exercises: list[Exercise]) -> None:
+        """Keep the exercises in library order.
+
+        Args:
+            exercises: The exercises to hold.
+        """
+        self._exercises = sorted(
+            exercises,
+            key=lambda e: (e.meta.order, e.meta.slug),
+        )
+        self._by_slug = {e.meta.slug: e for e in self._exercises}
+
+    def all(self) -> list[Exercise]:
+        """List every exercise.
+
+        Returns:
+            The exercises in library order.
+        """
+        return list(self._exercises)
+
+    def get(self, slug: str) -> Exercise:
+        """Find one exercise.
+
+        Args:
+            slug: The exercise's slug.
+
+        Returns:
+            The exercise.
+
+        Raises:
+            ExerciseNotFoundError: If no exercise has this slug.
+        """
+        try:
+            return self._by_slug[slug]
+        except KeyError:
+            raise ExerciseNotFoundError(slug) from None
+
+    def search(
+        self,
+        difficulty: Difficulty | None,
+        topic: str | None,
+        pattern: Pattern | None,
+        q: str | None,
+    ) -> list[Exercise]:
+        """Filter the exercises; each filter given must match.
+
+        Args:
+            difficulty: Required difficulty, if any.
+            topic: A topic the exercise must have, if any.
+            pattern: Required pattern, if any.
+            q: Case-insensitive substring of the title, if any.
+
+        Returns:
+            The matching exercises in library order.
+        """
+        needle = q.lower() if q else None
+        return [
+            e
+            for e in self._exercises
+            if (difficulty is None or e.meta.difficulty == difficulty)
+            and (topic is None or topic in e.meta.topics)
+            and (pattern is None or e.meta.pattern == pattern)
+            and (needle is None or needle in e.meta.title.lower())
+        ]
+
+
+def _field(error: ValidationError) -> str:
+    """Name the field of a validation error's first problem.
+
+    Args:
+        error: The error.
+
+    Returns:
+        The dotted location, and the reason.
+    """
+    first = error.errors()[0]
+    return f"{'.'.join(str(part) for part in first['loc'])}: {first['msg']}"
+
+
+def _read(path: Path) -> str:
+    """Read a text file.
+
+    Args:
+        path: The file.
+
+    Returns:
+        Its contents.
+
+    Raises:
+        CatalogError: If it cannot be read.
+    """
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise CatalogError(f"{path}: cannot read: {error}") from error
+
+
+def _read_json(path: Path) -> Any:
+    """Read and parse a JSON file.
+
+    Args:
+        path: The file.
+
+    Returns:
+        The parsed value.
+
+    Raises:
+        CatalogError: If it cannot be read or parsed.
+    """
+    try:
+        return json.loads(_read(path=path))
+    except json.JSONDecodeError as error:
+        raise CatalogError(f"{path}: invalid JSON: {error}") from error
+
+
+def _names(path: Path, source: str) -> set[str]:
+    """List the names a Python file defines.
+
+    Args:
+        path: The file, for error messages.
+        source: Its source.
+
+    Returns:
+        Its top-level names.
+
+    Raises:
+        CatalogError: If it does not parse.
+    """
+    try:
+        return defined_names(source=source)
+    except SyntaxError as error:
+        raise CatalogError(f"{path}: invalid Python: {error}") from error
+
+
+def _load_exercise(folder: Path) -> Exercise:
+    """Load and validate one exercise folder.
+
+    Args:
+        folder: The exercise folder.
+
+    Returns:
+        The exercise.
+
+    Raises:
+        CatalogError: If any file is missing or invalid.
+    """
+    meta_path = folder / "exercise.json"
+    try:
+        meta = ExerciseMeta.model_validate(_read_json(path=meta_path))
+    except ValidationError as error:
+        raise CatalogError(f"{meta_path}: {_field(error=error)}") from error
+    prompt = _read(path=folder / "prompt.md")
+    starter = _read(path=folder / "starter.py")
+    solution = _read(path=folder / "solution.py")
+    samples_path = folder / "samples.json"
+    hidden_path = folder / "hidden.json"
+    try:
+        samples = _SAMPLES.validate_python(_read_json(path=samples_path))
+    except ValidationError as error:
+        raise CatalogError(f"{samples_path}: samples: {_field(error=error)}") from error
+    try:
+        hidden = _HIDDEN.validate_python(_read_json(path=hidden_path))
+    except ValidationError as error:
+        raise CatalogError(f"{hidden_path}: hidden: {_field(error=error)}") from error
+
+    if meta.slug != folder.name:
+        raise CatalogError(f"{meta_path}: slug: {meta.slug!r} is not {folder.name!r}")
+    if meta.entrypoint not in meta.exports:
+        raise CatalogError(f"{meta_path}: entrypoint: not in exports")
+    for file_name, source in (("starter.py", starter), ("solution.py", solution)):
+        missing = set(meta.exports) - _names(path=folder / file_name, source=source)
+        if missing:
+            raise CatalogError(
+                f"{folder / file_name}: exports: {sorted(missing)} not defined"
+            )
+    if len(samples) < MIN_SAMPLES:
+        raise CatalogError(
+            f"{samples_path}: samples: need at least {MIN_SAMPLES}, got {len(samples)}"
+        )
+    if len(hidden) < MIN_HIDDEN:
+        raise CatalogError(
+            f"{hidden_path}: hidden: need at least {MIN_HIDDEN}, got {len(hidden)}"
+        )
+    for path, cases in ((samples_path, samples), (hidden_path, hidden)):
+        for index, case in enumerate(cases):
+            if case.function is not None and case.function not in meta.exports:
+                raise CatalogError(
+                    f"{path}: case {index}: function {case.function!r} is not exported"
+                )
+    return Exercise(
+        meta=meta,
+        prompt=prompt,
+        starter=starter,
+        solution=solution,
+        samples=samples,
+        hidden=hidden,
+    )
+
+
+def load_catalog(root: Path) -> Catalog:
+    """Load every exercise folder under a directory.
+
+    Folders whose names start with ``_`` or ``.`` are not exercises.
+
+    Args:
+        root: The exercises directory.
+
+    Returns:
+        The catalog.
+
+    Raises:
+        CatalogError: If any exercise is invalid.
+    """
+    folders = sorted(
+        p for p in root.iterdir() if p.is_dir() and not p.name.startswith(("_", "."))
+    )
+    return Catalog(exercises=[_load_exercise(folder=folder) for folder in folders])

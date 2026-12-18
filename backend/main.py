@@ -15,12 +15,14 @@ from fastapi.staticfiles import StaticFiles
 
 from api import router as api_router
 from repositories.database import create_db_engine
+from services.catalog import load_catalog
 from services.rate_limit import SlidingWindowLimiter
 
 # Failed sign-ins allowed per email in any window (PLAN.md §10).
 SIGN_IN_FAILURE_LIMIT = 10
 SIGN_IN_FAILURE_WINDOW_SECONDS = 15 * 60
 
+EXERCISES_DIR = Path(__file__).resolve().parent.parent / "exercises"
 FRONTEND_EXPORT = Path(__file__).resolve().parent.parent / "frontend" / "out"
 
 
@@ -58,6 +60,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app(
     frontend_export: Path = FRONTEND_EXPORT,
     database_url: str | None = None,
+    exercises_dir: Path = EXERCISES_DIR,
 ) -> FastAPI:
     """Create the app. Schema migrations run before this, in the container entrypoint.
 
@@ -69,6 +72,7 @@ def create_app(
         frontend_export: Directory containing the static frontend export.
         database_url: SQLAlchemy URL of the application database. Defaults to the
             ``DATABASE_URL`` environment variable. The engine connects lazily.
+        exercises_dir: Directory of exercise folders, loaded and validated now.
 
     Returns:
         The configured FastAPI application.
@@ -77,6 +81,7 @@ def create_app(
         KeyError: If no database URL is given and ``DATABASE_URL`` is not set.
         ValueError: If ``CORS_ORIGINS`` contains "*".
         RuntimeError: If ``frontend_export`` does not exist.
+        CatalogError: If an exercise folder is invalid.
     """
     app = FastAPI(
         title="Viko Coding Practice",
@@ -88,6 +93,7 @@ def create_app(
     app.state.engine = create_db_engine(
         database_url=database_url or environ["DATABASE_URL"]
     )
+    app.state.catalog = load_catalog(root=exercises_dir)
     app.state.allow_sign_up = (
         environ.get(
             key="ALLOW_SIGNUP",

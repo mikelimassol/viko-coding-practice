@@ -1,5 +1,7 @@
 """Values and builders shared by the backend tests."""
 
+import json
+from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -80,3 +82,66 @@ def sign_in(
         url="/api/auth/sign-in",
         json={"email": email, "password": password},
     ).status_code
+
+
+HIDDEN_SENTINEL = "hidden-sentinel-7f3a"
+
+
+def write_exercise(
+    root: Path,
+    slug: str = "echo",
+    **overrides: Any,
+) -> Path:
+    """Write a valid minimal exercise: ``echo(value)`` returns ``value``.
+
+    Args:
+        root: The exercises directory.
+        slug: The exercise's slug and folder name.
+        **overrides: ``samples``, ``hidden``, ``starter`` and ``solution`` replace
+            whole files (the case lists are dumped as JSON). Any other key
+            replaces or adds an ``exercise.json`` key, as given.
+
+    Returns:
+        The exercise folder.
+    """
+    folder = root / slug
+    folder.mkdir(parents=True)
+    meta: dict[str, Any] = {
+        "slug": slug,
+        "title": "Echo",
+        "difficulty": "easy",
+        "topics": ["strings"],
+        "entrypoint": "echo",
+        "exports": ["echo"],
+        "constraints": [],
+        "examples": [{"input": "echo(1)", "output": "1", "explanation": None}],
+        "compare": "exact",
+        "timeLimitMs": 1000,
+        "order": 1,
+        "source": None,
+    }
+    files: dict[str, Any] = {
+        "samples": [
+            {"args": {"value": 1}, "expected": 1},
+            {"args": {"value": "a"}, "expected": "a"},
+        ],
+        "hidden": [
+            {"args": {"value": 2}, "expected": 2},
+            {"args": {"value": HIDDEN_SENTINEL}, "expected": HIDDEN_SENTINEL},
+            {"args": {"value": [3]}, "expected": [3]},
+        ],
+        "starter": "def echo(value):\n    pass\n",
+        "solution": "def echo(value):\n    return value\n",
+    }
+    for key, value in overrides.items():
+        if key in files:
+            files[key] = value
+        else:
+            meta[key] = value
+    (folder / "exercise.json").write_text(data=json.dumps(meta))
+    (folder / "prompt.md").write_text(data="Return the value.\n")
+    (folder / "starter.py").write_text(data=files["starter"])
+    (folder / "solution.py").write_text(data=files["solution"])
+    for name in ("samples", "hidden"):
+        (folder / f"{name}.json").write_text(data=json.dumps(files[name]))
+    return folder
