@@ -179,3 +179,35 @@ def test_every_api_name_is_camel_case(app: FastAPI) -> None:
             )[1],
         )
     }
+
+
+@pytest.mark.parametrize(
+    argnames=("value", "allowed"),
+    argvalues=[
+        (None, False),
+        ("false", False),
+        ("true", True),
+        ("TRUE", True),
+    ],
+)
+def test_allow_signup_is_read_from_the_environment(
+    frontend_export: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    value: str | None,
+    allowed: bool,
+) -> None:
+    if value is None:
+        monkeypatch.delenv(
+            name="ALLOW_SIGNUP",
+            raising=False,
+        )
+    else:
+        monkeypatch.setenv(
+            name="ALLOW_SIGNUP",
+            value=value,
+        )
+    app = create_app(
+        frontend_export=frontend_export,
+        database_url=UNUSED_DATABASE_URL,
+    )
+    assert app.state.allow_sign_up is allowed

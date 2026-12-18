@@ -323,10 +323,10 @@ Static export, so pages take query parameters instead of dynamic routes.
 
 | Area | Behaviour |
 |---|---|
-| Sign-up | `{email, password}`. The email is trimmed, lowercased and shape-checked. The password is 8–128 characters, hashed with Argon2 (`pwdlib`). A duplicate email gives 409. Success signs the user in. |
-| Sign-up gate | Open only while `users` is empty, unless `ALLOW_SIGNUP=true`. The check runs under `pg_advisory_xact_lock`, so two first sign-ups can't both succeed. A closed sign-up gives 403. |
-| Sign-in | A wrong password and an unknown email give the same 401, and an unknown email still runs a dummy hash check. 10 failures per email in 15 minutes give 429 with `Retry-After`, from an in-process sliding window. |
-| Session | A `secrets.token_urlsafe(32)` token in the `practice_session` cookie (`httpOnly`, `SameSite=Lax`, 30 days). Only its SHA-256 hash is stored. Sign-in deletes expired sessions, and sign-out deletes the current one. |
+| Sign-up | `{email, password}`. The email is trimmed, lowercased and shape-checked. The password is 8–128 characters, hashed with Argon2 (`pwdlib`). A duplicate email gives 409. Success gives 201 with `{id, email}` and signs the user in. |
+| Sign-up gate | Open only while `users` is empty, unless `ALLOW_SIGNUP=true`. The check runs under `pg_advisory_xact_lock`, so two first sign-ups can't both succeed. A closed sign-up gives 403. `GET /api/auth/status` returns `{signupOpen}`. |
+| Sign-in | A wrong password and an unknown email give the same 401, and an unknown email still runs a dummy hash check. 10 failures per email in 15 minutes give 429 with `Retry-After` and a "Try again in N minutes" message, from an in-process sliding window. Successful sign-ins don't count. |
+| Session | A `secrets.token_urlsafe(32)` token in the `practice_session` cookie (`httpOnly`, `SameSite=Lax`, 30 days). Only its SHA-256 hash is stored. Signing in or up deletes the user's expired sessions and the browser's previous session. Sign-out deletes the current one, gives 204 and is safe to repeat. `GET /api/auth/me` returns `{id, email}`. |
 | CSRF and CORS | Same-origin, `SameSite=Lax` and JSON-only bodies. `CORS_ORIGINS` may not contain `*`. |
 | Password reset | `docker compose exec app python -m cli reset-password <email>`, which prompts for the new password and deletes the user's sessions |
 
@@ -568,17 +568,17 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 - [x] Verify: the stack starts healthy, `http://localhost:8002` serves the shell, data survives a restart, and the stop script works.
 
 ### Phase 2: Accounts (§10) · VCP-3
-- [ ] `services/auth.py`: email normalisation, password rules, Argon2 hashing, the dummy verify, and session creation and revocation.
-- [ ] The sign-up gate under `pg_advisory_xact_lock` (403 when closed, 409 for a duplicate).
-- [ ] `services/rate_limit.py`: the failed sign-in limiter on `app.state`.
-- [ ] `repositories/user.py` and `repositories/session.py`.
-- [ ] `api/auth.py` and the `practice_session` cookie.
-- [ ] The `CurrentUser` dependency on every router except health and auth, plus a `signed_in` test fixture.
-- [ ] `cli.py reset-password`.
-- [ ] Add `ALLOW_SIGNUP` to compose.
-- [ ] Frontend: `/login/`, `/signup/`, `useSession`, the 401 redirect and the header.
-- [ ] Tests: unit, API, integration (expiry, revocation, cascade, concurrent first sign-up) and vitest.
-- [ ] Verify on a fresh volume: sign up, reload, sign out, see sign-up closed, sign in, and run the reset command.
+- [x] `services/auth.py`: email normalisation, password rules, Argon2 hashing, the dummy verify, and session creation and revocation.
+- [x] The sign-up gate under `pg_advisory_xact_lock` (403 when closed, 409 for a duplicate).
+- [x] `services/rate_limit.py`: the failed sign-in limiter on `app.state`.
+- [x] `repositories/user.py` and `repositories/session.py`.
+- [x] `api/auth.py` and the `practice_session` cookie.
+- [x] The `CurrentUser` dependency on every router except health and auth, plus a `signed_in` test fixture.
+- [x] `cli.py reset-password`.
+- [x] Add `ALLOW_SIGNUP` to compose.
+- [x] Frontend: `/login/`, `/signup/`, `useSession`, the 401 redirect and the header.
+- [x] Tests: unit, API, integration (expiry, revocation, cascade, concurrent first sign-up) and vitest.
+- [x] Verify on a fresh volume: sign up, reload, sign out, see sign-up closed, sign in, and run the reset command.
 
 ### Phase 3: Run and Submit backend, `binary-search` end to end through the API · VCP-4
 - [ ] **Prototype first:** through `docker-proxy`, create a locked-down container, send a payload on stdin, read the result from its stdout, and remove it. This is the riskiest unknown, so settle it before building on it, and record the outcome in `CLAUDE.md`.

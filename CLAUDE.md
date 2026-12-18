@@ -16,13 +16,13 @@ Follow the development process and the rules for keeping this file up to date in
 
 ## Implementation status
 
-The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell with a placeholder library page), the Docker stack and the start and stop scripts. There are no accounts, exercises API or sandbox yet. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
+The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell with a placeholder library page), the Docker stack and the start and stop scripts. Accounts are built (Phase 2, VCP-3): email and password sign-up that closes after the first user, sign-in with a failed-attempt limit, DB-backed sessions, `/login/` and `/signup/`, the signed-out redirect, and `python -m cli reset-password`. There is no exercises API or sandbox yet. `exercises/` holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
 
 | Version | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|---|
 | v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged | #1, #2, #3, #5, #7, #8 |
 | v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Merged | #6 |
-| v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Not started | – |
+| v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | PR open | PR pending |
 | v1 | 3 | Run and Submit backend: `binary-search` end to end through the API, sandbox, judge, `exports` rename | VCP-4 | Not started | – |
 | v1 | 4 | Library and workspace UI, Show solution button, Playwright and the exercise page check | VCP-19 | Not started | – |
 | v1 | 5 | Sandbox hardening and limits | VCP-5 | Not started | – |
@@ -58,11 +58,18 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Reference project:** the app factory, sessions, migrations setup, Docker files and scripts follow `viko-prelegal` (`~/Workspace/projects/viko-prelegal`).
 - **Frontend:** a Next.js static export served by FastAPI, styled with Tailwind 4, with the source in `frontend/src/`. TypeScript stays on 6.0.x until `eslint-config-next` supports 7.
 - **Health check:** `/api/health` queries the database and returns 503 when it is down, so the `app` container turns unhealthy with it.
-- **Deferred from the VCP-2 review:** tests for `uq_sessions_token_hash` (VCP-3) and for the `drafts` key and `updated_at` (VCP-4), and a possible CHECK that `hidden_summary` is null for runs (VCP-4).
+- **Deferred from the VCP-2 review:** tests for the `drafts` key and `updated_at` (VCP-4), and a possible CHECK that `hidden_summary` is null for runs (VCP-4).
 - **Node image:** Docker Hub can lag behind Node releases, so check that a `node:` tag exists before raising it in the `Dockerfile`.
 - **`.env`:** `LLM_API_KEY` is the OpenAI key copied from `viko-prelegal/.env`. `POSTGRES_PASSWORD` is a fresh random hex value, so it is safe in a URL.
 - **Accounts** (2026-12-17): email and password with DB-backed sessions, modelled on `viko-prelegal`'s VIKO-7. The owner is the only user for now, so sign-up closes once the first account exists (`ALLOW_SIGNUP=true` reopens it), only failed sign-ins are rate limited, and password reset is a CLI command. Every run and submit is stored, and the history shows only submits by default.
 - **Exercises** (2026-12-17): no LeetCode or NeetCode content, because of copyright and LeetCode's terms. 51 Exercism Python exercises (MIT) are imported by `scripts/import_exercism.py`, which parses the track's tests with `ast` and never runs the clone. Keep `exercises/LICENSE-exercism`. To re-check the reference solutions, run them in a `python:3.14-slim` container with `--network none --read-only` until the sandbox suite exists. The system `python3` is 3.9, so the script keeps `from __future__ import annotations`.
+- **Accounts as built** (VCP-3): a port of `viko-prelegal`'s auth without names, address limits or the Secure cookie (the app is plain HTTP on localhost).
+  - Protected feature routers go in the `protected` list in `backend/api/__init__.py`, and a test fails if an `/api` route outside health and auth lacks `get_current_user`.
+  - The sign-up lock (`pg_advisory_xact_lock`) makes every sign-up wait its turn, so there is no separate handling for two sign-ups racing on one email.
+  - The failed sign-in limiter reserves a slot before the Argon2 check and gives it back on success, so parallel guesses can't overshoot 10. Its state is in-process and swept once per window.
+  - Signing in or up ends the browser's previous session.
+- **Verifying on a fresh volume without touching yours:** run a second compose project with its own port, using an override file with `ports: !override ["127.0.0.1:8012:8000"]` and `-p <name>`, then `down --volumes` on that project only. `docker compose exec -T app python -m cli reset-password <email>` reads the two passwords from stdin when piped (with a getpass warning).
+- **Frontend tests:** `next/link` drops the trailing slash outside a Next build, so tests match `href` with `/^\/login\/?$/`. There is no `user-event`; tests use `fireEvent`.
 - **Port `127.0.0.1:8002`**, because 8000 is taken by `viko-prelegal` and `pm-app-1`.
 - **LLM:** LiteLLM with `model="openai/<LLM_MODEL>"`, `api_base=LLM_BASE_URL` and `api_key=LLM_API_KEY`, so any OpenAI-compatible provider works, OpenRouter included. An empty key disables the tutor only.
 - **Plan review** (2026-12-17): the old Phase 3 was split into a backend (VCP-4) and a UI ticket (VCP-19), and later phases were renumbered. All container settings ship with the first sandbox run. The harness stops at the first timeout, and queue time never counts toward a limit.

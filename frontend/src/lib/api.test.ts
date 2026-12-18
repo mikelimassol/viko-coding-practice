@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { ApiError, api } from "./api";
+import { ApiError, api, onUnauthorized } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -35,4 +35,15 @@ test("throws a generic message when the server gives none", async () => {
 test("reports an unreachable server as status 0", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("offline"))));
   await expect(api("/api/thing")).rejects.toMatchObject({ status: 0 });
+});
+
+test("tells listeners about a 401 unless the caller handles it", async () => {
+  const listener = vi.fn();
+  const stop = onUnauthorized(listener);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ detail: "Sign in to continue." }, { status: 401 })));
+  await expect(api("/api/thing", { quiet401: true })).rejects.toMatchObject({ status: 401 });
+  expect(listener).not.toHaveBeenCalled();
+  await expect(api("/api/thing")).rejects.toMatchObject({ status: 401 });
+  expect(listener).toHaveBeenCalledOnce();
+  stop();
 });

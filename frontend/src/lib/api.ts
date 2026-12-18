@@ -11,16 +11,26 @@ export class ApiError extends Error {
   }
 }
 
+const unauthorizedListeners = new Set<() => void>();
+
+/** Called whenever the API answers 401, which means the session has ended. */
+export function onUnauthorized(listener: () => void) {
+  unauthorizedListeners.add(listener);
+  return () => unauthorizedListeners.delete(listener);
+}
+
 type Options = Omit<RequestInit, "body"> & {
   /** Sent as the JSON body. */
   json?: unknown;
+  /** Leave a 401 to the caller instead of signing the user out everywhere. */
+  quiet401?: boolean;
 };
 
 /**
  * Calls the API with the session cookie and JSON, and returns the parsed body (or
  * undefined for 204). Throws `ApiError` with the server's `detail` when it has one.
  */
-export async function api<T>(path: string, { json, headers, ...rest }: Options = {}): Promise<T> {
+export async function api<T>(path: string, { json, headers, quiet401 = false, ...rest }: Options = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -33,6 +43,7 @@ export async function api<T>(path: string, { json, headers, ...rest }: Options =
   } catch {
     throw new ApiError("The server could not be reached. Check that it is running and try again.", 0);
   }
+  if (response.status === 401 && !quiet401) unauthorizedListeners.forEach((listener) => listener());
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     const detail = typeof body?.detail === "string" ? body.detail : "Something went wrong. Try again.";

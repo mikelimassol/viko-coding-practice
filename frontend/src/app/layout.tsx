@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthGate } from "@/components/auth-gate";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
@@ -12,7 +13,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="antialiased">
       <body>
         <SiteHeader />
-        <main className="mx-auto max-w-5xl px-6 py-10">{children}</main>
+        <main className="mx-auto max-w-5xl px-6 py-10">
+          <AuthGate>{children}</AuthGate>
+        </main>
       </body>
     </html>
   );

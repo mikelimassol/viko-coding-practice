@@ -184,3 +184,19 @@ def test_deleting_a_user_deletes_their_rows(engine: Engine) -> None:
         for model in (UserSession, Draft, Attempt, TutorMessage):
             count = select(func.count()).select_from(model)
             assert session.scalar(statement=count) == 0
+
+
+def test_two_sessions_cannot_share_a_token_hash(engine: Engine) -> None:
+    user_id = _add_user(engine=engine)
+    with pytest.raises(expected_exception=IntegrityError) as caught:
+        with session_scope(engine=engine) as session:
+            for _ in range(2):
+                session.add(
+                    instance=UserSession(
+                        user_id=user_id,
+                        token_hash="0" * 64,
+                        expires_at=func.now(),
+                    )
+                )
+                session.flush()
+    assert "uq_sessions_token_hash" in str(caught.value)
