@@ -15,7 +15,10 @@ from repositories import (
     attempt as attempt_repository,
     draft as draft_repository,
 )
-from repositories.database import session_scope
+from repositories.database import (
+    current_time,
+    session_scope,
+)
 from repositories.models import Attempt
 from services.catalog import Catalog
 from services.judge import (
@@ -29,10 +32,8 @@ from services.models import (
     AttemptSummary,
     Exercise,
     ExerciseStatus,
-    HiddenSummary,
     JudgeOutcome,
     Kind,
-    SampleResult,
     SyntaxErrorInfo,
 )
 from services.sandbox import (
@@ -66,6 +67,33 @@ def _clean(value: Any) -> Any:
     return value
 
 
+def _summary_fields(
+    attempt: Attempt,
+    exercise: Exercise,
+) -> dict[str, Any]:
+    """Collect the fields that both views of a stored attempt show.
+
+    Args:
+        attempt: The stored row.
+        exercise: Its exercise.
+
+    Returns:
+        The fields of ``AttemptSummary``, for Pydantic to validate.
+    """
+    return {
+        "id": attempt.id,
+        "slug": attempt.exercise_slug,
+        "title": exercise.meta.title,
+        "difficulty": exercise.meta.difficulty,
+        "kind": attempt.kind,
+        "verdict": attempt.verdict,
+        "passed_count": attempt.passed_count,
+        "total_count": attempt.total_count,
+        "duration_ms": attempt.duration_ms,
+        "created_at": attempt.created_at,
+    }
+
+
 def _detail(
     attempt: Attempt,
     exercise: Exercise,
@@ -81,50 +109,17 @@ def _detail(
     Returns:
         The attempt with its code and results.
     """
-    return AttemptDetail(
-        id=attempt.id,
-        slug=attempt.exercise_slug,
-        title=exercise.meta.title,
-        difficulty=exercise.meta.difficulty,
-        kind=attempt.kind,  # type: ignore[arg-type]
-        verdict=attempt.verdict,  # type: ignore[arg-type]
-        passed_count=attempt.passed_count,
-        total_count=attempt.total_count,
-        duration_ms=attempt.duration_ms,
-        created_at=attempt.created_at,
-        code=attempt.code,
-        sample_results=[
-            SampleResult.model_validate(obj=item) for item in attempt.sample_results
-        ],
-        hidden_summary=(
-            None
-            if attempt.hidden_summary is None
-            else HiddenSummary.model_validate(obj=attempt.hidden_summary)
-        ),
-        syntax_error=syntax_error,
-    )
-
-
-def _summary(
-    attempt: Attempt,
-    exercise: Exercise,
-) -> AttemptSummary:
-    """Build the list view of a stored attempt.
-
-    Args:
-        attempt: The stored row.
-        exercise: Its exercise.
-
-    Returns:
-        The attempt without its code and results.
-    """
-    detail = _detail(
-        attempt=attempt,
-        exercise=exercise,
-        syntax_error=None,
-    )
-    return AttemptSummary.model_validate(
-        obj=detail.model_dump(include=set(AttemptSummary.model_fields)),
+    return AttemptDetail.model_validate(
+        obj={
+            **_summary_fields(
+                attempt=attempt,
+                exercise=exercise,
+            ),
+            "code": attempt.code,
+            "sample_results": attempt.sample_results,
+            "hidden_summary": attempt.hidden_summary,
+            "syntax_error": syntax_error,
+        }
     )
 
 
@@ -146,13 +141,8 @@ def _outcome(
         The judge's outcome.
 
     Raises:
-        RunnerUnavailableError: If the runner is unavailable or fails.
+        RunnerUnavailableError: If the runner fails.
     """
-    status = sandbox.status()
-    if not status.available:
-        raise RunnerUnavailableError(
-            reason=status.reason or "the runner is unavailable"
-        )
     error = check_syntax(code=code)
     if error is not None:
         return syntax_error_outcome(
@@ -188,7 +178,8 @@ def judge_and_record(
 ) -> AttemptDetail:
     """Judge code, then save the draft and the attempt in one transaction.
 
-    No database session is open while the sandbox runs.
+    No database session is open while the sandbox runs. A draft saved after this
+    request arrived is newer than its code, so it is kept.
 
     Args:
         engine: Engine of the application database.
@@ -205,6 +196,13 @@ def judge_and_record(
         RunnerUnavailableError: If the runner is unavailable or fails; nothing is
             saved.
     """
+    status = sandbox.status()
+    if not status.available:
+        raise RunnerUnavailableError(
+            reason=status.reason or "the runner is unavailable"
+        )
+    with session_scope(engine=engine) as session:
+        received_at = current_time(session=session)
     outcome = _outcome(
         sandbox=sandbox,
         exercise=exercise,
@@ -218,6 +216,7 @@ def judge_and_record(
             user_id=user_id,
             exercise_slug=exercise.meta.slug,
             code=stored_code,
+            received_at=received_at,
         )
         attempt = attempt_repository.create_attempt(
             session=session,
@@ -331,8 +330,17 @@ def list_attempts(
         limit: The page size.
 
     Returns:
-        The page. Attempts whose exercise has been removed are skipped.
+        The page. Attempts whose exercise has been removed are skipped, and an
+        unknown slug gives an empty page.
     """
+    if slug is not None:
+        try:
+            catalog.get(slug=slug)
+        except ExerciseNotFoundError:
+            return AttemptPage(
+                items=[],
+                next_before=None,
+            )
     rows = attempt_repository.list_attempts(
         session=session,
         user_id=user_id,
@@ -351,7 +359,14 @@ def list_attempts(
                 row.exercise_slug,
             )
             continue
-        items.append(_summary(attempt=row, exercise=exercise))
+        items.append(
+            AttemptSummary.model_validate(
+                obj=_summary_fields(
+                    attempt=row,
+                    exercise=exercise,
+                )
+            )
+        )
     return AttemptPage(
         items=items,
         next_before=rows[-1].id if len(rows) == limit else None,

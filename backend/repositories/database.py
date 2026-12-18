@@ -2,10 +2,12 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 
 from sqlalchemy import (
     Engine,
     create_engine,
+    func,
     select,
 )
 from sqlalchemy.exc import (
@@ -52,6 +54,18 @@ def session_scope(engine: Engine) -> Iterator[Session]:
     """
     with Session(bind=engine) as session, session.begin():
         yield session
+
+
+def current_time(session: Session) -> datetime:
+    """Read the database's clock, which also stamps the stored rows.
+
+    Args:
+        session: Session to query with.
+
+    Returns:
+        When the session's transaction started, with a time zone.
+    """
+    return session.execute(statement=select(func.now())).scalar_one()
 
 
 def ping(session: Session) -> None:

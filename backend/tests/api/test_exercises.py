@@ -1,5 +1,6 @@
 """HTTP contract of the exercise routes that needs no database."""
 
+import json
 from datetime import UTC, datetime
 from typing import Any
 
@@ -249,3 +250,51 @@ def test_code_with_a_nul_is_accepted_by_the_schema(
         json={"code": "x = 1\0"},
     )
     assert response.status_code == 204
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("put", "/api/exercises/echo/draft"),
+        ("post", "/api/exercises/echo/submit"),
+    ],
+)
+@pytest.mark.parametrize(
+    "code",
+    ["secret_name = '\ud800'", "secret_name = 1 #" + "x" * 20_480],
+    ids=["lone-surrogate", "over-limit"],
+)
+def test_rejected_code_is_422_and_not_echoed(
+    client: TestClient,
+    signed_in: None,
+    no_database: None,
+    method: str,
+    path: str,
+    code: str,
+) -> None:
+    response = client.request(
+        method=method,
+        url=path,
+        # ASCII JSON: the surrogate travels as an escape, as a browser sends it.
+        content=json.dumps({"code": code}),
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert "secret_name" not in response.text
+    (error,) = response.json()["detail"]
+    assert set(error) == {"loc", "msg", "type"}
+    assert error["loc"] == ["body", "code"]
+
+
+def test_malformed_json_is_422_and_not_echoed(
+    client: TestClient,
+    signed_in: None,
+    no_database: None,
+) -> None:
+    response = client.put(
+        url="/api/exercises/echo/draft",
+        content='{"code": "secret_name',
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert "secret_name" not in response.text

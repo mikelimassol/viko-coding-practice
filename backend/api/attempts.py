@@ -24,6 +24,9 @@ from services import attempts
 
 router = APIRouter(prefix="/attempts")
 
+# The largest value of the integer id column.
+MAX_ID = 2**31 - 1
+
 
 @router.get(path="")
 def list_attempts(
@@ -31,7 +34,7 @@ def list_attempts(
     session: DbSession,
     catalog: CatalogDep,
     slug: str | None = None,
-    before: int | None = None,
+    before: Annotated[int | None, Query(ge=1, le=MAX_ID)] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> AttemptListResponse:
     """List the user's attempts, newest first.
@@ -40,7 +43,7 @@ def list_attempts(
         user: The signed-in user.
         session: Request-scoped database session.
         catalog: The loaded exercises.
-        slug: Only this exercise's attempts.
+        slug: Only this exercise's attempts; an unknown slug has none.
         before: Only attempts with a smaller id, for the next page.
         limit: The page size, 1 to 50.
 
@@ -62,7 +65,14 @@ def list_attempts(
 
 @router.get(path="/{attemptId}")
 def get_attempt(
-    attempt_id: Annotated[int, Path(alias="attemptId")],
+    attempt_id: Annotated[
+        int,
+        Path(
+            alias="attemptId",
+            ge=1,
+            le=MAX_ID,
+        ),
+    ],
     user: CurrentUser,
     session: DbSession,
     catalog: CatalogDep,

@@ -272,3 +272,23 @@ def test_lone_surrogates_are_judged_not_a_runner_error(
         "wrong_answer",
         "runtime_error",
     ]
+
+
+def test_self_referencing_dataclass_works(
+    judge_code: JudgeCode,
+    tmp_path: Path,
+) -> None:
+    exercise, code = probe(
+        tmp_path=tmp_path,
+        body="    return Node(1, Node(2)).next.value\n",
+        expected=2,
+    )
+    code = (
+        "from __future__ import annotations\n"
+        "from dataclasses import dataclass\n"
+        "@dataclass\n"
+        "class Node:\n"
+        "    value: int\n"
+        "    next: 'Node | None' = None\n"
+    ) + code
+    assert judge_code(exercise, "run", code).verdict == "accepted"

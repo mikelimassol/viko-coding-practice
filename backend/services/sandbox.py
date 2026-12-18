@@ -9,6 +9,7 @@ and the container is always removed.
 import json
 import logging
 import socket
+import threading
 import time
 from collections.abc import Callable
 from http import HTTPStatus
@@ -50,6 +51,7 @@ STATUS_CACHE_SECONDS = 10
 DEADLINE_TOLERANCE_SECONDS = 0.1
 
 UNREACHABLE_REASON = "Docker is not reachable"
+REFUSED_REASON = "Docker refused to run the container"
 IMAGE_MISSING_REASON = f"the runner image {RUNNER_IMAGE} is missing"
 
 # Settings that docker-py takes on the container; every other setting in
@@ -242,6 +244,9 @@ class DockerSandbox:
             client_factory: Builds a Docker client, for example ``docker.from_env``.
             clock: Monotonic seconds, for the status cache and the wall clock.
         """
+        # Guards the client and the cached status, which every request thread shares.
+        # Held only to read or set them (and to create the client), never in a run.
+        self._lock = threading.Lock()
         self._client_factory = client_factory
         self._clock = clock
         self._client: DockerClient | None = None
@@ -257,9 +262,10 @@ class DockerSandbox:
         Raises:
             DockerException: If Docker can't be reached.
         """
-        if self._client is None:
-            self._client = self._client_factory()
-        return self._client
+        with self._lock:
+            if self._client is None:
+                self._client = self._client_factory()
+            return self._client
 
     def status(self) -> RunnerStatus:
         """Ping Docker and look for the runner image, caching the answer for 10 s.
@@ -268,8 +274,12 @@ class DockerSandbox:
             The runner's availability, with a reason when it is unavailable.
         """
         now = self._clock()
-        if self._status is not None and now - self._status_at < STATUS_CACHE_SECONDS:
-            return self._status
+        with self._lock:
+            if (
+                self._status is not None
+                and now - self._status_at < STATUS_CACHE_SECONDS
+            ):
+                return self._status
         try:
             client = self._get_client()
             client.ping()
@@ -284,9 +294,15 @@ class DockerSandbox:
                 exc_info=True,
             )
             status = RunnerStatus(available=False, reason=UNREACHABLE_REASON)
-        self._status = status
-        self._status_at = now
+        with self._lock:
+            self._status = status
+            self._status_at = now
         return status
+
+    def _forget_status(self) -> None:
+        """Drop the cached status, so the next check asks Docker."""
+        with self._lock:
+            self._status = None
 
     def _create(self, client: DockerClient) -> str:
         """Create the runner container with every setting.
@@ -341,6 +357,8 @@ class DockerSandbox:
     ) -> SandboxOutput:
         """Run one payload in a fresh container, and always remove it.
 
+        A failure also clears the cached status, so the next check asks Docker again.
+
         Args:
             payload: What the harness reads on stdin.
             wall_clock: Seconds the container may run, counted from just before
@@ -369,15 +387,21 @@ class DockerSandbox:
                     container_id=container_id,
                 )
         except ImageNotFound as error:
+            self._forget_status()
             logger.warning("Runner image %s is missing", RUNNER_IMAGE)
             raise RunnerUnavailableError(reason=IMAGE_MISSING_REASON) from error
         except _DOCKER_ERRORS as error:
-            # Log the cause: the reason can't tell a refused setting from a dead daemon.
+            self._forget_status()
+            # Log the cause: the reason doesn't say what was refused or what failed.
             logger.warning(
                 "Docker failed during a run",
                 exc_info=True,
             )
-            raise RunnerUnavailableError(reason=UNREACHABLE_REASON) from error
+            # An APIError is Docker's own answer, so Docker was reachable.
+            refused = isinstance(error, APIError)
+            raise RunnerUnavailableError(
+                reason=REFUSED_REASON if refused else UNREACHABLE_REASON
+            ) from error
 
     def _run_created(
         self,

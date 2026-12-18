@@ -15,10 +15,11 @@ import sys
 import time
 import traceback
 from collections.abc import Callable
-from types import FrameType
+from types import FrameType, ModuleType
 from typing import Any
 
 SOLUTION_FILE = "<solution>"
+SOLUTION_MODULE = "solution"
 OUTPUT_LIMIT = 4096
 TRACEBACK_LIMIT = 4096
 MAX_DEPTH = 100
@@ -102,7 +103,7 @@ def _serialise(*, value: object, depth: int, path: set[int]) -> object:
                     for key, item in value.items()
                 }
             return _repr_value(value)
-        if type(value).__module__ == "solution":
+        if type(value).__module__ == SOLUTION_MODULE:
             attributes = getattr(value, "__dict__", {})
             result: dict[str, object] = {"__class__": _clean(type(value).__name__)}
             for name, item in attributes.items():
@@ -249,7 +250,12 @@ def run_cases(
     """
     cases: list[dict[str, Any]] = payload["cases"]
     time_limit_s = payload["timeLimitMs"] / 1000
-    namespace: dict[str, object] = {"__name__": "solution"}
+    # A real, registered module: dataclasses look their class's module up in
+    # sys.modules to resolve string annotations.
+    module = ModuleType(SOLUTION_MODULE)
+    namespace = module.__dict__
+    previous_module = sys.modules.get(SOLUTION_MODULE)
+    sys.modules[SOLUTION_MODULE] = module
     previous = signal.signal(signal.SIGALRM, _on_alarm)
     try:
         if not cases:
@@ -288,6 +294,10 @@ def run_cases(
                 return
     finally:
         signal.signal(signal.SIGALRM, previous)
+        if previous_module is None:
+            sys.modules.pop(SOLUTION_MODULE, None)
+        else:
+            sys.modules[SOLUTION_MODULE] = previous_module
 
 
 def _write_result(result: dict[str, object]) -> None:

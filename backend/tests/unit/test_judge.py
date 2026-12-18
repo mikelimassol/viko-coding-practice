@@ -1,5 +1,6 @@
 """The judge: syntax pre-check, comparison, verdicts and the hidden summary."""
 
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -303,6 +304,16 @@ def test_syntax_error_outcome_runs_nothing(tmp_path: Path) -> None:
         ([[1], [2]], [[2], [1]], "unordered", True),
         ([1, 1, 2], [1, 2, 2], "unordered", False),
         ({"__repr__": "<generator>"}, [1], "exact", False),
+        ([2, 1], [1, 2.0], "unordered", True),
+        ([[2, {"a": 1}]], [[2.0, {"a": 1.0}]], "unordered", True),
+        ([True], [1], "unordered", False),
+        ([[True]], [[1]], "unordered", False),
+        ([{"a": False}], [{"a": 0}], "unordered", False),
+        ([[1, 2]], [[2, 1]], "unordered", False),
+        ([None, "a"], ["a", None], "unordered", True),
+        ({"a": 1, "b": [2]}, {"b": [2.0], "a": 1}, "exact", True),
+        ({"a": 1}, {"a": True}, "exact", False),
+        ("1", 1, "exact", False),
     ],
 )
 def test_values_match(
@@ -312,3 +323,53 @@ def test_values_match(
     matches: bool,
 ) -> None:
     assert values_match(actual=actual, expected=expected, mode=mode) is matches
+
+
+@pytest.mark.parametrize(
+    ("code", "line"),
+    [
+        ("x = 1\nreturn x\n", 2),
+        ("x = 1\n\nbreak\n", 3),
+        ("def f(a, a):\n    pass\n", 1),
+    ],
+    ids=["return-outside-function", "break-outside-loop", "duplicate-parameter"],
+)
+def test_check_syntax_reports_compile_time_errors(code: str, line: int) -> None:
+    error = check_syntax(code=code)
+    assert error is not None
+    assert error.line == line
+
+
+def test_check_syntax_does_not_warn() -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter(action="error")
+        assert check_syntax(code="x = 1 is 1\ny = '\\d'\n") is None
+
+
+@pytest.mark.parametrize(
+    ("stop", "ended", "stopped_status"),
+    [
+        ([timed_out(0)], "exited", "timeout"),
+        ([], "exited", "runtime_error"),
+        ([], "wall_clock", "timeout"),
+        ([], "oom", "memory_exceeded"),
+    ],
+    ids=["timed-out", "missing", "wall-clock", "oom"],
+)
+def test_results_after_the_first_stop_do_not_count(
+    tmp_path: Path,
+    stop: list[HarnessResult],
+    ended: str,
+    stopped_status: str,
+) -> None:
+    outcome = judge(
+        exercise=exercise_of(tmp_path),
+        kind="submit",
+        output=output(*stop, *ALL_OK[1:], ended=ended),
+    )
+    assert [s.status for s in outcome.sample_results] == [stopped_status, "not_run"]
+    assert outcome.sample_results[1].actual is None
+    assert outcome.passed_count == 0
+    assert outcome.hidden_summary is not None
+    assert outcome.hidden_summary.not_run == 3
+    assert outcome.duration_ms == sum(result.duration_ms for result in stop)

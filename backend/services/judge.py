@@ -1,7 +1,8 @@
 """Judging: syntax pre-check and comparing sandbox results with expectations."""
 
-import ast
-import json
+import warnings
+from collections import Counter
+from collections.abc import Hashable
 from typing import Any
 
 from services.models import (
@@ -33,16 +34,30 @@ _EXITED_ERROR = RunError(
 
 
 def check_syntax(code: str) -> SyntaxErrorInfo | None:
-    """Parse the code without running it.
+    """Compile the code without running it.
+
+    Compiling also finds what parsing misses, such as ``return`` outside a function.
 
     Args:
         code: The user's code.
 
     Returns:
-        The error's details, or None when the code parses.
+        The error's details, or None when the code compiles.
     """
     try:
-        ast.parse(source=code)
+        # Only SyntaxWarning: the filters are shared between threads, so a race can
+        # at worst leave this one in place.
+        with warnings.catch_warnings():
+            warnings.simplefilter(
+                action="ignore",
+                category=SyntaxWarning,
+            )
+            compile(
+                source=code,
+                filename="<solution>",
+                mode="exec",
+                dont_inherit=True,
+            )
     except SyntaxError as error:
         return SyntaxErrorInfo(
             message=error.msg,
@@ -58,33 +73,32 @@ def check_syntax(code: str) -> SyntaxErrorInfo | None:
     return None
 
 
-def _exact(actual: Any, expected: Any) -> bool:
-    """Compare two JSON values strictly.
+def _comparison_key(value: Any) -> Hashable:
+    """Turn a JSON value into a key that is equal for matching values only.
+
+    Both comparison modes use it, so they agree on what matches: 2 equals 2.0, a
+    bool never equals a number, and an object's key order does not matter.
 
     Args:
-        actual: The returned value.
-        expected: The expected value.
+        value: The JSON value.
 
     Returns:
-        True when equal, where a bool never equals a number.
+        The key.
     """
-    if isinstance(actual, bool) or isinstance(expected, bool):
+    if isinstance(value, bool):
+        return ("bool", value)
+    if isinstance(value, (int, float)):
+        return ("number", value)
+    if isinstance(value, list):
+        return ("list", tuple(_comparison_key(value=item) for item in value))
+    if isinstance(value, dict):
         return (
-            isinstance(actual, bool)
-            and isinstance(expected, bool)
-            and actual == expected
+            "dict",
+            frozenset(
+                (key, _comparison_key(value=item)) for key, item in value.items()
+            ),
         )
-    if isinstance(actual, dict) and isinstance(expected, dict):
-        return actual.keys() == expected.keys() and all(
-            _exact(actual=actual[key], expected=expected[key]) for key in actual
-        )
-    if isinstance(actual, list) and isinstance(expected, list):
-        return len(actual) == len(expected) and all(
-            _exact(actual=a, expected=e) for a, e in zip(actual, expected, strict=True)
-        )
-    if isinstance(actual, (dict, list)) or isinstance(expected, (dict, list)):
-        return False
-    return bool(actual == expected)
+    return ("other", value)
 
 
 def values_match(
@@ -103,10 +117,10 @@ def values_match(
         True when they match.
     """
     if mode == "unordered" and isinstance(actual, list) and isinstance(expected, list):
-        return sorted(json.dumps(x, sort_keys=True) for x in actual) == sorted(
-            json.dumps(x, sort_keys=True) for x in expected
+        return Counter(_comparison_key(value=item) for item in actual) == Counter(
+            _comparison_key(value=item) for item in expected
         )
-    return _exact(actual=actual, expected=expected)
+    return _comparison_key(value=actual) == _comparison_key(value=expected)
 
 
 def _status_of(
@@ -241,15 +255,14 @@ def judge(
     errors: list[RunError | None] = []
     stopped = False
     for index, case in enumerate(cases):
-        result = None if malformed else by_index.get(index)
+        # Nothing after the case that ended the run counts, whatever was reported.
+        result = None if malformed or stopped else by_index.get(index)
         error: RunError | None = None
-        if malformed:
+        if malformed or stopped:
             status: CaseStatus = "not_run"
         elif result is not None:
             status = _status_of(exercise=exercise, case=case, result=result)
-            stopped = result.status == "timeout" or stopped
-        elif stopped:
-            status = "not_run"
+            stopped = result.status == "timeout"
         else:
             stopped = True
             if output.ended == "wall_clock":

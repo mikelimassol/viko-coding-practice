@@ -6,7 +6,10 @@ from sqlalchemy import (
     func,
     select,
 )
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import (
+    Session,
+    defer,
+)
 
 from repositories.models import Attempt
 
@@ -70,7 +73,7 @@ def list_attempts(
     before: int | None,
     limit: int,
 ) -> list[Attempt]:
-    """List a user's attempts, newest first.
+    """List a user's attempts, newest first, without their code and results.
 
     Args:
         session: Session to query with.
@@ -80,9 +83,26 @@ def list_attempts(
         limit: The most rows to return.
 
     Returns:
-        The attempts, newest first.
+        The attempts, newest first. Reading ``code``, ``sample_results`` or
+        ``hidden_summary`` on one raises, because they are not loaded.
     """
-    statement = select(Attempt).where(Attempt.user_id == user_id)
+    statement = (
+        select(Attempt)
+        .where(Attempt.user_id == user_id)
+        .options(
+            *(
+                defer(
+                    key=column,
+                    raiseload=True,
+                )
+                for column in (
+                    Attempt.code,
+                    Attempt.sample_results,
+                    Attempt.hidden_summary,
+                )
+            )
+        )
+    )
     if exercise_slug is not None:
         statement = statement.where(Attempt.exercise_slug == exercise_slug)
     if before is not None:

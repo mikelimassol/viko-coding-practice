@@ -20,7 +20,7 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     """Require a hidden summary on every submit and on nothing else."""
     op.create_check_constraint(
-        constraint_name="ck_attempts_hidden_summary",
+        constraint_name=op.f("ck_attempts_hidden_summary"),
         table_name="attempts",
         condition="(kind = 'submit') = (hidden_summary IS NOT NULL)",
     )
@@ -29,7 +29,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Drop the hidden summary check."""
     op.drop_constraint(
-        constraint_name="ck_attempts_hidden_summary",
+        constraint_name=op.f("ck_attempts_hidden_summary"),
         table_name="attempts",
         type_="check",
     )

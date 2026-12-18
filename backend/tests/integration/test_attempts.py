@@ -1,11 +1,14 @@
 """Drafts, attempts and exercise status persist through the real database."""
 
+import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from sqlalchemy import (
     Engine,
     func,
+    inspect,
     select,
 )
 
@@ -13,7 +16,10 @@ from exceptions import (
     AttemptNotFoundError,
     RunnerUnavailableError,
 )
-from repositories import user as user_repository
+from repositories import (
+    attempt as attempt_repository,
+    user as user_repository,
+)
 from repositories.database import session_scope
 from repositories.models import (
     Attempt,
@@ -404,3 +410,167 @@ def test_attempt_for_removed_exercise_is_skipped_and_not_found(
             attempts.get_attempt(
                 session=session, catalog=empty, user_id=user_id, attempt_id=detail.id
             )
+
+
+def test_sample_args_keep_their_signature_order(
+    engine: Engine,
+    tmp_path: Path,
+) -> None:
+    # jsonb would re-sort these keys: shorter names come first.
+    args = {"search_list": [1], "value": 1}
+    write_exercise(
+        root=tmp_path,
+        samples=[{"args": args, "expected": 1}] * 2,
+    )
+    exercise = load_catalog(root=tmp_path).get(slug="echo")
+    user_id = _user(engine=engine)
+    detail = _record(
+        engine=engine,
+        exercise=exercise,
+        user_id=user_id,
+        kind="run",
+    )
+    assert list(detail.sample_results[0].args) == ["search_list", "value"]
+    with session_scope(engine=engine) as session:
+        reread = attempts.get_attempt(
+            session=session,
+            catalog=Catalog(exercises=[exercise]),
+            user_id=user_id,
+            attempt_id=detail.id,
+        )
+    assert list(reread.sample_results[0].args) == ["search_list", "value"]
+
+
+def _busy_sandbox(
+    exercise: Exercise,
+    on_run: Callable[[], None],
+) -> FakeSandbox:
+    return FakeSandbox(
+        outputs=[_accepted(exercise=exercise, kind="run")],
+        on_run=on_run,
+    )
+
+
+def _draft_and_attempts(
+    engine: Engine,
+    user_id: int,
+) -> tuple[str | None, int | None]:
+    with session_scope(engine=engine) as session:
+        return (
+            attempts.get_draft(session=session, user_id=user_id, slug="echo"),
+            session.scalar(statement=select(func.count()).select_from(Attempt)),
+        )
+
+
+def test_draft_saved_during_a_run_is_kept(
+    engine: Engine,
+    tmp_path: Path,
+) -> None:
+    exercise = _exercise(tmp_path=tmp_path)
+    user_id = _user(engine=engine)
+
+    def autosave() -> None:
+        with session_scope(engine=engine) as session:
+            attempts.save_draft(
+                session=session,
+                user_id=user_id,
+                slug="echo",
+                code="newer",
+            )
+
+    _record(
+        engine=engine,
+        exercise=exercise,
+        user_id=user_id,
+        kind="run",
+        sandbox=_busy_sandbox(exercise=exercise, on_run=autosave),
+    )
+    assert _draft_and_attempts(engine=engine, user_id=user_id) == ("newer", 1)
+
+
+def test_run_received_first_but_finishing_last_keeps_the_later_code(
+    engine: Engine,
+    tmp_path: Path,
+) -> None:
+    exercise = _exercise(tmp_path=tmp_path)
+    user_id = _user(engine=engine)
+
+    def second_run() -> None:
+        _record(
+            engine=engine,
+            exercise=exercise,
+            user_id=user_id,
+            kind="run",
+            code="second = 2",
+        )
+
+    _record(
+        engine=engine,
+        exercise=exercise,
+        user_id=user_id,
+        kind="run",
+        code="first = 1",
+        sandbox=_busy_sandbox(exercise=exercise, on_run=second_run),
+    )
+    assert _draft_and_attempts(engine=engine, user_id=user_id) == ("second = 2", 2)
+
+
+def test_overlapping_run_received_last_and_finishing_last_wins(
+    engine: Engine,
+    tmp_path: Path,
+) -> None:
+    exercise = _exercise(tmp_path=tmp_path)
+    user_id = _user(engine=engine)
+    first_running = threading.Event()
+    second_running = threading.Event()
+
+    def hold_first() -> None:
+        first_running.set()
+        assert second_running.wait(timeout=10)
+
+    first = threading.Thread(
+        target=lambda: _record(
+            engine=engine,
+            exercise=exercise,
+            user_id=user_id,
+            kind="run",
+            code="first = 1",
+            sandbox=_busy_sandbox(exercise=exercise, on_run=hold_first),
+        )
+    )
+
+    def finish_first() -> None:
+        second_running.set()
+        first.join(timeout=10)
+        draft, _ = _draft_and_attempts(engine=engine, user_id=user_id)
+        assert draft == "first = 1"
+
+    first.start()
+    assert first_running.wait(timeout=10)
+    _record(
+        engine=engine,
+        exercise=exercise,
+        user_id=user_id,
+        kind="run",
+        code="second = 2",
+        sandbox=_busy_sandbox(exercise=exercise, on_run=finish_first),
+    )
+    assert _draft_and_attempts(engine=engine, user_id=user_id) == ("second = 2", 2)
+
+
+def test_listing_attempts_does_not_load_code_or_results(
+    engine: Engine,
+    tmp_path: Path,
+) -> None:
+    exercise = _exercise(tmp_path=tmp_path)
+    user_id = _user(engine=engine)
+    _record(engine=engine, exercise=exercise, user_id=user_id)
+    with session_scope(engine=engine) as session:
+        (row,) = attempt_repository.list_attempts(
+            session=session,
+            user_id=user_id,
+            exercise_slug=None,
+            before=None,
+            limit=10,
+        )
+        assert inspect(row).unloaded == {"code", "sample_results", "hidden_summary"}

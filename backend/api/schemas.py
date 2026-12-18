@@ -33,8 +33,8 @@ from services.models import (
 )
 
 
-def _check_code_size(value: str) -> str:
-    """Reject code over the size limit, measured in UTF-8 bytes.
+def _check_code(value: str) -> str:
+    """Reject code that is not valid Unicode or is over the size limit.
 
     Args:
         value: The code.
@@ -43,14 +43,19 @@ def _check_code_size(value: str) -> str:
         The code, unchanged.
 
     Raises:
-        ValueError: If it is longer than ``MAX_CODE_BYTES`` bytes.
+        ValueError: If it holds a lone surrogate, which neither UTF-8 nor PostgreSQL
+            can store, or is longer than ``MAX_CODE_BYTES`` bytes in UTF-8.
     """
-    if len(value.encode(encoding="utf-8", errors="surrogatepass")) > MAX_CODE_BYTES:
+    try:
+        size = len(value.encode(encoding="utf-8"))
+    except UnicodeEncodeError:
+        raise ValueError("code is not valid Unicode") from None
+    if size > MAX_CODE_BYTES:
         raise ValueError(f"code is over {MAX_CODE_BYTES} bytes")
     return value
 
 
-Code = Annotated[str, AfterValidator(_check_code_size)]
+Code = Annotated[str, AfterValidator(_check_code)]
 
 Email = Annotated[
     str,

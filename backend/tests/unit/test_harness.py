@@ -273,3 +273,47 @@ def test_lone_surrogates_are_escaped_everywhere(tmp_path: Path) -> None:
 def test_ordinary_unicode_is_unchanged() -> None:
     text = "caf\u00e9 \U0001f600 \\ud800 \n\0"
     assert harness.serialise({text: text}) == {text: text}
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        (
+            "from __future__ import annotations\n"
+            "from dataclasses import dataclass\n"
+            "@dataclass\n"
+            "class P:\n"
+            "    x: int\n"
+            "def f(): return P(1)\n"
+        ),
+        (
+            "from dataclasses import dataclass\n"
+            "@dataclass\n"
+            "class P:\n"
+            "    x: int\n"
+            "    n: 'P | None' = None\n"
+            "def f(): return P(1).x\n"
+        ),
+    ],
+    ids=["future-annotations", "self-reference"],
+)
+def test_dataclasses_work_and_the_module_is_unregistered(
+    code: str,
+    tmp_path: Path,
+) -> None:
+    before = sys.modules.get("solution")
+    result = run(code, [case(0, "f", {})], tmp_path)[0]
+    assert result["status"] == "ok", result["error"]
+    assert result["value"] in (1, {"__class__": "P", "x": 1})
+    assert sys.modules.get("solution") is before
+
+
+def test_previous_solution_module_is_restored(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    mine = ModuleType("solution")
+    monkeypatch.setitem(sys.modules, "solution", mine)
+    code = "import sys\ndef f(): return sys.modules['solution'].f is f"
+    assert run(code, [case(0, "f", {})], tmp_path)[0]["value"] is True
+    assert sys.modules["solution"] is mine

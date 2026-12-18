@@ -1,5 +1,6 @@
 """Create the coding practice API and serve the exported frontend."""
 
+import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import partial
@@ -10,8 +11,11 @@ import docker
 from fastapi import (
     FastAPI,
     HTTPException,
+    Request,
+    Response,
     status,
 )
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -45,6 +49,37 @@ async def _api_not_found(path: str = "") -> None:
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
         detail=f"No API route for /api/{path}",
+    )
+
+
+async def _invalid_request(
+    request: Request,
+    error: RequestValidationError,
+) -> Response:
+    """Answer an invalid request without repeating what was sent.
+
+    FastAPI's own handler echoes the rejected input, which can be large, can be a
+    password, and can hold a lone surrogate that fails to encode.
+
+    Args:
+        request: The invalid request.
+        error: What was wrong with it.
+
+    Returns:
+        A 422 with the location, message and type of each problem.
+    """
+    return Response(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        # json.dumps escapes everything outside ASCII, so this always encodes.
+        content=json.dumps(
+            {
+                "detail": [
+                    {key: problem[key] for key in ("loc", "msg", "type")}
+                    for problem in error.errors()
+                ]
+            }
+        ),
+        media_type="application/json",
     )
 
 
@@ -96,6 +131,7 @@ def create_app(
         redoc_url=None,
         openapi_url="/api/openapi.json",
         lifespan=_lifespan,
+        exception_handlers={RequestValidationError: _invalid_request},
     )
     app.state.engine = create_db_engine(
         database_url=database_url or environ["DATABASE_URL"]

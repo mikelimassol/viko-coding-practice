@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -207,7 +208,9 @@ class Attempt(Base):
     verdict: Mapped[str] = mapped_column(String(length=20))
     passed_count: Mapped[int]
     total_count: Mapped[int]
-    sample_results: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    # json, not jsonb: jsonb re-sorts object keys, which would lose the signature
+    # order of the arguments.
+    sample_results: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
     # none_as_null: None is stored as SQL NULL, not as the JSON value null.
     hidden_summary: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB(none_as_null=True)

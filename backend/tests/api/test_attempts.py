@@ -50,3 +50,26 @@ def test_missing_attempt_is_404(
 
     monkeypatch.setattr(attempts, "get_attempt", fake)
     assert client.get(url="/api/attempts/5").status_code == 404
+
+
+@pytest.mark.parametrize("value", [0, -1, 2**31, 10**30])
+def test_ids_outside_the_column_range_are_422(
+    client: TestClient,
+    signed_in: None,
+    value: int,
+) -> None:
+    listed = client.get(url="/api/attempts", params={"before": value})
+    assert listed.status_code == 422
+    assert client.get(url=f"/api/attempts/{value}").status_code == 422
+
+
+@pytest.mark.parametrize("slug", ["nope", "echo\0"])
+def test_unknown_slug_lists_nothing_without_a_query(
+    client: TestClient,
+    signed_in: None,
+    slug: str,
+) -> None:
+    # The app's database URL answers nothing, so any query would fail.
+    response = client.get(url="/api/attempts", params={"slug": slug})
+    assert response.status_code == 200
+    assert response.json() == {"items": [], "nextBefore": None}

@@ -1,6 +1,8 @@
 """The sandbox service, against a fake Docker client."""
 
 import json
+import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import (
@@ -338,7 +340,10 @@ def test_docker_failure_during_a_run_is_runner_unavailable(
     with pytest.raises(RunnerUnavailableError) as raised:
         sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
     (error,) = failure.values()
-    assert raised.value.reason == "Docker is not reachable"
+    refused = isinstance(error, APIError)
+    assert raised.value.reason == (
+        "Docker refused to run the container" if refused else "Docker is not reachable"
+    )
     assert raised.value.__cause__ is error
     # The log names the cause, so a rejected setting can be diagnosed.
     assert any(r.exc_info and r.exc_info[1] is error for r in caplog.records)
@@ -536,3 +541,66 @@ def test_status_reports_a_daemon_that_never_answers() -> None:
     status = sandbox_of(client=client).status()
     assert not status.available
     assert status.reason == "Docker is not reachable"
+
+
+def test_refused_create_says_docker_refused() -> None:
+    api = FakeAPI(clock=FakeClock(), create_error=api_error(status=400))
+    with pytest.raises(RunnerUnavailableError) as raised:
+        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+    assert raised.value.reason == "Docker refused to run the container"
+
+
+@pytest.mark.parametrize(
+    "create_error",
+    [DockerException("gone"), ImageNotFound("no image"), api_error(status=500)],
+    ids=["unreachable", "missing-image", "refused"],
+)
+def test_failed_run_clears_the_cached_status(create_error: Exception) -> None:
+    client = FakeDockerClient(
+        api=FakeAPI(clock=FakeClock(), create_error=create_error),
+    )
+    sandbox = sandbox_of(client=client)
+    assert sandbox.status().available
+    with pytest.raises(RunnerUnavailableError):
+        sandbox.run(payload={}, wall_clock=5)
+    client.images.present = False
+    assert not sandbox.status().available
+    assert client.pings == 2
+
+
+def test_concurrent_first_calls_create_one_client() -> None:
+    client = FakeDockerClient(api=FakeAPI(clock=FakeClock()))
+    created: list[FakeDockerClient] = []
+
+    def slow_factory() -> DockerClient:
+        time.sleep(0.05)
+        created.append(client)
+        return cast(DockerClient, client)
+
+    sandbox = DockerSandbox(client_factory=slow_factory, clock=FakeClock())
+    threads = [threading.Thread(target=sandbox.status) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=5)
+    assert len(created) == 1
+
+
+def test_status_answers_while_a_run_is_in_progress() -> None:
+    api = FakeAPI(clock=FakeClock(), logs=result_line(index=0))
+    sandbox = sandbox_of(client=FakeDockerClient(api=api))
+    original_wait = api.wait
+    answered: list[bool] = []
+
+    def wait(container: str, timeout: float) -> dict[str, int]:
+        checker = threading.Thread(
+            target=lambda: answered.append(sandbox.status().available),
+            daemon=True,
+        )
+        checker.start()
+        checker.join(timeout=2)
+        assert answered == [True]
+        return original_wait(container=container, timeout=timeout)
+
+    api.wait = wait  # type: ignore[method-assign]
+    sandbox.run(payload={}, wall_clock=5)
