@@ -26,6 +26,15 @@ type Options = Omit<RequestInit, "body"> & {
   quiet401?: boolean;
 };
 
+/** The server's message: a string, or a list of validation problems, whose first is shown. */
+function errorMessage(detail: unknown): string | null {
+  if (typeof detail === "string") return detail;
+  const message: unknown = Array.isArray(detail) ? detail[0]?.msg : null;
+  if (typeof message !== "string") return null;
+  const text = message.replace(/^Value error, /, "");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /**
  * Calls the API with the session cookie and JSON, and returns the parsed body (or
  * undefined for 204). Throws `ApiError` with the server's `detail` when it has one.
@@ -46,8 +55,7 @@ export async function api<T>(path: string, { json, headers, quiet401 = false, ..
   if (response.status === 401 && !quiet401) unauthorizedListeners.forEach((listener) => listener());
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    const detail = typeof body?.detail === "string" ? body.detail : "Something went wrong. Try again.";
-    throw new ApiError(detail, response.status);
+    throw new ApiError(errorMessage(body?.detail) ?? "Something went wrong. Try again.", response.status);
   }
   return response.status === 204 ? (undefined as T) : response.json();
 }

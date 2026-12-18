@@ -1,0 +1,204 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { stubApi } from "./test-api";
+import { attempt, EXERCISE, sample } from "./test-exercise";
+import { Workspace } from "./workspace";
+
+const navigation = vi.hoisted(() => ({ search: "slug=echo" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(navigation.search) }));
+// CodeMirror needs real layout; Playwright covers it.
+vi.mock("./code-editor", () => ({
+  CodeEditor: ({ value, onChange }: { value: string; onChange?: (value: string) => void }) => (
+    <textarea aria-label="Code" value={value} readOnly={!onChange} onChange={(event) => onChange?.(event.target.value)} />
+  ),
+}));
+
+const GET = "GET /api/exercises/echo";
+const RUN = "POST /api/exercises/echo/run";
+const SUBMIT = "POST /api/exercises/echo/submit";
+const DRAFT = "PUT /api/exercises/echo/draft";
+const STATUS = "GET /api/runner/status";
+const ATTEMPTS = "GET /api/attempts?slug=echo&limit=20";
+const SETUP = "Code runner unavailable: Docker is not reachable. Start Docker and run scripts/start-mac.sh (it builds the runner image).";
+
+type Routes = Parameters<typeof stubApi>[0];
+const stub = (routes: Routes = {}) =>
+  stubApi({
+    [GET]: () => Response.json(EXERCISE),
+    [STATUS]: () => Response.json({ available: true, reason: null }),
+    [DRAFT]: () => new Response(null, { status: 204 }),
+    [RUN]: () => Response.json(attempt()),
+    [SUBMIT]: () => Response.json(attempt({ kind: "submit" })),
+    [ATTEMPTS]: () => Response.json({ items: [], nextBefore: null }),
+    ...routes,
+  });
+
+beforeEach(() => {
+  navigation.search = "slug=echo";
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const editor = () => screen.findByLabelText<HTMLTextAreaElement>("Code");
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+
+async function open(routes?: Routes) {
+  const calls = stub(routes);
+  render(<Workspace />);
+  const code = await editor();
+  return { calls, code };
+}
+
+test("shows the prompt, examples, sample cases, attribution and starter", async () => {
+  const { code } = await open();
+  expect(code.value).toBe(EXERCISE.starter);
+  expect(screen.getByRole("heading", { level: 1, name: "Echo" })).toBeTruthy();
+  expect(screen.getByRole("table")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Examples" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Constraints" })).toBeNull();
+  expect(screen.getByText("shout('a')")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Exercism" }).getAttribute("href")).toBe("https://example.com/echo");
+  expect(screen.getByText(/Wikipedia/)).toBeTruthy();
+});
+
+test("opens the saved draft, even an empty one", async () => {
+  const { code } = await open({ [GET]: () => Response.json({ ...EXERCISE, draft: "" }) });
+  expect(code.value).toBe("");
+});
+
+test.each(["", "slug=nope"])("says when there is no such problem (%j)", async (search) => {
+  navigation.search = search;
+  stub();
+  render(<Workspace />);
+  expect(await screen.findByText("No such problem")).toBeTruthy();
+});
+
+test("runs the current code and shows the result", async () => {
+  const { calls, code } = await open();
+  fireEvent.change(code, { target: { value: "new code" } });
+  click("Run");
+  expect(button("Running…").disabled).toBe(true);
+  expect(button("Submit").disabled).toBe(true);
+  expect(await screen.findByText("Accepted")).toBeTruthy();
+  expect(calls.find((call) => call.key === RUN)?.body).toEqual({ code: "new code" });
+  expect(screen.getByText("Saved")).toBeTruthy();
+  expect(button("Run").disabled).toBe(false);
+  expect(screen.getByText("Attempted")).toBeTruthy();
+});
+
+test("an accepted submit marks the problem as solved", async () => {
+  await open();
+  click("Submit");
+  expect(await screen.findByText("Solved")).toBeTruthy();
+});
+
+test.each([
+  ["runs", {}, RUN],
+  ["submits", { shiftKey: true }, SUBMIT],
+])("the keyboard shortcut %s once", async (_name, keys, route) => {
+  const { calls, code } = await open();
+  fireEvent.keyDown(code, { key: "Enter", metaKey: true, ...keys });
+  fireEvent.keyDown(code, { key: "Enter", ctrlKey: true, ...keys });
+  await screen.findByText("Accepted");
+  expect(calls.filter((call) => call.key.startsWith("POST")).map((call) => call.key)).toEqual([route]);
+});
+
+test("an unavailable runner disables Run and Submit until it is back", async () => {
+  let available = false;
+  const { calls, code } = await open({
+    [STATUS]: () => Response.json({ available, reason: available ? null : "Docker is not reachable" }),
+  });
+  expect(await screen.findByText(SETUP)).toBeTruthy();
+  expect(button("Run").disabled).toBe(true);
+  expect(button("Submit").disabled).toBe(true);
+  fireEvent.keyDown(code, { key: "Enter", metaKey: true });
+  available = true;
+  click("Check again");
+  await waitFor(() => expect(button("Run").disabled).toBe(false));
+  expect(screen.queryByText(SETUP)).toBeNull();
+  expect(calls.some((call) => call.key === RUN)).toBe(false);
+});
+
+test("a run that fails says why, checks the runner again and still saves the code", async () => {
+  const { calls, code } = await open({ [RUN]: () => Response.json({ detail: SETUP }, { status: 503 }) });
+  fireEvent.change(code, { target: { value: "kept" } });
+  click("Run");
+  expect((await screen.findByRole("alert")).textContent).toContain(SETUP);
+  await waitFor(() => expect(calls.find((call) => call.key === DRAFT)?.body).toEqual({ code: "kept" }));
+  expect(calls.filter((call) => call.key === STATUS)).toHaveLength(2);
+});
+
+test("reset asks first, then restores and saves the starter", async () => {
+  const { calls, code } = await open({ [GET]: () => Response.json({ ...EXERCISE, draft: "mine" }) });
+  click("Reset");
+  click("Cancel");
+  expect(code.value).toBe("mine");
+  click("Reset");
+  click("Replace my code");
+  expect(code.value).toBe(EXERCISE.starter);
+  await waitFor(() => expect(calls.find((call) => call.key === DRAFT)?.body).toEqual({ code: EXERCISE.starter }));
+});
+
+test("show solution asks first, then shows it without touching the code", async () => {
+  const { calls, code } = await open({ [`${GET}/solution`]: () => Response.json({ code: "def echo(v): return v" }) });
+  click("Show solution");
+  expect(calls.some((call) => call.key.endsWith("/solution"))).toBe(false);
+  const dialog = screen.getByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Show solution" }));
+  await waitFor(() => expect(within(dialog).getByLabelText<HTMLTextAreaElement>("Code").value).toBe("def echo(v): return v"));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(code.value).toBe(EXERCISE.starter);
+});
+
+test("sends unsaved code when the page is hidden or left", async () => {
+  const { calls, code } = await open();
+  fireEvent.change(code, { target: { value: "one" } });
+  await act(async () => void window.dispatchEvent(new Event("pagehide")));
+  fireEvent.change(code, { target: { value: "two" } });
+  cleanup();
+  expect(calls.filter((call) => call.key === DRAFT).map((call) => call.body)).toEqual([{ code: "one" }, { code: "two" }]);
+});
+
+test("a failed save says so and can be retried", async () => {
+  let up = false;
+  const { code } = await open({ [DRAFT]: () => new Response(up ? null : "", { status: up ? 204 : 500 }) });
+  fireEvent.change(code, { target: { value: "x" } });
+  expect(screen.getByText("Saving…")).toBeTruthy();
+  expect(await screen.findByText("Not saved", {}, { timeout: 2000 })).toBeTruthy();
+  up = true;
+  click("Save now");
+  expect(await screen.findByText("Saved")).toBeTruthy();
+});
+
+test("the Attempts tab lists attempts, refreshes after a run and opens one read-only", async () => {
+  const stored = attempt({ verdict: "wrong_answer", passedCount: 1, code: "old code", sampleResults: [sample({ status: "wrong_answer", actual: 9 })] });
+  let items: object[] = [];
+  const { code } = await open({
+    [ATTEMPTS]: () => Response.json({ items, nextBefore: null }),
+    "GET /api/attempts/7": () => Response.json(stored),
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "Attempts" }));
+  expect(await screen.findByText(/No attempts yet/)).toBeTruthy();
+  items = [stored];
+  click("Run");
+  const panel = within(screen.getByRole("tabpanel"));
+  fireEvent.click(await panel.findByRole("button", { name: /Wrong answer.*Run.*1 of 2/ }));
+  expect((await panel.findByLabelText<HTMLTextAreaElement>("Code")).value).toBe("old code");
+  expect(panel.getByText("9")).toBeTruthy();
+  expect(code.value).toBe(EXERCISE.starter);
+  fireEvent.click(panel.getByRole("button", { name: "Back to attempts" }));
+  expect(await panel.findByRole("button", { name: /Wrong answer/ })).toBeTruthy();
+});
+
+test("the arrow keys move between tabs", async () => {
+  await open();
+  fireEvent.keyDown(screen.getByRole("tab", { name: "Description" }), { key: "ArrowRight" });
+  expect(screen.getByRole("tab", { name: "Attempts" }).getAttribute("aria-selected")).toBe("true");
+  expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Attempts" }));
+});
