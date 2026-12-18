@@ -24,7 +24,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Merged | #6 |
 | v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Merged | #9 |
 | v1 | 3 | Run and Submit backend: `binary-search` end to end through the API, sandbox, judge, `exports` rename | VCP-4 | Merged | #10 |
-| v1 | 4 | Library and workspace UI, Show solution button, Playwright and the exercise page check | VCP-19 | In review | #12 |
+| v1 | 4 | Library and workspace UI, Show solution button, Playwright and the exercise page check | VCP-19 | Merged | #12 |
 | v1 | 5 | Sandbox hardening and limits | VCP-5 | Not started | – |
 | v1 | 6 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
 | v1 | 7 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
