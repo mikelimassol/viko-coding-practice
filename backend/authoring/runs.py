@@ -5,11 +5,11 @@ import json
 from authoring.exceptions import AuthoringError
 from authoring.models import Args
 from services.models import (
+    WALL_CLOCK_CAP_SECONDS,
     HarnessResult,
     SandboxOutput,
 )
 from services.sandbox import (
-    WALL_CLOCK_CAP_SECONDS,
     WALL_CLOCK_SLACK_SECONDS,
     Sandbox,
 )

@@ -25,6 +25,7 @@ from api.schemas import (
 )
 from exceptions import (
     ExerciseNotFoundError,
+    RunnerBusyError,
     RunnerUnavailableError,
 )
 from services import (
@@ -259,7 +260,7 @@ def _judge(
 
     Raises:
         HTTPException: 404 if there is no such exercise, 503 if the runner is
-            unavailable.
+            unavailable or busy.
     """
     exercise = _find(
         catalog=catalog,
@@ -274,7 +275,7 @@ def _judge(
             kind=kind,
             code=body.code,
         )
-    except RunnerUnavailableError as error:
+    except (RunnerBusyError, RunnerUnavailableError) as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(error),
@@ -310,7 +311,7 @@ def run(
 
     Raises:
         HTTPException: 404 if there is no such exercise, 503 if the runner is
-            unavailable.
+            unavailable or busy.
     """
     return _judge(
         kind="run",
@@ -348,7 +349,7 @@ def submit(
 
     Raises:
         HTTPException: 404 if there is no such exercise, 503 if the runner is
-            unavailable.
+            unavailable or busy.
     """
     return _judge(
         kind="submit",

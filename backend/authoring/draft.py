@@ -7,8 +7,8 @@ from pydantic import ValidationError
 from authoring.exceptions import AuthoringError
 from authoring.models import Draft
 from authoring.problems import first_problem
-from services.judge import check_syntax
 from services.models import ExerciseMeta
+from services.syntax import check_syntax
 
 
 def _read(path: Path) -> str:

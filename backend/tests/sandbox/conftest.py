@@ -2,10 +2,16 @@
 
 from collections.abc import Iterator
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 
 from authoring.docker_host import docker_client
+from runner_service.container import (
+    OWNER_LABEL,
+    RUNNER_IMAGE,
+)
+from runner_service.docker_sandbox import DockerSandbox
 from services.judge import judge
 from services.models import (
     Exercise,
@@ -13,9 +19,6 @@ from services.models import (
     Kind,
 )
 from services.sandbox import (
-    RUNNER_IMAGE,
-    RUNNER_LABEL,
-    DockerSandbox,
     build_payload,
     wall_clock_seconds,
 )
@@ -49,10 +52,15 @@ def runner_image() -> None:
 @pytest.fixture
 def sandbox(runner_image: None) -> Iterator[DockerSandbox]:
     """A sandbox on the real Docker; no runner container may outlive the test."""
-    yield DockerSandbox(client_factory=docker_client)
+    # Its own owner, so the app and other test runs on this Docker don't matter.
+    owner = f"pytest-{uuid4().hex}"
+    yield DockerSandbox(
+        client_factory=docker_client,
+        owner=owner,
+    )
     leftover = docker_client().containers.list(
         all=True,
-        filters={"label": RUNNER_LABEL},
+        filters={"label": f"{OWNER_LABEL}={owner}"},
     )
     assert leftover == []
 

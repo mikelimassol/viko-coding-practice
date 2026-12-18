@@ -3,8 +3,7 @@
 from typing import Any
 
 from authoring.runs import run_cases
-from services.models import SandboxOutput
-from services.sandbox import WALL_CLOCK_CAP_SECONDS
+from services.models import WALL_CLOCK_CAP_SECONDS, SandboxOutput
 from tests.helpers import (
     FakeSandbox,
     ok_result,

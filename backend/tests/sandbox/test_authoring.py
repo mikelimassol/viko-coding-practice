@@ -3,8 +3,8 @@
 from pathlib import Path
 
 from authoring.build import build_cases
+from runner_service.docker_sandbox import DockerSandbox
 from services.catalog import load_catalog
-from services.sandbox import DockerSandbox
 from tests.helpers import write_exercise
 
 SOLUTION = "def echo(value):\n    return value\n"

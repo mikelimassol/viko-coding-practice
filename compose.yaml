@@ -13,23 +13,39 @@ services:
       timeout: 5s
       retries: 10
 
-  docker-proxy:
-    image: tecnativa/docker-socket-proxy:0.3.0
+  # The only service that can reach Docker, so the only one with its socket. It
+  # needs root for the socket, and gets nothing else: no capabilities, no
+  # credentials, no published port and no way out of its network.
+  runner:
+    build: .
+    entrypoint: ["uvicorn", "runner_service.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges"]
+    mem_limit: 512m
+    pids_limit: 128
     environment:
-      CONTAINERS: 1
-      IMAGES: 1
-      POST: 1
+      # Labels the containers it starts, so it only ever cleans up its own.
+      RUNNER_OWNER: ${COMPOSE_PROJECT_NAME}
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - runner
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/status', timeout=40)"]
+      interval: 30s
+      timeout: 45s
+      start_period: 30s
+      start_interval: 1s
+      retries: 3
 
   app:
     build: .
     depends_on:
       db:
         condition: service_healthy
-      docker-proxy:
+      runner:
         condition: service_started
     networks:
       - default
@@ -38,7 +54,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
-      DOCKER_HOST: tcp://docker-proxy:2375
+      RUNNER_URL: http://runner:8000
     ports:
       - "127.0.0.1:8002:8000"
 

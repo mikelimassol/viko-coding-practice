@@ -15,6 +15,8 @@ from pydantic import (
 )
 from pydantic.alias_generators import to_camel
 
+WALL_CLOCK_CAP_SECONDS = 30
+
 
 class CamelModel(BaseModel):
     """A model whose JSON uses camelCase names for its snake_case attributes.
@@ -362,11 +364,17 @@ class HarnessResult(CamelModel):
     value: Any = None
     stdout: str = ""
     error: RunError | None = None
-    duration_ms: int
+    duration_ms: Annotated[
+        int,
+        Field(
+            ge=0,
+            le=60_000,
+        ),
+    ]
     load_failed: bool = False
 
 
-class SandboxOutput(BaseModel):
+class SandboxOutput(CamelModel):
     """Everything one container run produced.
 
     Attributes:
@@ -377,6 +385,36 @@ class SandboxOutput(BaseModel):
 
     results: list[HarnessResult]
     ended: Literal["exited", "wall_clock", "oom", "malformed"]
+
+
+class RunRequest(CamelModel):
+    """What the app asks the runner service to run.
+
+    Attributes:
+        payload: What the runner reads on stdin.
+        wall_clock: Seconds the container may run.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    payload: dict[str, Any]
+    wall_clock: Annotated[
+        float,
+        Field(
+            gt=0,
+            le=WALL_CLOCK_CAP_SECONDS,
+        ),
+    ]
+
+
+class RunFailure(CamelModel):
+    """Why the runner service could not run a payload; sent with a 503.
+
+    Attributes:
+        reason: Why the runner is unavailable, or None when it is only busy.
+    """
+
+    reason: str | None
 
 
 class SampleResult(CamelModel):

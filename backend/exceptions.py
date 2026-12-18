@@ -72,5 +72,13 @@ class RunnerUnavailableError(Exception):
         self.reason = reason
 
 
+class RunnerBusyError(Exception):
+    """Every sandbox stayed in use for as long as a run may wait."""
+
+    def __init__(self) -> None:
+        """Say what the user sees."""
+        super().__init__("Code runner busy. Wait a moment and try again.")
+
+
 class AttemptNotFoundError(Exception):
     """No attempt with this id belongs to the user, or its exercise was removed."""

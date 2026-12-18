@@ -22,7 +22,6 @@ from repositories.database import (
 from repositories.models import Attempt
 from services.catalog import Catalog
 from services.judge import (
-    check_syntax,
     judge,
     syntax_error_outcome,
 )
@@ -41,6 +40,7 @@ from services.sandbox import (
     build_payload,
     wall_clock_seconds,
 )
+from services.syntax import check_syntax
 from services.text import replace_nul
 
 logger = logging.getLogger(__name__)
@@ -120,6 +120,7 @@ def _outcome(
         The judge's outcome.
 
     Raises:
+        RunnerBusyError: If no sandbox was free in time.
         RunnerUnavailableError: If the runner fails.
     """
     error = check_syntax(code=code)
@@ -172,6 +173,7 @@ def judge_and_record(
         The saved attempt, with its results.
 
     Raises:
+        RunnerBusyError: If no sandbox was free in time; nothing is saved.
         RunnerUnavailableError: If the runner is unavailable or fails; nothing is
             saved.
     """

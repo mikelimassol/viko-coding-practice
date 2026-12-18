@@ -3,11 +3,9 @@
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from functools import partial
 from os import environ
 from pathlib import Path
 
-import docker
 from fastapi import (
     FastAPI,
     HTTPException,
@@ -23,15 +21,14 @@ from api import router as api_router
 from repositories.database import create_db_engine
 from services.catalog import load_catalog
 from services.rate_limit import SlidingWindowLimiter
-from services.sandbox import DockerSandbox
+from services.remote_sandbox import RemoteSandbox
 
 # Failed sign-ins allowed per email in any window (PLAN.md §10).
 SIGN_IN_FAILURE_LIMIT = 10
 SIGN_IN_FAILURE_WINDOW_SECONDS = 15 * 60
 
-# How long one Docker call may go unanswered. Waiting for a container to finish has
-# its own timeout, the run's wall clock.
-DOCKER_TIMEOUT_SECONDS = 10
+# The runner service in compose.yaml.
+DEFAULT_RUNNER_URL = "http://runner:8000"
 
 EXERCISES_DIR = Path(__file__).resolve().parent.parent / "exercises"
 FRONTEND_EXPORT = Path(__file__).resolve().parent.parent / "frontend" / "out"
@@ -109,6 +106,7 @@ def create_app(
     Set ``CORS_ORIGINS`` (comma-separated) to let a frontend dev server on another
     origin call the API. Docker leaves it unset: the frontend is served same-origin.
     Set ``ALLOW_SIGNUP=true`` to keep sign-up open after the first account exists.
+    ``RUNNER_URL`` is the runner service's address, by default its one in compose.
 
     Args:
         frontend_export: Directory containing the static frontend export.
@@ -137,12 +135,12 @@ def create_app(
         database_url=database_url or environ["DATABASE_URL"]
     )
     app.state.catalog = load_catalog(root=exercises_dir)
-    # Lazy: nothing connects to Docker until the first status check or run.
-    app.state.sandbox = DockerSandbox(
-        client_factory=partial(
-            docker.from_env,
-            timeout=DOCKER_TIMEOUT_SECONDS,
-        ),
+    # Lazy: nothing connects to the runner service until the first check or run.
+    app.state.sandbox = RemoteSandbox(
+        url=environ.get(
+            key="RUNNER_URL",
+            default=DEFAULT_RUNNER_URL,
+        )
     )
     app.state.allow_sign_up = (
         environ.get(

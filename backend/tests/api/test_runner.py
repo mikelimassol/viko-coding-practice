@@ -11,6 +11,7 @@ def test_runner_status_reports_reason(
     client: TestClient,
     signed_in: None,
 ) -> None:
+    app.state.sandbox = FakeSandbox(available=True)
     assert client.get(url="/api/runner/status").json() == {
         "available": True,
         "reason": None,

@@ -1,6 +1,5 @@
-"""The judge: syntax pre-check, comparison, verdicts and the hidden summary."""
+"""The judge: comparison, verdicts and the hidden summary."""
 
-import warnings
 from pathlib import Path
 from typing import Any
 
@@ -8,7 +7,6 @@ import pytest
 
 from services.catalog import load_catalog
 from services.judge import (
-    check_syntax,
     judge,
     syntax_error_outcome,
     values_match,
@@ -19,6 +17,7 @@ from services.models import (
     HarnessResult,
     RunError,
     SandboxOutput,
+    SyntaxErrorInfo,
 )
 from tests.helpers import (
     HIDDEN_SENTINEL,
@@ -303,28 +302,12 @@ def test_unknown_result_index_is_ignored(tmp_path: Path) -> None:
     assert outcome.verdict == "accepted"
 
 
-def test_check_syntax_reports_line_and_column() -> None:
-    error = check_syntax(code="def f(:\n")
-    assert error is not None
-    assert error.line == 1
-    assert error.column is not None
-
-
-def test_check_syntax_rejects_null_bytes() -> None:
-    assert check_syntax(code="x = 1\0") is not None
-
-
-def test_check_syntax_reports_source_too_complex_to_parse() -> None:
-    assert check_syntax(code="-" * 20000 + "1") is not None
-
-
-def test_check_syntax_accepts_valid_code() -> None:
-    assert check_syntax(code="x = 1\n") is None
-
-
 def test_syntax_error_outcome_runs_nothing(tmp_path: Path) -> None:
-    error = check_syntax(code="def f(:\n")
-    assert error is not None
+    error = SyntaxErrorInfo(
+        message="invalid syntax",
+        line=1,
+        column=7,
+    )
     outcome = syntax_error_outcome(
         exercise=exercise_of(tmp_path=tmp_path),
         kind="submit",
@@ -377,30 +360,6 @@ def test_values_match(
         )
         is matches
     )
-
-
-@pytest.mark.parametrize(
-    ("code", "line"),
-    [
-        ("x = 1\nreturn x\n", 2),
-        ("x = 1\n\nbreak\n", 3),
-        ("def f(a, a):\n    pass\n", 1),
-    ],
-    ids=["return-outside-function", "break-outside-loop", "duplicate-parameter"],
-)
-def test_check_syntax_reports_compile_time_errors(
-    code: str,
-    line: int,
-) -> None:
-    error = check_syntax(code=code)
-    assert error is not None
-    assert error.line == line
-
-
-def test_check_syntax_does_not_warn() -> None:
-    with warnings.catch_warnings():
-        warnings.simplefilter(action="error")
-        assert check_syntax(code="x = 1 is 1\ny = '\\d'\n") is None
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-"""Find Docker from the host, where the app's docker-proxy is out of reach."""
+"""Find Docker from the host, where the app's runner service is out of reach."""
 
 import json
 import os
