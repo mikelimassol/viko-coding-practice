@@ -53,7 +53,10 @@ def test_rejects_invalid_exercise(
     overrides: dict[str, Any],
     message: str,
 ) -> None:
-    write_exercise(root=tmp_path, **overrides)
+    write_exercise(
+        root=tmp_path,
+        **overrides,
+    )
     with pytest.raises(CatalogError) as caught:
         load_catalog(root=tmp_path)
     assert message in str(caught.value)
@@ -69,12 +72,18 @@ def test_rejects_slug_that_differs_from_folder(tmp_path: Path) -> None:
     meta = json.loads(meta_path.read_text())
     meta["slug"] = "other"
     meta_path.write_text(json.dumps(meta))
-    with pytest.raises(CatalogError, match="exercise.json: slug"):
+    with pytest.raises(
+        CatalogError,
+        match="exercise.json: slug",
+    ):
         load_catalog(root=tmp_path)
 
 
 def test_exception_hidden_case_is_accepted(tmp_path: Path) -> None:
-    write_exercise(root=tmp_path, hidden=[VALUE, VALUE, RAISES])
+    write_exercise(
+        root=tmp_path,
+        hidden=[VALUE, VALUE, RAISES],
+    )
     exercise = load_catalog(root=tmp_path).get(slug="echo")
     assert len(exercise.cases(kind="run")) == 2
     assert len(exercise.cases(kind="submit")) == 5
@@ -82,7 +91,11 @@ def test_exception_hidden_case_is_accepted(tmp_path: Path) -> None:
 
 
 def test_search_filters(tmp_path: Path) -> None:
-    write_exercise(root=tmp_path, slug="echo", order=1)
+    write_exercise(
+        root=tmp_path,
+        slug="echo",
+        order=1,
+    )
     write_exercise(
         root=tmp_path,
         slug="sum-up",

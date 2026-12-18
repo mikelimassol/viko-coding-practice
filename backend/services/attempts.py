@@ -1,4 +1,4 @@
-"""Judge code, store drafts and attempts, and derive exercise status."""
+"""Judge code, store attempts, and derive exercise status."""
 
 import logging
 from typing import Any
@@ -41,30 +41,9 @@ from services.sandbox import (
     build_payload,
     wall_clock_seconds,
 )
+from services.text import replace_nul
 
 logger = logging.getLogger(__name__)
-
-# PostgreSQL text and jsonb reject NUL, so it is stored as the replacement character.
-NUL = "\0"
-REPLACEMENT = "\ufffd"
-
-
-def _clean(value: Any) -> Any:
-    """Replace NUL characters in every string, dict key included.
-
-    Args:
-        value: A JSON-style value.
-
-    Returns:
-        A copy with no NUL character in any string.
-    """
-    if isinstance(value, str):
-        return value.replace(NUL, REPLACEMENT)
-    if isinstance(value, dict):
-        return {_clean(key): _clean(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_clean(item) for item in value]
-    return value
 
 
 def _summary_fields(
@@ -209,7 +188,7 @@ def judge_and_record(
         kind=kind,
         code=code,
     )
-    stored_code = _clean(code)
+    stored_code = replace_nul(value=code)
     with session_scope(engine=engine) as session:
         draft_repository.upsert_draft(
             session=session,
@@ -227,8 +206,8 @@ def judge_and_record(
             verdict=outcome.verdict,
             passed_count=outcome.passed_count,
             total_count=outcome.total_count,
-            sample_results=_clean(
-                [item.model_dump(mode="json") for item in outcome.sample_results]
+            sample_results=replace_nul(
+                value=[item.model_dump(mode="json") for item in outcome.sample_results]
             ),
             hidden_summary=(
                 None
@@ -242,50 +221,6 @@ def judge_and_record(
             exercise=exercise,
             syntax_error=outcome.syntax_error,
         )
-
-
-def save_draft(
-    session: Session,
-    user_id: int,
-    slug: str,
-    code: str,
-) -> None:
-    """Save the editor contents.
-
-    Args:
-        session: Session whose transaction the write joins.
-        user_id: The signed-in user.
-        slug: The exercise's slug.
-        code: The code to keep.
-    """
-    draft_repository.upsert_draft(
-        session=session,
-        user_id=user_id,
-        exercise_slug=slug,
-        code=_clean(code),
-    )
-
-
-def get_draft(
-    session: Session,
-    user_id: int,
-    slug: str,
-) -> str | None:
-    """Read the user's draft.
-
-    Args:
-        session: Session to query with.
-        user_id: The signed-in user.
-        slug: The exercise's slug.
-
-    Returns:
-        The saved code, or None if there is no draft.
-    """
-    return draft_repository.get_draft(
-        session=session,
-        user_id=user_id,
-        exercise_slug=slug,
-    )
 
 
 def statuses(

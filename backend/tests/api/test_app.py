@@ -223,8 +223,14 @@ def test_app_refuses_to_start_with_an_invalid_exercise(
 ) -> None:
     root = tmp_path / "bad"
     root.mkdir()
-    write_exercise(root=root, topics=["cooking"])
-    with pytest.raises(CatalogError, match="topics"):
+    write_exercise(
+        root=root,
+        topics=["cooking"],
+    )
+    with pytest.raises(
+        CatalogError,
+        match="topics",
+    ):
         create_app(
             frontend_export=frontend_export,
             database_url=UNUSED_DATABASE_URL,

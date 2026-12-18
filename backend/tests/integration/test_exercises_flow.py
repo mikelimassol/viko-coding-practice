@@ -20,11 +20,26 @@ from tests.helpers import (
 
 ACCEPTED = SandboxOutput(
     results=[
-        ok_result(index=0, value=1),
-        ok_result(index=1, value="a"),
-        ok_result(index=2, value=2),
-        ok_result(index=3, value=HIDDEN_SENTINEL),
-        ok_result(index=4, value=[3]),
+        ok_result(
+            index=0,
+            value=1,
+        ),
+        ok_result(
+            index=1,
+            value="a",
+        ),
+        ok_result(
+            index=2,
+            value=2,
+        ),
+        ok_result(
+            index=3,
+            value=HIDDEN_SENTINEL,
+        ),
+        ok_result(
+            index=4,
+            value=[3],
+        ),
     ],
     ended="exited",
 )
@@ -86,7 +101,10 @@ def test_draft_submit_status_and_history(client: TestClient) -> None:
     assert client.get(url="/api/exercises").json()["items"][0]["status"] == "solved"
     assert client.get(url="/api/exercises/echo").json()["draft"] == CODE
 
-    listed = client.get(url="/api/attempts", params={"slug": "echo"}).json()
+    listed = client.get(
+        url="/api/attempts",
+        params={"slug": "echo"},
+    ).json()
     assert [item["id"] for item in listed["items"]] == [attempt["id"]]
     assert "code" not in listed["items"][0]
     opened = client.get(url=f"/api/attempts/{attempt['id']}")
@@ -105,7 +123,10 @@ def test_another_users_attempt_is_a_404(
         json={"code": CODE},
     ).json()
     with TestClient(app=app) as other:
-        sign_up(client=other, email="grace@example.com")
+        sign_up(
+            client=other,
+            email="grace@example.com",
+        )
         assert other.get(url=f"/api/attempts/{attempt['id']}").status_code == 404
         assert other.get(url="/api/attempts").json()["items"] == []
         assert other.get(url="/api/exercises").json()["items"][0]["status"] == (

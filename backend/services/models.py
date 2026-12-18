@@ -201,7 +201,10 @@ class ExerciseMeta(CamelModel):
     constraints: list[str]
     examples: list[Example]
     compare: CompareMode
-    time_limit_ms: int = Field(gt=0, le=10_000)
+    time_limit_ms: int = Field(
+        gt=0,
+        le=10_000,
+    )
     order: int
     source: Source | None
 

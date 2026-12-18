@@ -1,14 +1,21 @@
 """HTTP contract of the exercise routes that needs no database."""
 
 import json
-from datetime import UTC, datetime
+from datetime import (
+    UTC,
+    datetime,
+)
 from typing import Any
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from services import attempts
+from exceptions import RunnerUnavailableError
+from services import (
+    attempts,
+    draft,
+)
 from services.catalog import Catalog
 from services.judge import judge
 from services.models import (
@@ -40,11 +47,26 @@ HIDDEN_KEYS = {
 
 ECHO_OUTPUT = SandboxOutput(
     results=[
-        ok_result(index=0, value=1),
-        ok_result(index=1, value="a"),
-        ok_result(index=2, value=2),
-        ok_result(index=3, value=HIDDEN_SENTINEL),
-        ok_result(index=4, value=[3]),
+        ok_result(
+            index=0,
+            value=1,
+        ),
+        ok_result(
+            index=1,
+            value="a",
+        ),
+        ok_result(
+            index=2,
+            value=2,
+        ),
+        ok_result(
+            index=3,
+            value=HIDDEN_SENTINEL,
+        ),
+        ok_result(
+            index=4,
+            value=[3],
+        ),
     ],
     ended="exited",
 )
@@ -61,14 +83,16 @@ def _fake_judge_and_record(
     """Judge without a database: the real sandbox call and judge, a canned row."""
     status = sandbox.status()
     if not status.available:
-        from exceptions import RunnerUnavailableError
-
         raise RunnerUnavailableError(reason=status.reason or "")
     outcome = judge(
         exercise=exercise,
         kind=kind,
         output=sandbox.run(
-            payload=build_payload(exercise=exercise, kind=kind, code=code),
+            payload=build_payload(
+                exercise=exercise,
+                kind=kind,
+                code=code,
+            ),
             wall_clock=5,
         ),
     )
@@ -95,10 +119,8 @@ def no_database(monkeypatch: pytest.MonkeyPatch) -> None:
     """Replace the services that would touch the database."""
     statuses: dict[str, ExerciseStatus] = {"echo": "solved"}
     monkeypatch.setattr(attempts, "statuses", lambda session, user_id: statuses)
-    monkeypatch.setattr(attempts, "get_draft", lambda session, user_id, slug: "x = 1")
-    monkeypatch.setattr(
-        attempts, "save_draft", lambda session, user_id, slug, code: None
-    )
+    monkeypatch.setattr(draft, "get_draft", lambda session, user_id, slug: "x = 1")
+    monkeypatch.setattr(draft, "save_draft", lambda session, user_id, slug, code: None)
     monkeypatch.setattr(attempts, "judge_and_record", _fake_judge_and_record)
 
 
@@ -119,10 +141,14 @@ def test_list_filters_and_reports_status(
             "status": "solved",
         }
     ]
-    assert client.get(url="/api/exercises", params={"difficulty": "hard"}).json() == {
-        "items": []
-    }
-    assert client.get(url="/api/exercises", params={"q": "ech"}).json()["items"]
+    assert client.get(
+        url="/api/exercises",
+        params={"difficulty": "hard"},
+    ).json() == {"items": []}
+    assert client.get(
+        url="/api/exercises",
+        params={"q": "ech"},
+    ).json()["items"]
 
 
 def test_detail_has_samples_but_no_hidden_data(
@@ -161,7 +187,10 @@ def test_unknown_slug_is_404_on_every_slug_route(
     path: str,
 ) -> None:
     kwargs: dict[str, Any] = {} if method == "get" else {"json": {"code": "x = 1"}}
-    response = getattr(client, method)(url=path, **kwargs)
+    response = getattr(client, method)(
+        url=path,
+        **kwargs,
+    )
     assert response.status_code == 404
 
 

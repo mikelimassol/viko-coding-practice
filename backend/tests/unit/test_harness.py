@@ -2,6 +2,8 @@
 
 import importlib.util
 import json
+import os
+import resource
 import subprocess
 import sys
 from pathlib import Path
@@ -10,7 +12,9 @@ from typing import Any
 
 import pytest
 
-HARNESS_PATH = Path(__file__).resolve().parents[3] / "runner" / "harness.py"
+from tests.helpers import REPO_ROOT
+
+HARNESS_PATH = REPO_ROOT / "runner" / "harness.py"
 
 
 def _load() -> ModuleType:
@@ -39,16 +43,23 @@ def run(
     """Run cases in-process and return the emitted results."""
     results: list[dict[str, Any]] = []
     harness.run_cases(
-        {"code": code, "timeLimitMs": time_limit_ms, "support": [], "cases": cases},
-        results.append,
-        str(tmp_path),
+        payload={
+            "code": code,
+            "timeLimitMs": time_limit_ms,
+            "support": [],
+            "cases": cases,
+        },
+        emit=results.append,
+        capture_dir=str(tmp_path),
     )
     return results
 
 
 def test_value_case_returns_serialised_value(tmp_path: Path) -> None:
     results = run(
-        "def f(a, b): return (a, b)", [case(0, "f", {"x": 1, "y": [2]})], tmp_path
+        code="def f(a, b): return (a, b)",
+        cases=[case(0, "f", {"x": 1, "y": [2]})],
+        tmp_path=tmp_path,
     )
     result = results[0]
     assert result.pop("durationMs") >= 0
@@ -63,19 +74,31 @@ def test_value_case_returns_serialised_value(tmp_path: Path) -> None:
 
 def test_args_are_positional_in_listed_order(tmp_path: Path) -> None:
     code = "def f(b, a): return b - a"
-    results = run(code, [case(0, "f", {"first": 5, "second": 2})], tmp_path)
+    results = run(
+        code=code,
+        cases=[case(0, "f", {"first": 5, "second": 2})],
+        tmp_path=tmp_path,
+    )
     assert results[0]["value"] == 3
 
 
 def test_ref_arg_resolves_exported_name(tmp_path: Path) -> None:
     code = "LIMIT = 3\ndef f(n): return n"
-    results = run(code, [case(0, "f", {"n": {"$ref": "LIMIT"}})], tmp_path)
+    results = run(
+        code=code,
+        cases=[case(0, "f", {"n": {"$ref": "LIMIT"}})],
+        tmp_path=tmp_path,
+    )
     assert results[0]["value"] == 3
 
 
 def test_exception_reports_type_message_and_line(tmp_path: Path) -> None:
     code = 'def f():\n    raise ValueError("value not in array")'
-    result = run(code, [case(0, "f", {})], tmp_path)[0]
+    result = run(
+        code=code,
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )[0]
     assert result["status"] == "error"
     assert result["error"]["type"] == "ValueError"
     assert result["error"]["message"] == "value not in array"
@@ -84,40 +107,63 @@ def test_exception_reports_type_message_and_line(tmp_path: Path) -> None:
 
 
 def test_exception_without_args_has_empty_message(tmp_path: Path) -> None:
-    result = run("def f(): raise KeyError()", [case(0, "f", {})], tmp_path)[0]
+    result = run(
+        code="def f(): raise KeyError()",
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )[0]
     assert result["error"]["message"] == ""
 
 
 def test_timeout_stops_after_first_timed_out_case(tmp_path: Path) -> None:
     code = "def f():\n    while True: pass"
     results = run(
-        code, [case(i, "f", {}) for i in range(3)], tmp_path, time_limit_ms=100
+        code=code,
+        cases=[case(i, "f", {}) for i in range(3)],
+        tmp_path=tmp_path,
+        time_limit_ms=100,
     )
     assert [r["status"] for r in results] == ["timeout"]
 
 
 def test_module_error_fails_first_case_only(tmp_path: Path) -> None:
-    results = run("1/0", [case(0, "f", {}), case(1, "f", {})], tmp_path)
+    results = run(
+        code="1/0",
+        cases=[case(0, "f", {}), case(1, "f", {})],
+        tmp_path=tmp_path,
+    )
     assert len(results) == 1
     assert results[0]["index"] == 0
     assert results[0]["error"]["type"] == "ZeroDivisionError"
 
 
 def test_system_exit_is_an_error(tmp_path: Path) -> None:
-    result = run("def f(): raise SystemExit(3)", [case(0, "f", {})], tmp_path)[0]
+    result = run(
+        code="def f(): raise SystemExit(3)",
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )[0]
     assert result["status"] == "error"
     assert result["error"]["type"] == "SystemExit"
 
 
 def test_missing_function_is_name_error(tmp_path: Path) -> None:
-    result = run("x = 1", [case(0, "f", {})], tmp_path)[0]
+    result = run(
+        code="x = 1",
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )[0]
     assert result["status"] == "error"
     assert result["error"]["type"] == "NameError"
 
 
 def test_stdout_is_captured_per_case_and_cut_at_4kb(tmp_path: Path) -> None:
     code = "def f(n):\n    if n: print('x' * 10_000)\n    return n"
-    results = run(code, [case(0, "f", {"n": 1}), case(1, "f", {"n": 0})], tmp_path)
+    results = run(
+        code=code,
+        cases=[case(0, "f", {"n": 1}), case(1, "f", {"n": 0})],
+        tmp_path=tmp_path,
+    )
     assert len(results[0]["stdout"]) == 4096
     assert results[1]["stdout"] == ""
 
@@ -125,7 +171,11 @@ def test_stdout_is_captured_per_case_and_cut_at_4kb(tmp_path: Path) -> None:
 def test_printed_result_line_is_only_stdout(tmp_path: Path) -> None:
     fake = '{"index": 0, "status": "ok", "value": 3}'
     code = f"def f():\n    print({fake!r})\n    return 1"
-    result = run(code, [case(0, "f", {})], tmp_path)[0]
+    result = run(
+        code=code,
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )[0]
     assert result["value"] == 1
     assert "status" in result["stdout"]
 
@@ -133,16 +183,14 @@ def test_printed_result_line_is_only_stdout(tmp_path: Path) -> None:
 def test_write_past_file_size_limit_is_an_ordinary_error_and_later_cases_run(
     tmp_path: Path,
 ) -> None:
-    import resource
-
     soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
     resource.setrlimit(resource.RLIMIT_FSIZE, (65536, hard))
     try:
         code = "def f(n):\n    print('x' * n)\n    return n"
         results = run(
-            code,
-            [case(0, "f", {"n": 500_000}), case(1, "f", {"n": 3})],
-            tmp_path,
+            code=code,
+            cases=[case(0, "f", {"n": 500_000}), case(1, "f", {"n": 3})],
+            tmp_path=tmp_path,
         )
     finally:
         resource.setrlimit(resource.RLIMIT_FSIZE, (soft, hard))
@@ -153,10 +201,12 @@ def test_write_past_file_size_limit_is_an_ordinary_error_and_later_cases_run(
 
 
 def test_fds_are_restored_after_run(tmp_path: Path) -> None:
-    import os
-
     before = os.fstat(1)
-    run("def f(): print('hi')", [case(0, "f", {})], tmp_path)
+    run(
+        code="def f(): print('hi')",
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )
     after = os.fstat(1)
     assert (before.st_ino, before.st_dev) == (after.st_ino, after.st_dev)
 
@@ -182,17 +232,20 @@ def _self_containing() -> list[object]:
         ({"a": (1, {2})}, {"a": [1, [2]]}),
     ],
 )
-def test_serialise(value: object, expected: object) -> None:
-    assert harness.serialise(value) == expected
+def test_serialise(
+    value: object,
+    expected: object,
+) -> None:
+    assert harness.serialise(value=value) == expected
 
 
 def test_serialise_generator_is_repr_only() -> None:
-    out = harness.serialise(_generator())
+    out = harness.serialise(value=_generator())
     assert list(out) == ["__repr__"]
 
 
 def test_serialise_self_containing_list_terminates() -> None:
-    out = harness.serialise(_self_containing())
+    out = harness.serialise(value=_self_containing())
     assert out[0] == 1
     assert list(out[1]) == ["__repr__"]
 
@@ -202,12 +255,20 @@ def test_serialise_user_class_instance(tmp_path: Path) -> None:
         "class P:\n    def __init__(self):\n        self.x = 1\n        self._h = 2\n"
         "def f(): return P()"
     )
-    result = run(code, [case(0, "f", {})], tmp_path)[0]
+    result = run(
+        code=code,
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )[0]
     assert result["value"] == {"__class__": "P", "x": 1}
 
 
 def test_huge_int_return_falls_back_to_repr(tmp_path: Path) -> None:
-    result = run("def f(): return 10**5000", [case(0, "f", {})], tmp_path)[0]
+    result = run(
+        code="def f(): return 10**5000",
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )[0]
     assert result["status"] == "ok"
     assert list(result["value"]) == ["__repr__"]
     json.dumps(result)
@@ -215,7 +276,12 @@ def test_huge_int_return_falls_back_to_repr(tmp_path: Path) -> None:
 
 def test_swallowed_timeout_is_still_a_timeout(tmp_path: Path) -> None:
     code = "def f():\n    try:\n        while True: pass\n    except:\n        return 7"
-    results = run(code, [case(0, "f", {}), case(1, "f", {})], tmp_path, 200)
+    results = run(
+        code=code,
+        cases=[case(0, "f", {}), case(1, "f", {})],
+        tmp_path=tmp_path,
+        time_limit_ms=200,
+    )
     assert [r["status"] for r in results] == ["timeout"]
     assert "value" not in results[0]
 
@@ -258,7 +324,11 @@ def test_lone_surrogates_are_escaped_everywhere(tmp_path: Path) -> None:
         "    print('\\ud800')\n"
         "    raise ValueError('bad \\ud800')\n"
     )
-    results = run(code, [case(0, "value", {}), case(1, "fail", {})], tmp_path)
+    results = run(
+        code=code,
+        cases=[case(0, "value", {}), case(1, "fail", {})],
+        tmp_path=tmp_path,
+    )
     escaped = "\\ud800"
     assert results[0]["value"] == [
         escaped,
@@ -267,12 +337,15 @@ def test_lone_surrogates_are_escaped_everywhere(tmp_path: Path) -> None:
         {"__class__": "Box", "text": escaped},
     ]
     assert results[1]["error"]["message"] == f"bad {escaped}"
-    json.dumps(results, ensure_ascii=False).encode("utf-8")  # no surrogate is left
+    json.dumps(
+        results,
+        ensure_ascii=False,
+    ).encode("utf-8")  # no surrogate is left
 
 
 def test_ordinary_unicode_is_unchanged() -> None:
     text = "caf\u00e9 \U0001f600 \\ud800 \n\0"
-    assert harness.serialise({text: text}) == {text: text}
+    assert harness.serialise(value={text: text}) == {text: text}
 
 
 @pytest.mark.parametrize(
@@ -302,7 +375,11 @@ def test_dataclasses_work_and_the_module_is_unregistered(
     tmp_path: Path,
 ) -> None:
     before = sys.modules.get("solution")
-    result = run(code, [case(0, "f", {})], tmp_path)[0]
+    result = run(
+        code=code,
+        cases=[case(0, "f", {})],
+        tmp_path=tmp_path,
+    )[0]
     assert result["status"] == "ok", result["error"]
     assert result["value"] in (1, {"__class__": "P", "x": 1})
     assert sys.modules.get("solution") is before
@@ -315,5 +392,12 @@ def test_previous_solution_module_is_restored(
     mine = ModuleType("solution")
     monkeypatch.setitem(sys.modules, "solution", mine)
     code = "import sys\ndef f(): return sys.modules['solution'].f is f"
-    assert run(code, [case(0, "f", {})], tmp_path)[0]["value"] is True
+    assert (
+        run(
+            code=code,
+            cases=[case(0, "f", {})],
+            tmp_path=tmp_path,
+        )[0]["value"]
+        is True
+    )
     assert sys.modules["solution"] is mine

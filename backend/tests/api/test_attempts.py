@@ -12,8 +12,20 @@ def test_attempt_limit_over_50_is_422(
     client: TestClient,
     signed_in: None,
 ) -> None:
-    assert client.get(url="/api/attempts", params={"limit": 51}).status_code == 422
-    assert client.get(url="/api/attempts", params={"limit": 0}).status_code == 422
+    assert (
+        client.get(
+            url="/api/attempts",
+            params={"limit": 51},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.get(
+            url="/api/attempts",
+            params={"limit": 0},
+        ).status_code
+        == 422
+    )
 
 
 def test_list_passes_filters_and_returns_next_before_unchanged(
@@ -31,11 +43,22 @@ def test_list_passes_filters_and_returns_next_before_unchanged(
         before: int | None,
         limit: int,
     ) -> AttemptPage:
-        seen.update(user_id=user_id, slug=slug, before=before, limit=limit)
-        return AttemptPage(items=[], next_before=7)
+        seen.update(
+            user_id=user_id,
+            slug=slug,
+            before=before,
+            limit=limit,
+        )
+        return AttemptPage(
+            items=[],
+            next_before=7,
+        )
 
     monkeypatch.setattr(attempts, "list_attempts", fake)
-    response = client.get(url="/api/attempts", params={"slug": "echo", "before": 9})
+    response = client.get(
+        url="/api/attempts",
+        params={"slug": "echo", "before": 9},
+    )
     assert response.json() == {"items": [], "nextBefore": 7}
     assert seen == {"user_id": 1, "slug": "echo", "before": 9, "limit": 20}
 
@@ -45,7 +68,12 @@ def test_missing_attempt_is_404(
     signed_in: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def fake(session: object, catalog: object, user_id: int, attempt_id: int) -> None:
+    def fake(
+        session: object,
+        catalog: object,
+        user_id: int,
+        attempt_id: int,
+    ) -> None:
         raise AttemptNotFoundError(attempt_id)
 
     monkeypatch.setattr(attempts, "get_attempt", fake)
@@ -58,7 +86,10 @@ def test_ids_outside_the_column_range_are_422(
     signed_in: None,
     value: int,
 ) -> None:
-    listed = client.get(url="/api/attempts", params={"before": value})
+    listed = client.get(
+        url="/api/attempts",
+        params={"before": value},
+    )
     assert listed.status_code == 422
     assert client.get(url=f"/api/attempts/{value}").status_code == 422
 
@@ -70,6 +101,9 @@ def test_unknown_slug_lists_nothing_without_a_query(
     slug: str,
 ) -> None:
     # The app's database URL answers nothing, so any query would fail.
-    response = client.get(url="/api/attempts", params={"slug": slug})
+    response = client.get(
+        url="/api/attempts",
+        params={"slug": slug},
+    )
     assert response.status_code == 200
     assert response.json() == {"items": [], "nextBefore": None}

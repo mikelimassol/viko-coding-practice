@@ -6,6 +6,7 @@ from fastapi import (
     Response,
     status,
 )
+from sqlalchemy import Engine
 
 from api.dependencies import (
     CatalogDep,
@@ -26,19 +27,25 @@ from exceptions import (
     ExerciseNotFoundError,
     RunnerUnavailableError,
 )
-from services import attempts
+from services import (
+    attempts,
+    draft,
+)
+from services.catalog import Catalog
 from services.models import (
+    Account,
     Difficulty,
     Exercise,
     Kind,
     Pattern,
 )
+from services.sandbox import Sandbox
 
 router = APIRouter(prefix="/exercises")
 
 
 def _find(
-    catalog: CatalogDep,
+    catalog: Catalog,
     slug: str,
 ) -> Exercise:
     """Find an exercise or answer 404.
@@ -153,7 +160,7 @@ def get_exercise(
         entrypoint=meta.entrypoint,
         starter=exercise.starter,
         samples=exercise.samples,
-        draft=attempts.get_draft(
+        draft=draft.get_draft(
             session=session,
             user_id=user.id,
             slug=slug,
@@ -193,7 +200,7 @@ def save_draft(
         catalog=catalog,
         slug=slug,
     )
-    attempts.save_draft(
+    draft.save_draft(
         session=session,
         user_id=user.id,
         slug=slug,
@@ -231,10 +238,10 @@ def _judge(
     kind: Kind,
     slug: str,
     body: CodeRequest,
-    user: CurrentUser,
-    engine: EngineDep,
-    sandbox: SandboxDep,
-    catalog: CatalogDep,
+    user: Account,
+    engine: Engine,
+    sandbox: Sandbox,
+    catalog: Catalog,
 ) -> AttemptDetailResponse:
     """Judge code and save the attempt, or answer 404 or 503.
 
@@ -270,11 +277,7 @@ def _judge(
     except RunnerUnavailableError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=(
-                f"Code runner unavailable: {error.reason}. "
-                "Start Docker and run scripts/start-mac.sh "
-                "(it builds the runner image)."
-            ),
+            detail=str(error),
         ) from error
     return AttemptDetailResponse.model_validate(
         obj=detail,
@@ -304,6 +307,10 @@ def run(
 
     Returns:
         The saved attempt with its results.
+
+    Raises:
+        HTTPException: 404 if there is no such exercise, 503 if the runner is
+            unavailable.
     """
     return _judge(
         kind="run",
@@ -338,6 +345,10 @@ def submit(
 
     Returns:
         The saved attempt with its results and the hidden summary.
+
+    Raises:
+        HTTPException: 404 if there is no such exercise, 503 if the runner is
+            unavailable.
     """
     return _judge(
         kind="submit",

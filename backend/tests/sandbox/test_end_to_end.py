@@ -13,9 +13,12 @@ from services.sandbox import (
     RUNNER_LABEL,
     DockerSandbox,
 )
-from tests.helpers import sign_up
+from tests.helpers import (
+    REPO_ROOT,
+    sign_up,
+)
 
-EXERCISE = Path(__file__).resolve().parents[3] / "exercises" / "binary-search"
+EXERCISE = REPO_ROOT / "exercises" / "binary-search"
 STARTER = (EXERCISE / "starter.py").read_text(encoding="utf-8")
 SOLUTION = (EXERCISE / "solution.py").read_text(encoding="utf-8")
 

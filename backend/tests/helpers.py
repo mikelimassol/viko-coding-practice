@@ -10,10 +10,18 @@ from fastapi.testclient import TestClient
 from exceptions import RunnerUnavailableError
 from services.models import (
     Account,
+    Exercise,
     HarnessResult,
+    JudgeOutcome,
+    Kind,
     RunnerStatus,
     SandboxOutput,
 )
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Runs code through the real sandbox and judges it; the ``judge_code`` fixture.
+JudgeCode = Callable[[Exercise, Kind, str], JudgeOutcome]
 
 # Nothing listens on port 1, so any query fails at once instead of needing PostgreSQL.
 UNUSED_DATABASE_URL = "postgresql+psycopg://unused:unused@127.0.0.1:1/unused"
@@ -192,8 +200,14 @@ class FakeSandbox:
             The status.
         """
         if self.available:
-            return RunnerStatus(available=True, reason=None)
-        return RunnerStatus(available=False, reason="Docker is not reachable")
+            return RunnerStatus(
+                available=True,
+                reason=None,
+            )
+        return RunnerStatus(
+            available=False,
+            reason="Docker is not reachable",
+        )
 
     def run(
         self,

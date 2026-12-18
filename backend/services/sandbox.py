@@ -284,16 +284,25 @@ class DockerSandbox:
             client = self._get_client()
             client.ping()
             client.images.get(name=RUNNER_IMAGE)
-            status = RunnerStatus(available=True, reason=None)
+            status = RunnerStatus(
+                available=True,
+                reason=None,
+            )
         except ImageNotFound:
             logger.warning("Runner image %s is missing", RUNNER_IMAGE)
-            status = RunnerStatus(available=False, reason=IMAGE_MISSING_REASON)
+            status = RunnerStatus(
+                available=False,
+                reason=IMAGE_MISSING_REASON,
+            )
         except _DOCKER_ERRORS:
             logger.warning(
                 "Docker did not answer the status check",
                 exc_info=True,
             )
-            status = RunnerStatus(available=False, reason=UNREACHABLE_REASON)
+            status = RunnerStatus(
+                available=False,
+                reason=UNREACHABLE_REASON,
+            )
         with self._lock:
             self._status = status
             self._status_at = now
@@ -312,15 +321,24 @@ class DockerSandbox:
 
         Returns:
             The container's id.
+
+        Raises:
+            ImageNotFound: If the runner image is missing.
+            APIError: If Docker refuses a setting.
+            requests.exceptions.RequestException: If Docker stops answering.
         """
         options = container_options()
         host_config = client.api.create_host_config(
-            **{k: v for k, v in options.items() if k not in _CONTAINER_KEYS}
+            **{
+                key: value
+                for key, value in options.items()
+                if key not in _CONTAINER_KEYS
+            }
         )
         created = client.api.create_container(
             image=RUNNER_IMAGE,
             host_config=host_config,
-            **{k: v for k, v in options.items() if k in _CONTAINER_KEYS},
+            **{key: value for key, value in options.items() if key in _CONTAINER_KEYS},
         )
         container_id: str = created["Id"]
         return container_id
@@ -420,6 +438,12 @@ class DockerSandbox:
 
         Returns:
             The parsed results and how the container ended.
+
+        Raises:
+            DockerException: If Docker refuses a call or cannot be used.
+            requests.exceptions.RequestException: If Docker stops answering.
+            urllib3.exceptions.HTTPError: If the output stream is cut.
+            OSError: If the payload cannot be sent.
         """
         api = client.api
         # Attach before starting, so no stdin is lost.
@@ -469,14 +493,23 @@ class DockerSandbox:
             state = api.inspect_container(container=container_id)["State"]
             if state.get("OOMKilled"):
                 ended = "oom"
-        raw = self._read_stdout(client=client, container_id=container_id)
+        raw = self._read_stdout(
+            client=client,
+            container_id=container_id,
+        )
         if raw is not None and ended != "exited":
             # A killed harness may have been cut off mid-line; keep whole lines.
             raw = raw[: raw.rfind(b"\n") + 1]
         results = None if raw is None else parse_results(raw=raw)
         if results is None:
-            return SandboxOutput(results=[], ended="malformed")
-        return SandboxOutput(results=results, ended=ended)
+            return SandboxOutput(
+                results=[],
+                ended="malformed",
+            )
+        return SandboxOutput(
+            results=results,
+            ended=ended,
+        )
 
     def _read_stdout(
         self,

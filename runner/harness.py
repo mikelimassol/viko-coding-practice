@@ -1,9 +1,9 @@
-"""Sandbox harness: runs user code against cases and reports one JSON result per case.
+"""Sandbox harness: run user code against cases, reporting one JSON line per case.
 
 Runs as ``python -I -S`` inside the locked-down runner container, with the
 standard library only. The payload arrives as JSON on stdin; each result is one
 JSON line on fd 3, which ``main`` points at the container's real stdout so user
-output (fds 1 and 2) can be captured separately and can never forge a result.
+output (fds 1 and 2) is captured separately and is never mistaken for a result.
 """
 
 import io
@@ -14,8 +14,16 @@ import signal
 import sys
 import time
 import traceback
-from collections.abc import Callable
-from types import FrameType, ModuleType
+from collections.abc import (
+    Callable,
+    Iterator,
+)
+from contextlib import contextmanager
+from functools import partial
+from types import (
+    FrameType,
+    ModuleType,
+)
 from typing import Any
 
 SOLUTION_FILE = "<solution>"
@@ -28,29 +36,59 @@ RESULT_FD = 3
 
 
 class _CaseTimeout(BaseException):  # noqa: N818
-    """Raised by the timer; a BaseException so user code's ``except Exception`` can't eat it."""
+    """Raised by the timer.
+
+    A BaseException, so user code's ``except Exception`` can't eat it.
+    """
 
 
 _timer_fired = False
 
 
-def _on_alarm(signum: int, frame: FrameType | None) -> None:
-    """Signal handler for the per-case timer: records the expiry, then raises."""
+def _on_alarm(
+    signum: int,
+    frame: FrameType | None,
+) -> None:
+    """Handle the per-case timer: record the expiry, then raise.
+
+    Args:
+        signum: Ignored; only SIGALRM is handled.
+        frame: Ignored.
+
+    Raises:
+        _CaseTimeout: Always.
+    """
     global _timer_fired
     _timer_fired = True
     raise _CaseTimeout
 
 
 def _clean(text: str) -> str:
-    """Escape lone surrogates, which no UTF-8 JSON reader accepts; other text is unchanged.
+    """Escape lone surrogates, which no UTF-8 JSON reader accepts.
 
     ``str.encode`` is called on the class, so a str subclass can't override it.
+
+    Args:
+        text: Text from the user's code.
+
+    Returns:
+        The text, with everything but lone surrogates unchanged.
     """
     return str.encode(text, "utf-8", "backslashreplace").decode("utf-8")
 
 
 def _repr_value(value: object) -> dict[str, str]:
-    """Return the ``__repr__`` fallback form for a value."""
+    """Return the ``__repr__`` fallback form for a value.
+
+    Args:
+        value: A value with no JSON form.
+
+    Returns:
+        ``{"__repr__": ...}``, trimmed, with a placeholder when ``repr`` fails.
+
+    Raises:
+        _CaseTimeout: If the timer fires inside the user's ``__repr__``.
+    """
     try:
         text = repr(value)
     except BaseException as exc:  # noqa: BLE001
@@ -71,51 +109,97 @@ def serialise(value: object) -> object:
         dicts for the user's own class instances, and ``{"__repr__": ...}`` for
         everything else (including cycles, non-finite floats and deep nesting).
     """
-    return _serialise(value=value, depth=0, path=set())
+    return _serialise(
+        value=value,
+        depth=0,
+        path=set(),
+    )
 
 
-def _serialise(*, value: object, depth: int, path: set[int]) -> object:
-    """Recursive worker for ``serialise``; ``path`` holds the ids being visited."""
+def _serialise(
+    *,
+    value: object,
+    depth: int,
+    path: set[int],
+) -> object:
+    """Serialise one value, recursing into containers.
+
+    Args:
+        value: The value.
+        depth: How deeply it is nested.
+        path: Ids of the containers being visited, to stop at cycles.
+
+    Returns:
+        JSON-safe data, as ``serialise`` describes.
+    """
     if isinstance(value, int) and not isinstance(value, bool):
-        return value if value.bit_length() <= MAX_INT_BITS else _repr_value(value)
+        return value if value.bit_length() <= MAX_INT_BITS else _repr_value(value=value)
     if isinstance(value, str):
-        return _clean(value)
+        return _clean(text=value)
     if value is None or isinstance(value, bool):
         return value
     if isinstance(value, float):
-        return value if math.isfinite(value) else _repr_value(value)
+        return value if math.isfinite(value) else _repr_value(value=value)
     if depth >= MAX_DEPTH or id(value) in path:
-        return _repr_value(value)
+        return _repr_value(value=value)
     path.add(id(value))
     try:
         if isinstance(value, list | tuple):
-            return [_serialise(value=item, depth=depth + 1, path=path) for item in value]
+            return [
+                _serialise(
+                    value=item,
+                    depth=depth + 1,
+                    path=path,
+                )
+                for item in value
+            ]
         if isinstance(value, set | frozenset):
             try:
                 ordered = sorted(value)
             except TypeError:
-                ordered = sorted(value, key=repr)
-            return [_serialise(value=item, depth=depth + 1, path=path) for item in ordered]
+                ordered = sorted(
+                    value,
+                    key=repr,
+                )
+            return [
+                _serialise(
+                    value=item,
+                    depth=depth + 1,
+                    path=path,
+                )
+                for item in ordered
+            ]
         if isinstance(value, dict):
             if all(isinstance(key, str) for key in value):
                 return {
-                    _clean(key): _serialise(value=item, depth=depth + 1, path=path)
+                    _clean(text=key): _serialise(
+                        value=item,
+                        depth=depth + 1,
+                        path=path,
+                    )
                     for key, item in value.items()
                 }
-            return _repr_value(value)
+            return _repr_value(value=value)
         if type(value).__module__ == SOLUTION_MODULE:
             attributes = getattr(value, "__dict__", {})
-            result: dict[str, object] = {"__class__": _clean(type(value).__name__)}
+            result: dict[str, object] = {"__class__": _clean(text=type(value).__name__)}
             for name, item in attributes.items():
                 if isinstance(name, str) and not name.startswith("_"):
-                    result[_clean(name)] = _serialise(value=item, depth=depth + 1, path=path)
+                    result[_clean(text=name)] = _serialise(
+                        value=item,
+                        depth=depth + 1,
+                        path=path,
+                    )
             return result
-        return _repr_value(value)
+        return _repr_value(value=value)
     finally:
         path.discard(id(value))
 
 
-def resolve_args(args: dict[str, object], namespace: dict[str, object]) -> list[object]:
+def resolve_args(
+    args: dict[str, object],
+    namespace: dict[str, object],
+) -> list[object]:
     """Return the argument values in listed order, resolving ``{"$ref": NAME}``.
 
     Args:
@@ -135,7 +219,15 @@ def resolve_args(args: dict[str, object], namespace: dict[str, object]) -> list[
 
 
 def _error_info(exc: BaseException) -> dict[str, object]:
-    """Describe an exception: type, message, last solution line and solution frames."""
+    """Describe an exception raised by the user's code.
+
+    Args:
+        exc: The exception.
+
+    Returns:
+        Its type and message, with the last line and the traceback frames that are
+        in the solution.
+    """
     frames = [
         frame
         for frame in traceback.extract_tb(exc.__traceback__)
@@ -146,66 +238,54 @@ def _error_info(exc: BaseException) -> dict[str, object]:
     except BaseException:  # noqa: BLE001
         message = ""
     return {
-        "type": _clean(type(exc).__name__),
-        "message": _clean(message),
+        "type": _clean(text=type(exc).__name__),
+        "message": _clean(text=message),
         "line": frames[-1].lineno if frames else None,
-        "traceback": _clean("".join(traceback.format_list(frames))[:TRACEBACK_LIMIT]),
+        "traceback": _clean(
+            text="".join(traceback.format_list(frames))[:TRACEBACK_LIMIT]
+        ),
     }
 
 
 def _read_capture(path: str) -> str:
-    """Return the first 4 KB of a capture file, decoded leniently."""
+    """Read the first 4 KB of a capture file.
+
+    Args:
+        path: The capture file.
+
+    Returns:
+        The text, with invalid UTF-8 replaced.
+    """
     with open(path, "rb") as handle:
-        return handle.read(OUTPUT_LIMIT).decode("utf-8", errors="replace")
+        return handle.read(OUTPUT_LIMIT).decode(
+            "utf-8",
+            errors="replace",
+        )
 
 
-def _run_one(
-    *,
-    call: Callable[[], object],
-    index: int,
-    time_limit_s: float,
-    capture_path: str,
-) -> dict[str, object]:
-    """Run one case with fds 1 and 2 captured and the timer armed."""
-    # A fresh file per case (O_TRUNC), so one case's output never eats the next
-    # case's budget. The container's fsize ulimit is 1 MB; main() ignores SIGXFSZ
-    # so a write past it raises OSError in the user's code instead of killing us.
-    capture_fd = os.open(capture_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+@contextmanager
+def _captured_output(path: str) -> Iterator[None]:
+    """Send fds 1 and 2, ``sys.stdout`` and ``sys.stderr`` to a file, then restore them.
+
+    The file is truncated first, so one case's output never eats the next case's
+    budget. The container's fsize ulimit is 1 MB; main() ignores SIGXFSZ so a write
+    past it raises OSError in the user's code instead of killing us.
+
+    Args:
+        path: The capture file, created if needed.
+
+    Yields:
+        Control while output goes to the file.
+    """
+    capture_fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     saved_out, saved_err = os.dup(1), os.dup(2)
     old_stdout, old_stderr = sys.stdout, sys.stderr
-    global _timer_fired
-    _timer_fired = False
-    status = "ok"
-    value: object = None
-    error: dict[str, object] | None = None
-    started = time.perf_counter()
     try:
         os.dup2(capture_fd, 1)
         os.dup2(capture_fd, 2)
-        sys.stdout = io.TextIOWrapper(
-            io.FileIO(1, "w", closefd=False),
-            encoding="utf-8",
-            errors="replace",
-            write_through=True,
-        )
-        sys.stderr = io.TextIOWrapper(
-            io.FileIO(2, "w", closefd=False),
-            encoding="utf-8",
-            errors="replace",
-            write_through=True,
-        )
-        signal.setitimer(signal.ITIMER_REAL, time_limit_s)
-        try:
-            value = serialise(call())
-        except _CaseTimeout:
-            status = "timeout"
-        except BaseException as exc:  # noqa: BLE001
-            status = "error"
-            error = _error_info(exc)
-        finally:
-            signal.setitimer(signal.ITIMER_REAL, 0)
-    except _CaseTimeout:
-        status = "timeout"
+        sys.stdout = _text_stream(descriptor=1)
+        sys.stderr = _text_stream(descriptor=2)
+        yield
     finally:
         for stream in (sys.__stdout__, sys.__stderr__):
             try:
@@ -218,6 +298,68 @@ def _run_one(
         os.dup2(saved_err, 2)
         for descriptor in (saved_out, saved_err, capture_fd):
             os.close(descriptor)
+
+
+def _text_stream(descriptor: int) -> io.TextIOWrapper:
+    """Open an unbuffered text stream on a descriptor, without owning it.
+
+    Args:
+        descriptor: The open file descriptor.
+
+    Returns:
+        The stream. Closing it leaves the descriptor open.
+    """
+    return io.TextIOWrapper(
+        io.FileIO(
+            descriptor,
+            mode="w",
+            closefd=False,
+        ),
+        encoding="utf-8",
+        errors="replace",
+        write_through=True,
+    )
+
+
+def _run_one(
+    *,
+    call: Callable[[], object],
+    index: int,
+    time_limit_s: float,
+    capture_path: str,
+) -> dict[str, object]:
+    """Run one case with its output captured and the timer armed.
+
+    Args:
+        call: Runs the user's code and returns its value.
+        index: The case's index, copied to the result.
+        time_limit_s: Seconds before the timer fires.
+        capture_path: The capture file, removed afterwards.
+
+    Returns:
+        The case's result, ready to emit.
+    """
+    global _timer_fired
+    _timer_fired = False
+    status = "ok"
+    value: object = None
+    error: dict[str, object] | None = None
+    started = time.perf_counter()
+    try:
+        with _captured_output(path=capture_path):
+            signal.setitimer(signal.ITIMER_REAL, time_limit_s)
+            try:
+                value = serialise(value=call())
+            except _CaseTimeout:
+                status = "timeout"
+            except BaseException as exc:  # noqa: BLE001
+                status = "error"
+                error = _error_info(exc=exc)
+            finally:
+                signal.setitimer(signal.ITIMER_REAL, 0)
+    except _CaseTimeout:
+        # The timer fired while an error was being described.
+        status = "timeout"
     if _timer_fired:
         # User code can swallow the timer's exception (a bare except); the flag
         # still records that the limit was hit.
@@ -226,7 +368,7 @@ def _run_one(
     result: dict[str, object] = {
         "index": index,
         "status": status,
-        "stdout": _read_capture(capture_path),
+        "stdout": _read_capture(path=capture_path),
         "error": error,
         "durationMs": duration_ms,
     }
@@ -234,6 +376,54 @@ def _run_one(
         result["value"] = value
     os.unlink(capture_path)
     return result
+
+
+def _load_solution(
+    code: str,
+    namespace: dict[str, object],
+) -> None:
+    """Execute the user's module-level code.
+
+    Args:
+        code: The user's source.
+        namespace: The solution module's namespace, filled in place.
+    """
+    exec(
+        compile(
+            source=code,
+            filename=SOLUTION_FILE,
+            mode="exec",
+        ),
+        namespace,
+    )
+
+
+def _call_case(
+    case: dict[str, Any],
+    namespace: dict[str, object],
+) -> object:
+    """Call the function a case names, with the case's arguments.
+
+    Args:
+        case: ``{"index", "function", "args"}``.
+        namespace: The solution module's namespace.
+
+    Returns:
+        What the function returned.
+
+    Raises:
+        NameError: If the user's code does not define the function.
+    """
+    name = case["function"]
+    if name not in namespace:
+        raise NameError(f"name '{name}' is not defined")
+    function: Any = namespace[name]
+    return function(
+        *resolve_args(
+            args=case["args"],
+            namespace=namespace,
+        )
+    )
 
 
 def run_cases(
@@ -261,13 +451,12 @@ def run_cases(
         if not cases:
             return
         capture_path = os.path.join(capture_dir, "capture.out")
-
-        def load() -> object:
-            exec(compile(payload["code"], SOLUTION_FILE, "exec"), namespace)
-            return None
-
         loaded = _run_one(
-            call=load,
+            call=partial(
+                _load_solution,
+                code=payload["code"],
+                namespace=namespace,
+            ),
             index=cases[0]["index"],
             time_limit_s=time_limit_s,
             capture_path=capture_path,
@@ -276,15 +465,12 @@ def run_cases(
             emit(loaded)
             return
         for item in cases:
-
-            def call(item: dict[str, Any] = item) -> object:
-                function = namespace.get(item["function"])
-                if function is None and item["function"] not in namespace:
-                    raise NameError(f"name '{item['function']}' is not defined")
-                return function(*resolve_args(item["args"], namespace))  # type: ignore[operator]
-
             result = _run_one(
-                call=call,
+                call=partial(
+                    _call_case,
+                    case=item,
+                    namespace=namespace,
+                ),
                 index=item["index"],
                 time_limit_s=time_limit_s,
                 capture_path=capture_path,
@@ -301,7 +487,11 @@ def run_cases(
 
 
 def _write_result(result: dict[str, object]) -> None:
-    """Write one result as a JSON line to the saved stdout (fd 3)."""
+    """Write one result as a JSON line to the saved stdout (fd 3).
+
+    Args:
+        result: The case's result.
+    """
     data = (json.dumps(result) + "\n").encode("utf-8")
     while data:
         data = data[os.write(RESULT_FD, data) :]
@@ -321,7 +511,11 @@ def main() -> None:
     # the user's code (an ordinary error result), not kill the harness.
     signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
     os.environ.clear()
-    run_cases(payload, _write_result, "/tmp")
+    run_cases(
+        payload=payload,
+        emit=_write_result,
+        capture_dir="/tmp",
+    )
 
 
 if __name__ == "__main__":

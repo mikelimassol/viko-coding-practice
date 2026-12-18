@@ -25,7 +25,10 @@ from repositories.models import (
     Attempt,
     Draft,
 )
-from services import attempts
+from services import (
+    attempts,
+    draft,
+)
 from services.catalog import (
     Catalog,
     load_catalog,
@@ -37,6 +40,7 @@ from services.models import (
     SandboxOutput,
 )
 from tests.helpers import (
+    HIDDEN_SENTINEL,
     FakeSandbox,
     ok_result,
     write_exercise,
@@ -49,7 +53,10 @@ def _exercise(
     tmp_path: Path,
     slug: str = "echo",
 ) -> Exercise:
-    write_exercise(root=tmp_path, slug=slug)
+    write_exercise(
+        root=tmp_path,
+        slug=slug,
+    )
     return load_catalog(root=tmp_path).get(slug=slug)
 
 
@@ -65,10 +72,16 @@ def _user(
         ).id
 
 
-def _accepted(exercise: Exercise, kind: Kind) -> SandboxOutput:
-    values = [1, "a"] + ([2, "hidden-sentinel-7f3a", [3]] if kind == "submit" else [])
+def _accepted(kind: Kind) -> SandboxOutput:
+    values = [1, "a"] + ([2, HIDDEN_SENTINEL, [3]] if kind == "submit" else [])
     return SandboxOutput(
-        results=[ok_result(index=i, value=v) for i, v in enumerate(values)],
+        results=[
+            ok_result(
+                index=i,
+                value=v,
+            )
+            for i, v in enumerate(values)
+        ],
         ended="exited",
     )
 
@@ -83,8 +96,7 @@ def _record(
 ) -> AttemptDetail:
     return attempts.judge_and_record(
         engine=engine,
-        sandbox=sandbox
-        or FakeSandbox(outputs=[_accepted(exercise=exercise, kind=kind)]),
+        sandbox=sandbox or FakeSandbox(outputs=[_accepted(kind=kind)]),
         user_id=user_id,
         exercise=exercise,
         kind=kind,
@@ -98,7 +110,11 @@ def test_judge_and_record_saves_draft_and_attempt_together(
 ) -> None:
     exercise = _exercise(tmp_path=tmp_path)
     user_id = _user(engine=engine)
-    detail = _record(engine=engine, exercise=exercise, user_id=user_id)
+    detail = _record(
+        engine=engine,
+        exercise=exercise,
+        user_id=user_id,
+    )
     assert detail.verdict == "accepted"
     assert detail.slug == "echo"
     assert detail.title == "Echo"
@@ -107,12 +123,19 @@ def test_judge_and_record_saves_draft_and_attempt_together(
     assert detail.code == SOLUTION
     with session_scope(engine=engine) as session:
         assert (
-            attempts.get_draft(session=session, user_id=user_id, slug="echo")
+            draft.get_draft(
+                session=session,
+                user_id=user_id,
+                slug="echo",
+            )
             == SOLUTION
         )
-        stored = session.get_one(entity=Attempt, ident=detail.id)
+        stored = session.get_one(
+            entity=Attempt,
+            ident=detail.id,
+        )
         assert stored.hidden_summary is not None
-        assert "hidden-sentinel-7f3a" not in str(stored.sample_results)
+        assert HIDDEN_SENTINEL not in str(stored.sample_results)
         assert attempts.get_attempt(
             session=session,
             catalog=Catalog(exercises=[exercise]),
@@ -129,11 +152,15 @@ def test_no_connection_is_held_while_the_sandbox_runs(
     user_id = _user(engine=engine)
     checked_out: list[int] = []
     sandbox = FakeSandbox(
-        outputs=[_accepted(exercise=exercise, kind="run")],
+        outputs=[_accepted(kind="run")],
         on_run=lambda: checked_out.append(engine.pool.checkedout()),  # type: ignore[attr-defined]
     )
     _record(
-        engine=engine, exercise=exercise, user_id=user_id, kind="run", sandbox=sandbox
+        engine=engine,
+        exercise=exercise,
+        user_id=user_id,
+        kind="run",
+        sandbox=sandbox,
     )
     assert checked_out == [0]
 
@@ -141,16 +168,30 @@ def test_no_connection_is_held_while_the_sandbox_runs(
 def test_draft_upsert_replaces_code_and_moves_updated_at(engine: Engine) -> None:
     user_id = _user(engine=engine)
     with session_scope(engine=engine) as session:
-        attempts.save_draft(session=session, user_id=user_id, slug="echo", code="first")
+        draft.save_draft(
+            session=session,
+            user_id=user_id,
+            slug="echo",
+            code="first",
+        )
     with session_scope(engine=engine) as session:
-        first = session.get_one(entity=Draft, ident=(user_id, "echo")).updated_at
+        first = session.get_one(
+            entity=Draft,
+            ident=(user_id, "echo"),
+        ).updated_at
     with session_scope(engine=engine) as session:
-        attempts.save_draft(
-            session=session, user_id=user_id, slug="echo", code="second"
+        draft.save_draft(
+            session=session,
+            user_id=user_id,
+            slug="echo",
+            code="second",
         )
     with session_scope(engine=engine) as session:
         assert session.scalar(statement=select(func.count()).select_from(Draft)) == 1
-        row = session.get_one(entity=Draft, ident=(user_id, "echo"))
+        row = session.get_one(
+            entity=Draft,
+            ident=(user_id, "echo"),
+        )
         assert row.code == "second"
         assert row.updated_at > first
 
@@ -203,9 +244,13 @@ def test_nul_in_code_is_recorded_as_syntax_error_without_the_sandbox(
     assert "\0" not in detail.code
     assert "\ufffd" in detail.code
     with session_scope(engine=engine) as session:
-        draft = attempts.get_draft(session=session, user_id=user_id, slug="echo")
-    assert draft is not None
-    assert "\0" not in draft
+        saved = draft.get_draft(
+            session=session,
+            user_id=user_id,
+            slug="echo",
+        )
+    assert saved is not None
+    assert "\0" not in saved
 
 
 def test_nul_in_sample_output_is_stored(
@@ -216,8 +261,15 @@ def test_nul_in_sample_output_is_stored(
     user_id = _user(engine=engine)
     output = SandboxOutput(
         results=[
-            ok_result(index=0, value="a\0b", stdout="out\0put"),
-            ok_result(index=1, value="a"),
+            ok_result(
+                index=0,
+                value="a\0b",
+                stdout="out\0put",
+            ),
+            ok_result(
+                index=1,
+                value="a",
+            ),
         ],
         ended="exited",
     )
@@ -277,24 +329,53 @@ def test_statuses_solved_attempted_not_started(
     engine: Engine,
     tmp_path: Path,
 ) -> None:
-    solved = _exercise(tmp_path=tmp_path, slug="solved")
-    run_only = _exercise(tmp_path=tmp_path, slug="run-only")
-    failed = _exercise(tmp_path=tmp_path, slug="failed")
+    solved = _exercise(
+        tmp_path=tmp_path,
+        slug="solved",
+    )
+    run_only = _exercise(
+        tmp_path=tmp_path,
+        slug="run-only",
+    )
+    failed = _exercise(
+        tmp_path=tmp_path,
+        slug="failed",
+    )
     user_id = _user(engine=engine)
-    _record(engine=engine, exercise=solved, user_id=user_id)
-    _record(engine=engine, exercise=run_only, user_id=user_id, kind="run")
+    _record(
+        engine=engine,
+        exercise=solved,
+        user_id=user_id,
+    )
+    _record(
+        engine=engine,
+        exercise=run_only,
+        user_id=user_id,
+        kind="run",
+    )
     _record(
         engine=engine,
         exercise=failed,
         user_id=user_id,
         sandbox=FakeSandbox(
             outputs=[
-                SandboxOutput(results=[ok_result(index=0, value=9)], ended="exited")
+                SandboxOutput(
+                    results=[
+                        ok_result(
+                            index=0,
+                            value=9,
+                        )
+                    ],
+                    ended="exited",
+                )
             ]
         ),
     )
     with session_scope(engine=engine) as session:
-        assert attempts.statuses(session=session, user_id=user_id) == {
+        assert attempts.statuses(
+            session=session,
+            user_id=user_id,
+        ) == {
             "solved": "solved",
             "run-only": "attempted",
             "failed": "attempted",
@@ -306,12 +387,30 @@ def _three_attempts(
     tmp_path: Path,
 ) -> tuple[Catalog, int, list[int]]:
     exercise = _exercise(tmp_path=tmp_path)
-    other = _exercise(tmp_path=tmp_path, slug="other")
+    other = _exercise(
+        tmp_path=tmp_path,
+        slug="other",
+    )
     user_id = _user(engine=engine)
     ids = [
-        _record(engine=engine, exercise=exercise, user_id=user_id, kind="run").id,
-        _record(engine=engine, exercise=other, user_id=user_id, kind="run").id,
-        _record(engine=engine, exercise=exercise, user_id=user_id, kind="run").id,
+        _record(
+            engine=engine,
+            exercise=exercise,
+            user_id=user_id,
+            kind="run",
+        ).id,
+        _record(
+            engine=engine,
+            exercise=other,
+            user_id=user_id,
+            kind="run",
+        ).id,
+        _record(
+            engine=engine,
+            exercise=exercise,
+            user_id=user_id,
+            kind="run",
+        ).id,
     ]
     return Catalog(exercises=[exercise, other]), user_id, ids
 
@@ -320,7 +419,10 @@ def test_list_attempts_newest_first_with_next_before(
     engine: Engine,
     tmp_path: Path,
 ) -> None:
-    catalog, user_id, ids = _three_attempts(engine=engine, tmp_path=tmp_path)
+    catalog, user_id, ids = _three_attempts(
+        engine=engine,
+        tmp_path=tmp_path,
+    )
     with session_scope(engine=engine) as session:
         page = attempts.list_attempts(
             session=session,
@@ -348,7 +450,10 @@ def test_list_attempts_filters_by_slug(
     engine: Engine,
     tmp_path: Path,
 ) -> None:
-    catalog, user_id, ids = _three_attempts(engine=engine, tmp_path=tmp_path)
+    catalog, user_id, ids = _three_attempts(
+        engine=engine,
+        tmp_path=tmp_path,
+    )
     with session_scope(engine=engine) as session:
         page = attempts.list_attempts(
             session=session,
@@ -368,13 +473,23 @@ def test_another_users_attempt_is_not_found(
 ) -> None:
     exercise = _exercise(tmp_path=tmp_path)
     owner = _user(engine=engine)
-    stranger = _user(engine=engine, email="bob@example.com")
-    detail = _record(engine=engine, exercise=exercise, user_id=owner)
+    stranger = _user(
+        engine=engine,
+        email="bob@example.com",
+    )
+    detail = _record(
+        engine=engine,
+        exercise=exercise,
+        user_id=owner,
+    )
     catalog = Catalog(exercises=[exercise])
     with session_scope(engine=engine) as session:
         with pytest.raises(expected_exception=AttemptNotFoundError):
             attempts.get_attempt(
-                session=session, catalog=catalog, user_id=stranger, attempt_id=detail.id
+                session=session,
+                catalog=catalog,
+                user_id=stranger,
+                attempt_id=detail.id,
             )
         page = attempts.list_attempts(
             session=session,
@@ -385,7 +500,13 @@ def test_another_users_attempt_is_not_found(
             limit=10,
         )
         assert page.items == []
-        assert attempts.statuses(session=session, user_id=stranger) == {}
+        assert (
+            attempts.statuses(
+                session=session,
+                user_id=stranger,
+            )
+            == {}
+        )
 
 
 def test_attempt_for_removed_exercise_is_skipped_and_not_found(
@@ -394,7 +515,12 @@ def test_attempt_for_removed_exercise_is_skipped_and_not_found(
 ) -> None:
     exercise = _exercise(tmp_path=tmp_path)
     user_id = _user(engine=engine)
-    detail = _record(engine=engine, exercise=exercise, user_id=user_id, kind="run")
+    detail = _record(
+        engine=engine,
+        exercise=exercise,
+        user_id=user_id,
+        kind="run",
+    )
     empty = Catalog(exercises=[])
     with session_scope(engine=engine) as session:
         page = attempts.list_attempts(
@@ -408,7 +534,10 @@ def test_attempt_for_removed_exercise_is_skipped_and_not_found(
         assert page.items == []
         with pytest.raises(expected_exception=AttemptNotFoundError):
             attempts.get_attempt(
-                session=session, catalog=empty, user_id=user_id, attempt_id=detail.id
+                session=session,
+                catalog=empty,
+                user_id=user_id,
+                attempt_id=detail.id,
             )
 
 
@@ -441,12 +570,9 @@ def test_sample_args_keep_their_signature_order(
     assert list(reread.sample_results[0].args) == ["search_list", "value"]
 
 
-def _busy_sandbox(
-    exercise: Exercise,
-    on_run: Callable[[], None],
-) -> FakeSandbox:
+def _busy_sandbox(on_run: Callable[[], None]) -> FakeSandbox:
     return FakeSandbox(
-        outputs=[_accepted(exercise=exercise, kind="run")],
+        outputs=[_accepted(kind="run")],
         on_run=on_run,
     )
 
@@ -457,7 +583,11 @@ def _draft_and_attempts(
 ) -> tuple[str | None, int | None]:
     with session_scope(engine=engine) as session:
         return (
-            attempts.get_draft(session=session, user_id=user_id, slug="echo"),
+            draft.get_draft(
+                session=session,
+                user_id=user_id,
+                slug="echo",
+            ),
             session.scalar(statement=select(func.count()).select_from(Attempt)),
         )
 
@@ -471,7 +601,7 @@ def test_draft_saved_during_a_run_is_kept(
 
     def autosave() -> None:
         with session_scope(engine=engine) as session:
-            attempts.save_draft(
+            draft.save_draft(
                 session=session,
                 user_id=user_id,
                 slug="echo",
@@ -483,9 +613,12 @@ def test_draft_saved_during_a_run_is_kept(
         exercise=exercise,
         user_id=user_id,
         kind="run",
-        sandbox=_busy_sandbox(exercise=exercise, on_run=autosave),
+        sandbox=_busy_sandbox(on_run=autosave),
     )
-    assert _draft_and_attempts(engine=engine, user_id=user_id) == ("newer", 1)
+    assert _draft_and_attempts(
+        engine=engine,
+        user_id=user_id,
+    ) == ("newer", 1)
 
 
 def test_run_received_first_but_finishing_last_keeps_the_later_code(
@@ -510,9 +643,12 @@ def test_run_received_first_but_finishing_last_keeps_the_later_code(
         user_id=user_id,
         kind="run",
         code="first = 1",
-        sandbox=_busy_sandbox(exercise=exercise, on_run=second_run),
+        sandbox=_busy_sandbox(on_run=second_run),
     )
-    assert _draft_and_attempts(engine=engine, user_id=user_id) == ("second = 2", 2)
+    assert _draft_and_attempts(
+        engine=engine,
+        user_id=user_id,
+    ) == ("second = 2", 2)
 
 
 def test_overlapping_run_received_last_and_finishing_last_wins(
@@ -535,15 +671,18 @@ def test_overlapping_run_received_last_and_finishing_last_wins(
             user_id=user_id,
             kind="run",
             code="first = 1",
-            sandbox=_busy_sandbox(exercise=exercise, on_run=hold_first),
+            sandbox=_busy_sandbox(on_run=hold_first),
         )
     )
 
     def finish_first() -> None:
         second_running.set()
         first.join(timeout=10)
-        draft, _ = _draft_and_attempts(engine=engine, user_id=user_id)
-        assert draft == "first = 1"
+        code, _ = _draft_and_attempts(
+            engine=engine,
+            user_id=user_id,
+        )
+        assert code == "first = 1"
 
     first.start()
     assert first_running.wait(timeout=10)
@@ -553,9 +692,12 @@ def test_overlapping_run_received_last_and_finishing_last_wins(
         user_id=user_id,
         kind="run",
         code="second = 2",
-        sandbox=_busy_sandbox(exercise=exercise, on_run=finish_first),
+        sandbox=_busy_sandbox(on_run=finish_first),
     )
-    assert _draft_and_attempts(engine=engine, user_id=user_id) == ("second = 2", 2)
+    assert _draft_and_attempts(
+        engine=engine,
+        user_id=user_id,
+    ) == ("second = 2", 2)
 
 
 def test_listing_attempts_does_not_load_code_or_results(
@@ -564,7 +706,11 @@ def test_listing_attempts_does_not_load_code_or_results(
 ) -> None:
     exercise = _exercise(tmp_path=tmp_path)
     user_id = _user(engine=engine)
-    _record(engine=engine, exercise=exercise, user_id=user_id)
+    _record(
+        engine=engine,
+        exercise=exercise,
+        user_id=user_id,
+    )
     with session_scope(engine=engine) as session:
         (row,) = attempt_repository.list_attempts(
             session=session,

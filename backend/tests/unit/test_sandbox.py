@@ -117,7 +117,11 @@ class FakeAPI:
         self.container_config = kwargs
         return {"Id": "c1"}
 
-    def attach_socket(self, container: str, params: dict[str, int]) -> FakeAttach:
+    def attach_socket(
+        self,
+        container: str,
+        params: dict[str, int],
+    ) -> FakeAttach:
         self.attached_before_start = self.started_at is None
         return self.attach
 
@@ -126,7 +130,11 @@ class FakeAPI:
             raise self.start_error
         self.started_at = self.clock()
 
-    def wait(self, container: str, timeout: float) -> dict[str, int]:
+    def wait(
+        self,
+        container: str,
+        timeout: float,
+    ) -> dict[str, int]:
         self.wait_timeout = timeout
         self.clock.now += self.wait_seconds
         if self.wait_error is not None:
@@ -141,13 +149,21 @@ class FakeAPI:
     def inspect_container(self, container: str) -> dict[str, Any]:
         return {"State": {"OOMKilled": self.oom}}
 
-    def logs(self, container: str, **kwargs: Any) -> Iterator[bytes]:
+    def logs(
+        self,
+        container: str,
+        **kwargs: Any,
+    ) -> Iterator[bytes]:
         if self.logs_error is not None:
             raise self.logs_error
         for start in range(0, len(self.logs_data), 64 * 1024):
             yield self.logs_data[start : start + 64 * 1024]
 
-    def remove_container(self, container: str, force: bool) -> None:
+    def remove_container(
+        self,
+        container: str,
+        force: bool,
+    ) -> None:
         self.removed = force
         if self.remove_error is not None:
             raise self.remove_error
@@ -186,8 +202,14 @@ class FakeDockerClient:
         return True
 
 
-def exercise_of(tmp_path: Path, **overrides: Any) -> Exercise:
-    write_exercise(root=tmp_path, **overrides)
+def exercise_of(
+    tmp_path: Path,
+    **overrides: Any,
+) -> Exercise:
+    write_exercise(
+        root=tmp_path,
+        **overrides,
+    )
     return load_catalog(root=tmp_path).get(slug="echo")
 
 
@@ -201,7 +223,10 @@ def sandbox_of(
     )
 
 
-def result_line(index: int, value: Any = 1) -> bytes:
+def result_line(
+    index: int,
+    value: Any = 1,
+) -> bytes:
     line = {"index": index, "status": "ok", "value": value, "durationMs": 1}
     return (json.dumps(line) + "\n").encode()
 
@@ -228,7 +253,10 @@ def test_container_options_apply_every_setting() -> None:
 
 
 def test_run_passes_every_setting_to_docker() -> None:
-    api = FakeAPI(clock=FakeClock(), logs=result_line(index=0))
+    api = FakeAPI(
+        clock=FakeClock(),
+        logs=result_line(index=0),
+    )
     sandbox_of(client=FakeDockerClient(api=api)).run(
         payload={"cases": [{"index": 0}]},
         wall_clock=5,
@@ -249,7 +277,11 @@ def test_payload_has_no_expected_outputs(tmp_path: Path) -> None:
             {"args": {"value": HIDDEN_SENTINEL}, "expected": 3},
         ],
     )
-    payload = build_payload(exercise=exercise, kind="submit", code="x = 1")
+    payload = build_payload(
+        exercise=exercise,
+        kind="submit",
+        code="x = 1",
+    )
     text = json.dumps(payload)
     assert text.count(HIDDEN_SENTINEL) == 1
     assert '"expected"' not in text and '"error"' not in text
@@ -264,7 +296,11 @@ def test_payload_has_no_expected_outputs(tmp_path: Path) -> None:
 
 def test_run_payload_has_samples_only(tmp_path: Path) -> None:
     exercise = exercise_of(tmp_path=tmp_path)
-    payload = build_payload(exercise=exercise, kind="run", code="")
+    payload = build_payload(
+        exercise=exercise,
+        kind="run",
+        code="",
+    )
     assert [case["index"] for case in payload["cases"]] == [0, 1]
     assert HIDDEN_SENTINEL not in json.dumps(payload)
 
@@ -275,13 +311,31 @@ def test_wall_clock_is_capped_at_30_seconds(tmp_path: Path) -> None:
         timeLimitMs=2000,
         hidden=[{"args": {"value": n}, "expected": n} for n in range(18)],
     )
-    assert wall_clock_seconds(exercise=many, kind="submit") == 30
-    few = exercise_of(tmp_path=tmp_path / "few", timeLimitMs=2000)
-    assert wall_clock_seconds(exercise=few, kind="run") == 7
+    assert (
+        wall_clock_seconds(
+            exercise=many,
+            kind="submit",
+        )
+        == 30
+    )
+    few = exercise_of(
+        tmp_path=tmp_path / "few",
+        timeLimitMs=2000,
+    )
+    assert (
+        wall_clock_seconds(
+            exercise=few,
+            kind="run",
+        )
+        == 7
+    )
 
 
 def test_run_removes_the_container_on_success() -> None:
-    api = FakeAPI(clock=FakeClock(), logs=result_line(index=0) + result_line(index=1))
+    api = FakeAPI(
+        clock=FakeClock(),
+        logs=result_line(index=0) + result_line(index=1),
+    )
     output = sandbox_of(client=FakeDockerClient(api=api)).run(
         payload={"cases": []},
         wall_clock=5,
@@ -305,14 +359,20 @@ def test_wall_clock_counts_from_start() -> None:
         clock.now += 2
 
     api.start = slow_start  # type: ignore[method-assign]
-    sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+    sandbox_of(client=FakeDockerClient(api=api)).run(
+        payload={},
+        wall_clock=5,
+    )
     assert api.wait_timeout == 3
 
 
 def api_error(status: int) -> APIError:
     response = requests.Response()
     response.status_code = status
-    return APIError(message="refused", response=response)
+    return APIError(
+        message="refused",
+        response=response,
+    )
 
 
 @pytest.mark.parametrize(
@@ -336,9 +396,15 @@ def test_docker_failure_during_a_run_is_runner_unavailable(
     failure: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    api = FakeAPI(clock=FakeClock(), **failure)
+    api = FakeAPI(
+        clock=FakeClock(),
+        **failure,
+    )
     with pytest.raises(RunnerUnavailableError) as raised:
-        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+        sandbox_of(client=FakeDockerClient(api=api)).run(
+            payload={},
+            wall_clock=5,
+        )
     (error,) = failure.values()
     refused = isinstance(error, APIError)
     assert raised.value.reason == (
@@ -360,7 +426,10 @@ def test_failed_removal_does_not_hide_the_start_failure(
         remove_error=requests.exceptions.ConnectionError("still down"),
     )
     with pytest.raises(RunnerUnavailableError) as raised:
-        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+        sandbox_of(client=FakeDockerClient(api=api)).run(
+            payload={},
+            wall_clock=5,
+        )
     assert raised.value.__cause__ is start_error
     assert "c1" in caplog.text
 
@@ -371,24 +440,39 @@ def test_failed_removal_keeps_the_result(caplog: pytest.LogCaptureFixture) -> No
         logs=result_line(index=0),
         remove_error=requests.exceptions.ConnectionError("down"),
     )
-    output = sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+    output = sandbox_of(client=FakeDockerClient(api=api)).run(
+        payload={},
+        wall_clock=5,
+    )
     assert output.ended == "exited"
     assert [result.index for result in output.results] == [0]
     assert "c1" in caplog.text
 
 
 def test_docker_error_before_start_is_runner_unavailable() -> None:
-    api = FakeAPI(clock=FakeClock(), create_error=DockerException("gone"))
+    api = FakeAPI(
+        clock=FakeClock(),
+        create_error=DockerException("gone"),
+    )
     with pytest.raises(RunnerUnavailableError) as raised:
-        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+        sandbox_of(client=FakeDockerClient(api=api)).run(
+            payload={},
+            wall_clock=5,
+        )
     assert raised.value.reason == "Docker is not reachable"
     assert api.started_at is None
 
 
 def test_missing_image_on_create_is_runner_unavailable() -> None:
-    api = FakeAPI(clock=FakeClock(), create_error=ImageNotFound("no image"))
+    api = FakeAPI(
+        clock=FakeClock(),
+        create_error=ImageNotFound("no image"),
+    )
     with pytest.raises(RunnerUnavailableError) as raised:
-        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+        sandbox_of(client=FakeDockerClient(api=api)).run(
+            payload={},
+            wall_clock=5,
+        )
     assert raised.value.reason == (
         "the runner image coding-practice-runner:latest is missing"
     )
@@ -398,9 +482,15 @@ def test_unreachable_client_on_run_is_runner_unavailable() -> None:
     def factory() -> DockerClient:
         raise DockerException("Error while fetching server API version")
 
-    sandbox = DockerSandbox(client_factory=factory, clock=FakeClock())
+    sandbox = DockerSandbox(
+        client_factory=factory,
+        clock=FakeClock(),
+    )
     with pytest.raises(RunnerUnavailableError):
-        sandbox.run(payload={}, wall_clock=5)
+        sandbox.run(
+            payload={},
+            wall_clock=5,
+        )
 
 
 @pytest.mark.parametrize(
@@ -427,7 +517,10 @@ def test_wait_timeout_kills_and_reports_wall_clock(
         wait_seconds=5,
         kill_error=kill_error,
     )
-    output = sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+    output = sandbox_of(client=FakeDockerClient(api=api)).run(
+        payload={},
+        wall_clock=5,
+    )
     assert output.ended == "wall_clock"
     assert [result.index for result in output.results] == [0]
     assert api.killed and api.removed
@@ -444,9 +537,16 @@ def test_wait_timeout_kills_and_reports_wall_clock(
 def test_wait_failure_before_the_deadline_is_runner_unavailable(
     wait_error: Exception,
 ) -> None:
-    api = FakeAPI(clock=FakeClock(), wait_error=wait_error, wait_seconds=2)
+    api = FakeAPI(
+        clock=FakeClock(),
+        wait_error=wait_error,
+        wait_seconds=2,
+    )
     with pytest.raises(RunnerUnavailableError) as raised:
-        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+        sandbox_of(client=FakeDockerClient(api=api)).run(
+            payload={},
+            wall_clock=5,
+        )
     assert raised.value.__cause__ is wait_error
     assert api.removed
 
@@ -464,14 +564,24 @@ def test_failed_kill_is_runner_unavailable(kill_error: Exception) -> None:
         kill_error=kill_error,
     )
     with pytest.raises(RunnerUnavailableError) as raised:
-        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+        sandbox_of(client=FakeDockerClient(api=api)).run(
+            payload={},
+            wall_clock=5,
+        )
     assert raised.value.__cause__ is kill_error
     assert api.removed
 
 
 def test_oom_killed_reports_oom() -> None:
-    api = FakeAPI(clock=FakeClock(), logs=result_line(index=0), oom=True)
-    output = sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+    api = FakeAPI(
+        clock=FakeClock(),
+        logs=result_line(index=0),
+        oom=True,
+    )
+    output = sandbox_of(client=FakeDockerClient(api=api)).run(
+        payload={},
+        wall_clock=5,
+    )
     assert output.ended == "oom"
     assert [result.index for result in output.results] == [0]
     assert api.removed
@@ -480,7 +590,10 @@ def test_oom_killed_reports_oom() -> None:
 @pytest.mark.parametrize(
     "logs",
     [
-        result_line(index=0, value="x" * MAX_RESULT_BYTES),
+        result_line(
+            index=0,
+            value="x" * MAX_RESULT_BYTES,
+        ),
         result_line(index=0) + b"not json\n",
         result_line(index=0) + result_line(index=0),
         b'{"index": 0, "status": "ok", "durationMs": 1}\n\xff\xfe\n',
@@ -493,8 +606,14 @@ def test_oom_killed_reports_oom() -> None:
     ],
 )
 def test_oversized_or_garbled_output_is_malformed(logs: bytes) -> None:
-    api = FakeAPI(clock=FakeClock(), logs=logs)
-    output = sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+    api = FakeAPI(
+        clock=FakeClock(),
+        logs=logs,
+    )
+    output = sandbox_of(client=FakeDockerClient(api=api)).run(
+        payload={},
+        wall_clock=5,
+    )
     assert output.ended == "malformed"
     assert output.results == []
     assert api.removed
@@ -507,7 +626,10 @@ def test_parse_results_accepts_blank_output() -> None:
 def test_status_caches_for_ten_seconds() -> None:
     clock = FakeClock()
     client = FakeDockerClient(api=FakeAPI(clock=clock))
-    sandbox = sandbox_of(client=client, clock=clock)
+    sandbox = sandbox_of(
+        client=client,
+        clock=clock,
+    )
     assert sandbox.status().available
     clock.now += 9
     assert sandbox.status().available
@@ -518,7 +640,10 @@ def test_status_caches_for_ten_seconds() -> None:
 
 
 def test_status_reports_missing_image() -> None:
-    client = FakeDockerClient(api=FakeAPI(clock=FakeClock()), image_present=False)
+    client = FakeDockerClient(
+        api=FakeAPI(clock=FakeClock()),
+        image_present=False,
+    )
     status = sandbox_of(client=client).status()
     assert not status.available
     assert status.reason == "the runner image coding-practice-runner:latest is missing"
@@ -528,7 +653,10 @@ def test_status_reports_docker_unreachable() -> None:
     def factory() -> DockerClient:
         raise DockerException("Error while fetching server API version")
 
-    status = DockerSandbox(client_factory=factory, clock=FakeClock()).status()
+    status = DockerSandbox(
+        client_factory=factory,
+        clock=FakeClock(),
+    ).status()
     assert not status.available
     assert status.reason == "Docker is not reachable"
 
@@ -544,9 +672,15 @@ def test_status_reports_a_daemon_that_never_answers() -> None:
 
 
 def test_refused_create_says_docker_refused() -> None:
-    api = FakeAPI(clock=FakeClock(), create_error=api_error(status=400))
+    api = FakeAPI(
+        clock=FakeClock(),
+        create_error=api_error(status=400),
+    )
     with pytest.raises(RunnerUnavailableError) as raised:
-        sandbox_of(client=FakeDockerClient(api=api)).run(payload={}, wall_clock=5)
+        sandbox_of(client=FakeDockerClient(api=api)).run(
+            payload={},
+            wall_clock=5,
+        )
     assert raised.value.reason == "Docker refused to run the container"
 
 
@@ -557,12 +691,18 @@ def test_refused_create_says_docker_refused() -> None:
 )
 def test_failed_run_clears_the_cached_status(create_error: Exception) -> None:
     client = FakeDockerClient(
-        api=FakeAPI(clock=FakeClock(), create_error=create_error),
+        api=FakeAPI(
+            clock=FakeClock(),
+            create_error=create_error,
+        ),
     )
     sandbox = sandbox_of(client=client)
     assert sandbox.status().available
     with pytest.raises(RunnerUnavailableError):
-        sandbox.run(payload={}, wall_clock=5)
+        sandbox.run(
+            payload={},
+            wall_clock=5,
+        )
     client.images.present = False
     assert not sandbox.status().available
     assert client.pings == 2
@@ -577,7 +717,10 @@ def test_concurrent_first_calls_create_one_client() -> None:
         created.append(client)
         return cast(DockerClient, client)
 
-    sandbox = DockerSandbox(client_factory=slow_factory, clock=FakeClock())
+    sandbox = DockerSandbox(
+        client_factory=slow_factory,
+        clock=FakeClock(),
+    )
     threads = [threading.Thread(target=sandbox.status) for _ in range(4)]
     for thread in threads:
         thread.start()
@@ -587,12 +730,18 @@ def test_concurrent_first_calls_create_one_client() -> None:
 
 
 def test_status_answers_while_a_run_is_in_progress() -> None:
-    api = FakeAPI(clock=FakeClock(), logs=result_line(index=0))
+    api = FakeAPI(
+        clock=FakeClock(),
+        logs=result_line(index=0),
+    )
     sandbox = sandbox_of(client=FakeDockerClient(api=api))
     original_wait = api.wait
     answered: list[bool] = []
 
-    def wait(container: str, timeout: float) -> dict[str, int]:
+    def wait(
+        container: str,
+        timeout: float,
+    ) -> dict[str, int]:
         checker = threading.Thread(
             target=lambda: answered.append(sandbox.status().available),
             daemon=True,
@@ -600,7 +749,13 @@ def test_status_answers_while_a_run_is_in_progress() -> None:
         checker.start()
         checker.join(timeout=2)
         assert answered == [True]
-        return original_wait(container=container, timeout=timeout)
+        return original_wait(
+            container=container,
+            timeout=timeout,
+        )
 
     api.wait = wait  # type: ignore[method-assign]
-    sandbox.run(payload={}, wall_clock=5)
+    sandbox.run(
+        payload={},
+        wall_clock=5,
+    )

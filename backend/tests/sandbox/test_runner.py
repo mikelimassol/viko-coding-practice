@@ -11,10 +11,10 @@ from services.models import (
     ExceptionCase,
     Exercise,
 )
-from tests.helpers import write_exercise
-from tests.sandbox.conftest import (
+from tests.helpers import (
     REPO_ROOT,
     JudgeCode,
+    write_exercise,
 )
 
 REAL_CATALOG = load_catalog(root=REPO_ROOT / "exercises")
@@ -46,19 +46,29 @@ def probe(
             {"args": {"value": 2}, "expected": expected},
         ],
     )
-    write_exercise(root=tmp_path, solution=code, **overrides)
+    write_exercise(
+        root=tmp_path,
+        solution=code,
+        **overrides,
+    )
     return load_catalog(root=tmp_path).get(slug="echo"), code
 
 
 @pytest.mark.parametrize("slug", SLUGS)
-def test_solution_is_accepted(judge_code: JudgeCode, slug: str) -> None:
+def test_solution_is_accepted(
+    judge_code: JudgeCode,
+    slug: str,
+) -> None:
     exercise = REAL_CATALOG.get(slug=slug)
     outcome = judge_code(exercise, "submit", exercise.solution)
     assert outcome.verdict == "accepted", outcome
 
 
 @pytest.mark.parametrize("slug", SLUGS)
-def test_starter_is_rejected(judge_code: JudgeCode, slug: str) -> None:
+def test_starter_is_rejected(
+    judge_code: JudgeCode,
+    slug: str,
+) -> None:
     exercise = REAL_CATALOG.get(slug=slug)
     assert judge_code(exercise, "submit", exercise.starter).verdict != "accepted"
 
@@ -75,7 +85,10 @@ def test_infinite_loop_ends_after_one_case_limit(
     judge_code: JudgeCode,
     tmp_path: Path,
 ) -> None:
-    exercise, code = probe(tmp_path=tmp_path, body="    while True:\n        pass\n")
+    exercise, code = probe(
+        tmp_path=tmp_path,
+        body="    while True:\n        pass\n",
+    )
     started = time.monotonic()
     outcome = judge_code(exercise, "submit", code)
     assert time.monotonic() - started < exercise.meta.time_limit_ms / 1000 + 3
@@ -120,7 +133,10 @@ def test_long_c_call_is_stopped_by_the_wall_clock(
     assert [r.status for r in outcome.sample_results] == ["timeout", "not_run"]
 
 
-def test_runs_as_non_root(judge_code: JudgeCode, tmp_path: Path) -> None:
+def test_runs_as_non_root(
+    judge_code: JudgeCode,
+    tmp_path: Path,
+) -> None:
     exercise, code = probe(
         tmp_path=tmp_path,
         body="    import os\n    return [os.getuid(), os.getgid()]\n",
@@ -129,7 +145,10 @@ def test_runs_as_non_root(judge_code: JudgeCode, tmp_path: Path) -> None:
     assert judge_code(exercise, "run", code).verdict == "accepted"
 
 
-def test_has_no_network(judge_code: JudgeCode, tmp_path: Path) -> None:
+def test_has_no_network(
+    judge_code: JudgeCode,
+    tmp_path: Path,
+) -> None:
     exercise, code = probe(
         tmp_path=tmp_path,
         body=(
@@ -144,7 +163,10 @@ def test_has_no_network(judge_code: JudgeCode, tmp_path: Path) -> None:
     assert judge_code(exercise, "run", code).verdict == "accepted"
 
 
-def test_environment_is_empty(judge_code: JudgeCode, tmp_path: Path) -> None:
+def test_environment_is_empty(
+    judge_code: JudgeCode,
+    tmp_path: Path,
+) -> None:
     exercise, code = probe(
         tmp_path=tmp_path,
         body=(
@@ -159,7 +181,10 @@ def test_environment_is_empty(judge_code: JudgeCode, tmp_path: Path) -> None:
     assert judge_code(exercise, "run", code).verdict == "accepted"
 
 
-def test_root_filesystem_is_read_only(judge_code: JudgeCode, tmp_path: Path) -> None:
+def test_root_filesystem_is_read_only(
+    judge_code: JudgeCode,
+    tmp_path: Path,
+) -> None:
     exercise, code = probe(
         tmp_path=tmp_path,
         body=(
@@ -208,7 +233,10 @@ def test_printed_fake_result_does_not_forge(
     assert '"status": "ok"' in outcome.sample_results[0].stdout
 
 
-def test_os_exit_is_a_runtime_error(judge_code: JudgeCode, tmp_path: Path) -> None:
+def test_os_exit_is_a_runtime_error(
+    judge_code: JudgeCode,
+    tmp_path: Path,
+) -> None:
     exercise, code = probe(
         tmp_path=tmp_path,
         body="    import os\n    os._exit(0)\n",
@@ -219,7 +247,10 @@ def test_os_exit_is_a_runtime_error(judge_code: JudgeCode, tmp_path: Path) -> No
     assert error is not None and error.type == "SystemExit"
 
 
-def test_large_output_is_capped(judge_code: JudgeCode, tmp_path: Path) -> None:
+def test_large_output_is_capped(
+    judge_code: JudgeCode,
+    tmp_path: Path,
+) -> None:
     exercise, code = probe(
         tmp_path=tmp_path,
         body="    print('x' * 500_000)\n    return 'ok'\n",

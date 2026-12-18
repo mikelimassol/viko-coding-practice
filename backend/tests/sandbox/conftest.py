@@ -3,10 +3,7 @@
 import json
 import os
 import subprocess
-from collections.abc import (
-    Callable,
-    Iterator,
-)
+from collections.abc import Iterator
 from pathlib import Path
 
 import docker
@@ -25,10 +22,10 @@ from services.sandbox import (
     build_payload,
     wall_clock_seconds,
 )
-
-REPO_ROOT = Path(__file__).resolve().parents[3]
-
-JudgeCode = Callable[[Exercise, Kind, str], JudgeOutcome]
+from tests.helpers import (
+    REPO_ROOT,
+    JudgeCode,
+)
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -42,14 +39,18 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.add_marker(marker=pytest.mark.sandbox)
 
 
-@pytest.fixture(scope="session", autouse=True)
-def docker_host() -> None:
+@pytest.fixture(
+    scope="session",
+    autouse=True,
+)
+def docker_host() -> Iterator[None]:
     """Point ``docker.from_env`` at the current Docker context's socket.
 
     Docker Desktop for Mac has no ``/var/run/docker.sock``, so without
     ``DOCKER_HOST`` the SDK finds nothing; the ``docker`` CLI knows the socket.
     """
     if "DOCKER_HOST" in os.environ or Path("/var/run/docker.sock").exists():
+        yield
         return
     inspected = subprocess.run(
         ["docker", "context", "inspect"],
@@ -57,9 +58,13 @@ def docker_host() -> None:
         check=True,
         text=True,
     )
-    os.environ["DOCKER_HOST"] = json.loads(inspected.stdout)[0]["Endpoints"]["docker"][
-        "Host"
-    ]
+    (context,) = json.loads(inspected.stdout)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(
+            name="DOCKER_HOST",
+            value=context["Endpoints"]["docker"]["Host"],
+        )
+        yield
 
 
 @pytest.fixture(scope="session")
@@ -87,7 +92,21 @@ def sandbox(runner_image: None) -> Iterator[DockerSandbox]:
 def judge_code(sandbox: DockerSandbox) -> JudgeCode:
     """Run code through the real sandbox and judge it, as Run and Submit will."""
 
-    def run(exercise: Exercise, kind: Kind, code: str) -> JudgeOutcome:
+    def run(
+        exercise: Exercise,
+        kind: Kind,
+        code: str,
+    ) -> JudgeOutcome:
+        """Run and judge one piece of code.
+
+        Args:
+            exercise: The exercise.
+            kind: ``run`` or ``submit``.
+            code: The code.
+
+        Returns:
+            The judge's outcome.
+        """
         output = sandbox.run(
             payload=build_payload(
                 exercise=exercise,

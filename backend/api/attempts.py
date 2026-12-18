@@ -34,8 +34,20 @@ def list_attempts(
     session: DbSession,
     catalog: CatalogDep,
     slug: str | None = None,
-    before: Annotated[int | None, Query(ge=1, le=MAX_ID)] = None,
-    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    before: Annotated[
+        int | None,
+        Query(
+            ge=1,
+            le=MAX_ID,
+        ),
+    ] = None,
+    limit: Annotated[
+        int,
+        Query(
+            ge=1,
+            le=50,
+        ),
+    ] = 20,
 ) -> AttemptListResponse:
     """List the user's attempts, newest first.
 

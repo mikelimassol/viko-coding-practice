@@ -46,11 +46,15 @@ def defined_names(source: str) -> set[str]:
         elif isinstance(node, ast.Assign):
             for target in node.targets:
                 names.update(
-                    n.id for n in ast.walk(node=target) if isinstance(n, ast.Name)
+                    child.id
+                    for child in ast.walk(node=target)
+                    if isinstance(child, ast.Name)
                 )
         elif isinstance(node, ast.AnnAssign | ast.AugAssign):
             names.update(
-                n.id for n in ast.walk(node=node.target) if isinstance(n, ast.Name)
+                child.id
+                for child in ast.walk(node=node.target)
+                if isinstance(child, ast.Name)
             )
     return names
 
@@ -66,9 +70,9 @@ class Catalog:
         """
         self._exercises = sorted(
             exercises,
-            key=lambda e: (e.meta.order, e.meta.slug),
+            key=lambda exercise: (exercise.meta.order, exercise.meta.slug),
         )
-        self._by_slug = {e.meta.slug: e for e in self._exercises}
+        self._by_slug = {exercise.meta.slug: exercise for exercise in self._exercises}
 
     def all(self) -> list[Exercise]:
         """List every exercise.
@@ -115,12 +119,12 @@ class Catalog:
         """
         needle = q.lower() if q else None
         return [
-            e
-            for e in self._exercises
-            if (difficulty is None or e.meta.difficulty == difficulty)
-            and (topic is None or topic in e.meta.topics)
-            and (pattern is None or e.meta.pattern == pattern)
-            and (needle is None or needle in e.meta.title.lower())
+            exercise
+            for exercise in self._exercises
+            if (difficulty is None or exercise.meta.difficulty == difficulty)
+            and (topic is None or topic in exercise.meta.topics)
+            and (pattern is None or exercise.meta.pattern == pattern)
+            and (needle is None or needle in exercise.meta.title.lower())
         ]
 
 
@@ -173,7 +177,10 @@ def _read_json(path: Path) -> Any:
         raise CatalogError(f"{path}: invalid JSON: {error}") from error
 
 
-def _names(path: Path, source: str) -> set[str]:
+def _names(
+    path: Path,
+    source: str,
+) -> set[str]:
     """List the names a Python file defines.
 
     Args:
@@ -206,7 +213,7 @@ def _load_exercise(folder: Path) -> Exercise:
     """
     meta_path = folder / "exercise.json"
     try:
-        meta = ExerciseMeta.model_validate(_read_json(path=meta_path))
+        meta = ExerciseMeta.model_validate(obj=_read_json(path=meta_path))
     except ValidationError as error:
         raise CatalogError(f"{meta_path}: {_field(error=error)}") from error
     prompt = _read(path=folder / "prompt.md")
@@ -228,7 +235,10 @@ def _load_exercise(folder: Path) -> Exercise:
     if meta.entrypoint not in meta.exports:
         raise CatalogError(f"{meta_path}: entrypoint: not in exports")
     for file_name, source in (("starter.py", starter), ("solution.py", solution)):
-        missing = set(meta.exports) - _names(path=folder / file_name, source=source)
+        missing = set(meta.exports) - _names(
+            path=folder / file_name,
+            source=source,
+        )
         if missing:
             raise CatalogError(
                 f"{folder / file_name}: exports: {sorted(missing)} not defined"
@@ -272,6 +282,8 @@ def load_catalog(root: Path) -> Catalog:
         CatalogError: If any exercise is invalid.
     """
     folders = sorted(
-        p for p in root.iterdir() if p.is_dir() and not p.name.startswith(("_", "."))
+        path
+        for path in root.iterdir()
+        if path.is_dir() and not path.name.startswith(("_", "."))
     )
     return Catalog(exercises=[_load_exercise(folder=folder) for folder in folders])

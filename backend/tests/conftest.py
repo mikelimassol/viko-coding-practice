@@ -1,7 +1,6 @@
 """Fixtures shared by the suites that need Docker: a throwaway PostgreSQL."""
 
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 from alembic import command
@@ -10,8 +9,7 @@ from sqlalchemy import Engine
 from testcontainers.community.postgres import PostgresContainer
 
 from repositories.database import create_db_engine
-
-BACKEND_DIR = Path(__file__).resolve().parents[1]
+from tests.helpers import REPO_ROOT
 
 
 @pytest.fixture(scope="session")
@@ -31,7 +29,7 @@ def database_url() -> Iterator[str]:
 @pytest.fixture
 def alembic_config(database_url: str) -> Config:
     """Alembic config pointed at the test database."""
-    config = Config(file_=BACKEND_DIR / "alembic.ini")
+    config = Config(file_=REPO_ROOT / "backend" / "alembic.ini")
     config.set_main_option(
         name="sqlalchemy.url",
         value=database_url.replace("%", "%%"),

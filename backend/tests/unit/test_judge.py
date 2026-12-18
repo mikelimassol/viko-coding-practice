@@ -30,32 +30,52 @@ def exercise_of(
     tmp_path: Path,
     **overrides: Any,
 ) -> Exercise:
-    write_exercise(root=tmp_path, **overrides)
+    write_exercise(
+        root=tmp_path,
+        **overrides,
+    )
     return load_catalog(root=tmp_path).get(slug="echo")
 
 
 def ok(index: int, value: Any) -> HarnessResult:
-    return HarnessResult(index=index, status="ok", value=value, duration_ms=1)
+    return HarnessResult(
+        index=index,
+        status="ok",
+        value=value,
+        duration_ms=1,
+    )
 
 
 def fail(index: int, kind: str = "ValueError", message: str = "bad") -> HarnessResult:
     return HarnessResult(
         index=index,
         status="error",
-        error=RunError(type=kind, message=message, line=1, traceback=""),
+        error=RunError(
+            type=kind,
+            message=message,
+            line=1,
+            traceback="",
+        ),
         duration_ms=1,
     )
 
 
 def timed_out(index: int) -> HarnessResult:
-    return HarnessResult(index=index, status="timeout", duration_ms=1000)
+    return HarnessResult(
+        index=index,
+        status="timeout",
+        duration_ms=1000,
+    )
 
 
 def output(
     *results: HarnessResult,
     ended: Any = "exited",
 ) -> SandboxOutput:
-    return SandboxOutput(results=list(results), ended=ended)
+    return SandboxOutput(
+        results=list(results),
+        ended=ended,
+    )
 
 
 ALL_OK = [ok(0, 1), ok(1, "a"), ok(2, 2), ok(3, HIDDEN_SENTINEL), ok(4, [3])]
@@ -64,7 +84,7 @@ RAISES = {"args": {"value": 1}, "error": {"type": "ValueError", "message": "bad"
 
 def test_all_passing_submit_is_accepted(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="submit",
         output=output(*ALL_OK),
     )
@@ -78,7 +98,7 @@ def test_all_passing_submit_is_accepted(tmp_path: Path) -> None:
 
 def test_first_failing_case_decides_the_verdict(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="run",
         output=output(ok(0, 99), fail(1)),
     )
@@ -92,7 +112,10 @@ def test_first_failing_case_decides_the_verdict(tmp_path: Path) -> None:
 
 
 def test_exception_case_passes_on_matching_type_and_message(tmp_path: Path) -> None:
-    exercise = exercise_of(tmp_path, hidden=[RAISES] * 3)
+    exercise = exercise_of(
+        tmp_path=tmp_path,
+        hidden=[RAISES] * 3,
+    )
     outcome = judge(
         exercise=exercise,
         kind="submit",
@@ -102,7 +125,10 @@ def test_exception_case_passes_on_matching_type_and_message(tmp_path: Path) -> N
 
 
 def test_exception_case_with_wrong_message_fails(tmp_path: Path) -> None:
-    exercise = exercise_of(tmp_path, hidden=[RAISES] * 3)
+    exercise = exercise_of(
+        tmp_path=tmp_path,
+        hidden=[RAISES] * 3,
+    )
     outcome = judge(
         exercise=exercise,
         kind="submit",
@@ -118,7 +144,10 @@ def test_exception_case_with_null_message_ignores_the_message(tmp_path: Path) ->
         "args": {"value": 1},
         "error": {"type": "ValueError", "message": None},
     }
-    exercise = exercise_of(tmp_path, hidden=[any_message] * 3)
+    exercise = exercise_of(
+        tmp_path=tmp_path,
+        hidden=[any_message] * 3,
+    )
     outcome = judge(
         exercise=exercise,
         kind="submit",
@@ -128,7 +157,10 @@ def test_exception_case_with_null_message_ignores_the_message(tmp_path: Path) ->
 
 
 def test_exception_case_that_returns_is_a_wrong_answer(tmp_path: Path) -> None:
-    exercise = exercise_of(tmp_path, hidden=[RAISES] * 3)
+    exercise = exercise_of(
+        tmp_path=tmp_path,
+        hidden=[RAISES] * 3,
+    )
     outcome = judge(
         exercise=exercise,
         kind="submit",
@@ -139,7 +171,7 @@ def test_exception_case_that_returns_is_a_wrong_answer(tmp_path: Path) -> None:
 
 def test_value_case_that_raises_is_a_runtime_error(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="run",
         output=output(fail(0), ok(1, "a")),
     )
@@ -149,7 +181,7 @@ def test_value_case_that_raises_is_a_runtime_error(tmp_path: Path) -> None:
 
 def test_cases_after_a_timeout_are_not_run(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="submit",
         output=output(ok(0, 1), ok(1, "a"), ok(2, 2), timed_out(3)),
     )
@@ -158,7 +190,7 @@ def test_cases_after_a_timeout_are_not_run(tmp_path: Path) -> None:
     assert outcome.hidden_summary.timeouts == 1
     assert outcome.hidden_summary.not_run == 1
     outcome = judge(
-        exercise=exercise_of(tmp_path / "b"),
+        exercise=exercise_of(tmp_path=tmp_path / "b"),
         kind="submit",
         output=output(ok(0, 1), ok(1, "a"), timed_out(2)),
     )
@@ -169,7 +201,7 @@ def test_cases_after_a_timeout_are_not_run(tmp_path: Path) -> None:
 
 def test_wall_clock_kill_makes_first_missing_case_a_timeout(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="submit",
         output=output(ok(0, 1), ended="wall_clock"),
     )
@@ -181,7 +213,7 @@ def test_wall_clock_kill_makes_first_missing_case_a_timeout(tmp_path: Path) -> N
 
 def test_oom_makes_first_missing_case_memory_exceeded(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="run",
         output=output(ended="oom"),
     )
@@ -194,7 +226,7 @@ def test_oom_makes_first_missing_case_memory_exceeded(tmp_path: Path) -> None:
 
 def test_process_exit_with_missing_results_is_a_runtime_error(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="run",
         output=output(ok(0, 1)),
     )
@@ -206,7 +238,7 @@ def test_process_exit_with_missing_results_is_a_runtime_error(tmp_path: Path) ->
 
 def test_malformed_output_is_a_runner_error(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="submit",
         output=output(ended="malformed"),
     )
@@ -218,7 +250,7 @@ def test_malformed_output_is_a_runner_error(tmp_path: Path) -> None:
 
 def test_run_has_no_hidden_summary_and_counts_samples_only(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="run",
         output=output(ok(0, 1), ok(1, "a")),
     )
@@ -229,7 +261,7 @@ def test_run_has_no_hidden_summary_and_counts_samples_only(tmp_path: Path) -> No
 
 def test_hidden_summary_reports_first_failure_ordinal(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="submit",
         output=output(ok(0, 1), ok(1, "a"), ok(2, 2), ok(3, HIDDEN_SENTINEL), ok(4, 0)),
     )
@@ -240,7 +272,7 @@ def test_hidden_summary_reports_first_failure_ordinal(tmp_path: Path) -> None:
 
 def test_hidden_data_never_in_outcome(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="submit",
         output=output(ok(0, 1), ok(1, "a"), ok(2, 0), ok(3, 0), ok(4, 0)),
     )
@@ -249,7 +281,7 @@ def test_hidden_data_never_in_outcome(tmp_path: Path) -> None:
 
 def test_unknown_result_index_is_ignored(tmp_path: Path) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="run",
         output=output(ok(0, 1), ok(1, "a"), ok(9, 0)),
     )
@@ -279,7 +311,7 @@ def test_syntax_error_outcome_runs_nothing(tmp_path: Path) -> None:
     error = check_syntax(code="def f(:\n")
     assert error is not None
     outcome = syntax_error_outcome(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="submit",
         error=error,
     )
@@ -322,7 +354,14 @@ def test_values_match(
     mode: CompareMode,
     matches: bool,
 ) -> None:
-    assert values_match(actual=actual, expected=expected, mode=mode) is matches
+    assert (
+        values_match(
+            actual=actual,
+            expected=expected,
+            mode=mode,
+        )
+        is matches
+    )
 
 
 @pytest.mark.parametrize(
@@ -334,7 +373,10 @@ def test_values_match(
     ],
     ids=["return-outside-function", "break-outside-loop", "duplicate-parameter"],
 )
-def test_check_syntax_reports_compile_time_errors(code: str, line: int) -> None:
+def test_check_syntax_reports_compile_time_errors(
+    code: str,
+    line: int,
+) -> None:
     error = check_syntax(code=code)
     assert error is not None
     assert error.line == line
@@ -363,7 +405,7 @@ def test_results_after_the_first_stop_do_not_count(
     stopped_status: str,
 ) -> None:
     outcome = judge(
-        exercise=exercise_of(tmp_path),
+        exercise=exercise_of(tmp_path=tmp_path),
         kind="submit",
         output=output(*stop, *ALL_OK[1:], ended=ended),
     )

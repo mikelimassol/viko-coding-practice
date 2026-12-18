@@ -152,7 +152,11 @@ def _status_of(
     if result.status == "error":
         return "runtime_error"
     mode = case.compare or exercise.meta.compare
-    if values_match(actual=result.value, expected=case.expected, mode=mode):
+    if values_match(
+        actual=result.value,
+        expected=case.expected,
+        mode=mode,
+    ):
         return "passed"
     return "wrong_answer"
 
@@ -217,7 +221,14 @@ def _hidden_summary(statuses: list[CaseStatus]) -> HiddenSummary:
         The counts and the first failure's ordinal.
     """
     first_failure = next(
-        (n for n, s in enumerate(statuses, start=1) if s not in ("passed", "not_run")),
+        (
+            ordinal
+            for ordinal, status in enumerate(
+                statuses,
+                start=1,
+            )
+            if status not in ("passed", "not_run")
+        ),
         None,
     )
     return HiddenSummary(
@@ -261,7 +272,11 @@ def judge(
         if malformed or stopped:
             status: CaseStatus = "not_run"
         elif result is not None:
-            status = _status_of(exercise=exercise, case=case, result=result)
+            status = _status_of(
+                exercise=exercise,
+                case=case,
+                result=result,
+            )
             stopped = result.status == "timeout"
         else:
             stopped = True
@@ -290,7 +305,7 @@ def judge(
         verdict="runner_error" if malformed else _verdict(statuses=statuses),
         passed_count=statuses.count("passed"),
         total_count=len(cases),
-        duration_ms=sum(r.duration_ms for r in results if r is not None),
+        duration_ms=sum(result.duration_ms for result in results if result is not None),
         sample_results=samples,
         hidden_summary=(
             _hidden_summary(statuses=statuses[sample_count:])
