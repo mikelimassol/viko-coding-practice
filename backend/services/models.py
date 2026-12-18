@@ -1,5 +1,6 @@
 """Models that services take and return, and the camelCase base they share."""
 
+from datetime import datetime
 from typing import (
     Annotated,
     Any,
@@ -469,3 +470,63 @@ class RunnerStatus(CamelModel):
 
     available: bool
     reason: str | None
+
+
+ExerciseStatus = Literal["solved", "attempted", "not_started"]
+
+
+class AttemptSummary(CamelModel):
+    """One attempt as listed in the history.
+
+    Attributes:
+        id: The attempt's id, which is also the order they were made in.
+        slug: The exercise's slug.
+        title: The exercise's title.
+        difficulty: The exercise's difficulty.
+        kind: ``run`` or ``submit``.
+        verdict: The judge's overall result.
+        passed_count: Cases that passed.
+        total_count: Cases sent to the runner, including any not run.
+        duration_ms: How long the cases ran for.
+        created_at: When the attempt was saved.
+    """
+
+    id: int
+    slug: str
+    title: str
+    difficulty: Difficulty
+    kind: Kind
+    verdict: Verdict
+    passed_count: int
+    total_count: int
+    duration_ms: int
+    created_at: datetime
+
+
+class AttemptDetail(AttemptSummary):
+    """One attempt with the code and the results.
+
+    Attributes:
+        code: The code that was judged.
+        sample_results: Per-case sample details.
+        hidden_summary: Counts for the hidden cases, or None for a run.
+        syntax_error: Where the code failed to parse, for a ``syntax_error``
+            verdict. Recomputed when an attempt is read, never stored.
+    """
+
+    code: str
+    sample_results: list[SampleResult]
+    hidden_summary: HiddenSummary | None
+    syntax_error: SyntaxErrorInfo | None
+
+
+class AttemptPage(CamelModel):
+    """A page of the history, newest first.
+
+    Attributes:
+        items: The attempts on this page.
+        next_before: Pass as ``before`` for the next page, or None on the last page.
+    """
+
+    items: list[AttemptSummary]
+    next_before: int | None

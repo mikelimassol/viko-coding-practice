@@ -200,3 +200,39 @@ def test_two_sessions_cannot_share_a_token_hash(engine: Engine) -> None:
                 )
                 session.flush()
     assert "uq_sessions_token_hash" in str(caught.value)
+
+
+def test_run_with_hidden_summary_is_rejected(engine: Engine) -> None:
+    user_id = _add_user(engine=engine)
+    with (
+        pytest.raises(
+            expected_exception=IntegrityError,
+            match="ck_attempts_hidden_summary",
+        ),
+        session_scope(engine=engine) as session,
+    ):
+        session.add(
+            instance=_attempt(
+                user_id=user_id,
+                kind="run",
+                hidden_summary={"total": 0},
+            )
+        )
+
+
+def test_submit_without_hidden_summary_is_rejected(engine: Engine) -> None:
+    user_id = _add_user(engine=engine)
+    with (
+        pytest.raises(
+            expected_exception=IntegrityError,
+            match="ck_attempts_hidden_summary",
+        ),
+        session_scope(engine=engine) as session,
+    ):
+        session.add(
+            instance=_attempt(
+                user_id=user_id,
+                kind="submit",
+                hidden_summary=None,
+            )
+        )

@@ -8,7 +8,7 @@ paths:
 
 PostgreSQL 17 through SQLAlchemy 2.x (sync engine, psycopg 3) and Alembic. The user-level `~/.claude/rules/database.md` and the `alembic-migrations` skill apply; where they differ, this file wins.
 
-Status: the first migration (`96e804253a75`) creates exactly the schema below. Every later migration updates this file in the same change.
+Status: the first migration (`96e804253a75`) creates the schema below, and `c947850aa0b6` adds `ck_attempts_hidden_summary`. Every later migration updates this file in the same change.
 
 ## Connection and storage
 
@@ -70,10 +70,10 @@ One row per Run or Submit that reached the judge, syntax errors included.
 | `kind` | `varchar(10)` | Not null, CHECK `kind IN ('run', 'submit')` |
 | `code` | `text` | Not null. The exact code that was judged |
 | `verdict` | `varchar(20)` | Not null, CHECK `verdict IN ('accepted', 'wrong_answer', 'runtime_error', 'timeout', 'memory_exceeded', 'syntax_error', 'runner_error')` |
-| `passed_count` | `integer` | Not null, CHECK `passed_count >= 0` |
-| `total_count` | `integer` | Not null, CHECK `passed_count <= total_count` |
+| `passed_count` | `integer` | Not null, CHECK `passed_count >= 0`. Cases that passed |
+| `total_count` | `integer` | Not null, CHECK `passed_count <= total_count`. Cases sent to the runner, including any not run |
 | `sample_results` | `jsonb` | Not null. The per-case sample details exactly as shown to the user |
-| `hidden_summary` | `jsonb` | Null for `run`. `{total, passed, failed, errors, timeouts, notRun, firstFailedOrdinal}` only |
+| `hidden_summary` | `jsonb` | Null for `run`, set for `submit`: CHECK `(kind = 'submit') = (hidden_summary IS NOT NULL)` (`ck_attempts_hidden_summary`). `{total, passed, failed, errors, timeouts, notRun, firstFailure}` only |
 | `duration_ms` | `integer` | Not null |
 | `created_at` | `timestamptz` | Not null, server default `now()` |
 
@@ -103,6 +103,7 @@ Index: `ix_tutor_messages_user_id_exercise_slug_id` on `(user_id, exercise_slug,
 - Sign-up is allowed only while `users` is empty, unless `ALLOW_SIGNUP=true`. The check and the insert run under `pg_advisory_xact_lock` (raw SQL, because the lock is PostgreSQL-specific), so two first sign-ups can't both succeed.
 - No column ever holds hidden-case inputs, expected outputs, actual values or stdout.
 - `attempts` is append-only: rows are never updated or deleted.
+- PostgreSQL `text` and `jsonb` reject NUL characters, so `services/attempts.py` replaces `\0` with U+FFFD in code and in every string of `sample_results` before storing. Judging uses the original code.
 - Run and Submit save the draft and the attempt in one transaction.
 - An exercise's status is derived per user, never stored. It is `solved` if any `submit` attempt is `accepted`, `attempted` if any attempt exists, and `not_started` otherwise. The library computes it in one grouped query.
 - If a slug leaves `exercises/`, its rows are kept and skipped in lists (logged), not deleted.

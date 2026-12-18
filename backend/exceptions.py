@@ -65,3 +65,7 @@ class RunnerUnavailableError(Exception):
         """
         super().__init__(f"Code runner unavailable: {reason}")
         self.reason = reason
+
+
+class AttemptNotFoundError(Exception):
+    """No attempt with this id belongs to the user, or its exercise was removed."""
