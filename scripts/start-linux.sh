@@ -6,5 +6,6 @@ if [ ! -f "$repo_root/.env" ]; then
   echo "Missing $repo_root/.env. Copy .env.example to .env and fill it in." >&2
   exit 1
 fi
+docker build --tag coding-practice-runner:latest "$repo_root/runner"
 docker compose --project-directory "$repo_root" up --build --detach --wait
 echo "Viko Coding Practice is running at http://localhost:8002"

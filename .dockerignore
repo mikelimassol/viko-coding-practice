@@ -18,6 +18,7 @@
 Dockerfile
 compose.yaml
 /*.md
+docs
 e2e
 runner
 scripts

@@ -22,8 +22,8 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 |---|---|---|---|---|---|
 | v1 | 0 | Project setup, `.env.example`, `.claude/` rules and skill, 51 Exercism exercises | VCP-1 | Merged | #1, #2, #3, #5, #7, #8 |
 | v1 | 1 | Foundation: backend, PostgreSQL + Alembic, Next.js shell, Docker, scripts | VCP-2 | Merged | #6 |
-| v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | PR open | #9 |
-| v1 | 3 | Run and Submit backend: `binary-search` end to end through the API, sandbox, judge, `exports` rename | VCP-4 | Not started | – |
+| v1 | 2 | Accounts: sign-up (closes after the first user), sign-in, sessions | VCP-3 | Merged | #9 |
+| v1 | 3 | Run and Submit backend: `binary-search` end to end through the API, sandbox, judge, `exports` rename | VCP-4 | In progress | – |
 | v1 | 4 | Library and workspace UI, Show solution button, Playwright and the exercise page check | VCP-19 | Not started | – |
 | v1 | 5 | Sandbox hardening and limits | VCP-5 | Not started | – |
 | v1 | 6 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
@@ -78,3 +78,4 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Sandbox:** the app reaches Docker through a `docker-proxy` compose service and never mounts the socket itself. Expected outputs never enter the sandbox, and comparison happens in the app (PLAN.md §5).
 
 @PLAN.md
+- **Sandbox prototype** (VCP-4): the payload reaches the container through a plain stdin attach: create the container with `stdin_open=True` and `tty=False`, open `client.api.attach_socket(id, params={"stdin": 1, "stream": 1})` before `start()`, then `sendall`, `shutdown(SHUT_WR)` and close; the container sees EOF, and `container.logs(stdout=True, stderr=False)` returns its stdout. It worked unchanged direct and through `tecnativa/docker-socket-proxy:0.3.0` (flags `CONTAINERS=1`, `IMAGES=1`, `POST=1`; `container.remove(force=True)` needed nothing more). No `ws=True` or base64-argument fallback was needed. Gotchas: the high-level `containers.create` and `api.create_container` reject `stdin_once`, and it isn't needed; use `api.create_host_config` plus `api.create_container` for ulimits and `labels`; docker-py prints a harmless "Exception ignored ... I/O operation on closed file" at exit after `attach_socket`. On Docker Desktop for Mac there is no `/var/run/docker.sock` on the host (use `docker context inspect`), but the compose proxy mount works.
