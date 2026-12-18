@@ -303,3 +303,157 @@ class Exercise(BaseModel):
             The case's function, or the entrypoint.
         """
         return case.function or self.meta.entrypoint
+
+
+Verdict = Literal[
+    "accepted",
+    "wrong_answer",
+    "runtime_error",
+    "timeout",
+    "memory_exceeded",
+    "syntax_error",
+    "runner_error",
+]
+CaseStatus = Literal[
+    "passed",
+    "wrong_answer",
+    "runtime_error",
+    "timeout",
+    "memory_exceeded",
+    "not_run",
+]
+
+
+class RunError(CamelModel):
+    """An exception raised by user code.
+
+    Attributes:
+        type: Exception class name.
+        message: ``str(args[0])``.
+        line: Line in the user's code, if known.
+        traceback: Trimmed traceback text.
+    """
+
+    type: str
+    message: str
+    line: int | None
+    traceback: str
+
+
+class HarnessResult(CamelModel):
+    """One case's result as the harness reports it.
+
+    Attributes:
+        index: The case's position in the payload.
+        status: ``ok``, ``error`` or ``timeout``.
+        value: The serialised return value.
+        stdout: Captured user output.
+        error: The raised exception, if any.
+        duration_ms: How long the case took.
+    """
+
+    index: int
+    status: Literal["ok", "error", "timeout"]
+    value: Any = None
+    stdout: str = ""
+    error: RunError | None = None
+    duration_ms: int
+
+
+class SandboxOutput(BaseModel):
+    """Everything one container run produced.
+
+    Attributes:
+        results: The parsed per-case results.
+        ended: How the container ended: exited, wall clock kill, OOM kill, or
+            unparsable output.
+    """
+
+    results: list[HarnessResult]
+    ended: Literal["exited", "wall_clock", "oom", "malformed"]
+
+
+class SampleResult(CamelModel):
+    """The judged result of one sample case, as shown to the user.
+
+    Attributes:
+        index: The case's position.
+        status: The case's outcome.
+        function: The function the case called.
+        args: The case's arguments.
+        expected: The expected value of a value case.
+        expected_error: The expected exception of an exception case.
+        actual: The returned value.
+        error: The raised exception, if any.
+        stdout: Captured user output.
+        duration_ms: How long the case took.
+    """
+
+    index: int
+    status: CaseStatus
+    function: str
+    args: dict[str, Any]
+    expected: Any = None
+    expected_error: ExpectedError | None = None
+    actual: Any = None
+    error: RunError | None = None
+    stdout: str = ""
+    duration_ms: int | None = None
+
+
+class HiddenSummary(CamelModel):
+    """What a Submit reveals about the hidden cases: counts only.
+
+    Attributes:
+        total: Hidden cases sent.
+        passed: Cases that passed.
+        failed: Wrong answers.
+        errors: Runtime errors and memory kills.
+        timeouts: Timeouts.
+        not_run: Cases that never ran.
+        first_failure: 1-based ordinal of the first failing hidden case.
+    """
+
+    total: int
+    passed: int
+    failed: int
+    errors: int
+    timeouts: int
+    not_run: int
+    first_failure: int | None
+
+
+class SyntaxErrorInfo(CamelModel):
+    """Where the code failed to parse.
+
+    Attributes:
+        message: The parser's message.
+        line: Line number, if known.
+        column: Column, if known.
+    """
+
+    message: str
+    line: int | None
+    column: int | None
+
+
+class JudgeOutcome(BaseModel):
+    """The judged result of a Run or Submit.
+
+    Attributes:
+        verdict: The overall verdict.
+        passed_count: Cases that passed.
+        total_count: Cases sent.
+        duration_ms: Summed case durations.
+        sample_results: Per-sample details.
+        hidden_summary: Hidden counts for a submit, else None.
+        syntax_error: Set only for a syntax error.
+    """
+
+    verdict: Verdict
+    passed_count: int
+    total_count: int
+    duration_ms: int
+    sample_results: list[SampleResult]
+    hidden_summary: HiddenSummary | None
+    syntax_error: SyntaxErrorInfo | None
