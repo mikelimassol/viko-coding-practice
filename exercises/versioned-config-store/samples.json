@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "store = VersionedConfigStore()"}, {"run": "store.set(\"colour\", \"red\", 10)"}, {"run": "store.set(\"colour\", \"blue\", 20)"}, {"run": "store.get(\"colour\", 15)", "expected": "red"}, {"run": "store.get(\"colour\", 20)", "expected": "blue"}]},
+  {"script": [{"run": "store = VersionedConfigStore()"}, {"run": "store.set(\"limit\", 5, 1)"}, {"run": "store.delete(\"limit\", 3)"}, {"run": "store.get(\"limit\", 2)", "expected": 5}, {"run": "store.get(\"limit\", 3)", "expected": null}]}
+]

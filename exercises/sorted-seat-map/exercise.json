@@ -1,0 +1,36 @@
+{
+  "slug": "sorted-seat-map",
+  "title": "Sorted Seat Map",
+  "difficulty": "medium",
+  "topics": [
+    "binary-search",
+    "matrix"
+  ],
+  "pattern": "binary-search",
+  "entrypoint": "sorted_seat_map",
+  "exports": [
+    "sorted_seat_map"
+  ],
+  "constraints": [
+    "1 to 100 rows, each with the same number of seats, from 1 to 400",
+    "Prices are whole euros, from 1 to 10,000",
+    "0 to 5,000 customers",
+    "0 <= budget <= 10,000, and 1 <= rows <= the number of rows"
+  ],
+  "examples": [
+    {
+      "input": "sorted_seat_map([[20, 25, 40], [25, 30, 45], [30, 50, 60]], [[30, 2], [30, 3], [10, 3]])",
+      "output": "[4, 5, 0]",
+      "explanation": "In the first 2 rows, the seats for 20, 25, 25 and 30 euros fit a budget of 30. Row 3 adds one more."
+    },
+    {
+      "input": "sorted_seat_map([[15, 15]], [[15, 1], [14, 1]])",
+      "output": "[2, 0]",
+      "explanation": "Both seats cost exactly 15 euros."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 5,
+  "source": null
+}

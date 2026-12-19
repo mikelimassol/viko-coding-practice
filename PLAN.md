@@ -732,7 +732,7 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 
 **Batches.** Each batch is one PR. Every exercise passes `build_cases.py`, the sandbox suite and the exercise page check. Claude browser-checks 1–2 exercises per batch, plus the first `$list` and `$tree` exercises and anything the page check flags (§15).
 - [x] **A. Arrays, two pointers, sliding window (7) · VCP-13:** `running-balance-queries`, `longest-version-streak`, `ticket-code-palindrome`, `zero-sum-adjustments`, `gutter-capacity`, `skills-covering-shift`, `rolling-max-latency`
-- [ ] **B. Stack, binary search, bits (8) · VCP-14:** `next-warmer-reading`, `largest-billboard`, `undoable-editor`, `rotated-log-search`, `minimum-truck-capacity`, `sorted-seat-map`, `versioned-config-store`, `odd-badge-out`
+- [x] **B. Stack, binary search, bits (8) · VCP-14:** `next-warmer-reading`, `largest-billboard`, `undoable-editor`, `rotated-log-search`, `minimum-truck-capacity`, `sorted-seat-map`, `versioned-config-store`, `odd-badge-out`
 - [ ] **C. Linked lists, heaps (8) · VCP-15:** `reverse-playlist`, `loop-detector`, `drop-nth-from-end`, `merge-sorted-feeds`, `lru-session-cache`, `kth-highest-score`, `cooldown-scheduler`, `streaming-lower-median`
 - [ ] **D. Trees, tries (10) · VCP-16:** `org-chart-levels`, `catalog-bst-check`, `kth-cheapest-item`, `common-manager`, `longest-reporting-chain`, `best-route-sum`, `org-chart-codec`, `autocomplete-index`, `wildcard-dictionary`, `grid-word-hunt`
 - [ ] **E. Backtracking, graphs (8) · VCP-17:** `budget-combinations`, `team-seating`, `n-guards`, `spreading-outage`, `redundant-cable`, `network-latency`, `cheapest-wiring`, `budget-flights`

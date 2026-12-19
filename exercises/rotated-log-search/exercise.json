@@ -1,0 +1,34 @@
+{
+  "slug": "rotated-log-search",
+  "title": "Rotated Log Search",
+  "difficulty": "medium",
+  "topics": [
+    "binary-search"
+  ],
+  "pattern": "binary-search",
+  "entrypoint": "rotated_log_search",
+  "exports": [
+    "rotated_log_search"
+  ],
+  "constraints": [
+    "1 to 15,000 entries, each at a different second",
+    "0 to 10,000 times to look up, in any order",
+    "Seconds are whole numbers, from 0 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "rotated_log_search([40, 55, 70, 10, 25], [25, 30, 71, 5])",
+      "output": "[4, 0, None, 3]",
+      "explanation": "The oldest entry is at position 3. The first entry at or after second 30 is the one of second 40, at position 0."
+    },
+    {
+      "input": "rotated_log_search([3, 8], [8, 4])",
+      "output": "[1, 1]",
+      "explanation": "Nothing has been overwritten yet, so the log starts at position 0."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 5,
+  "source": null
+}

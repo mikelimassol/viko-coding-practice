@@ -1,0 +1,33 @@
+{
+  "slug": "largest-billboard",
+  "title": "Largest Billboard",
+  "difficulty": "hard",
+  "topics": [
+    "stack"
+  ],
+  "pattern": "stack",
+  "entrypoint": "largest_billboard",
+  "exports": [
+    "largest_billboard"
+  ],
+  "constraints": [
+    "1 to 20,000 buildings",
+    "Heights are whole metres, from 0 to 20,000"
+  ],
+  "examples": [
+    {
+      "input": "largest_billboard([2, 4, 4, 1, 8])",
+      "output": "[1, 2, 4]",
+      "explanation": "Buildings 1 and 2 hold a board of 2 × 4 metres. Building 4 alone also holds 8 square metres, but that board is narrower."
+    },
+    {
+      "input": "largest_billboard([0, 0])",
+      "output": "None",
+      "explanation": "There is no wall to mount a board on."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 4,
+  "source": null
+}

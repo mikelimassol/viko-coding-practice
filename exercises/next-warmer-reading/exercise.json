@@ -1,0 +1,33 @@
+{
+  "slug": "next-warmer-reading",
+  "title": "Next Warmer Reading",
+  "difficulty": "medium",
+  "topics": [
+    "stack"
+  ],
+  "pattern": "stack",
+  "entrypoint": "next_warmer_reading",
+  "exports": [
+    "next_warmer_reading"
+  ],
+  "constraints": [
+    "0 to 20,000 readings, one per hour",
+    "A reading is a whole number of hundredths of a degree, from -6,000 to 6,000, or None"
+  ],
+  "examples": [
+    {
+      "input": "next_warmer_reading([180, 175, None, 180, 191])",
+      "output": "[4, 2, None, 1, None]",
+      "explanation": "The reading at hour 3 equals the first one, so hour 0 waits until hour 4. Nothing is warmer than the last reading."
+    },
+    {
+      "input": "next_warmer_reading([50, 40, 30])",
+      "output": "[None, None, None]",
+      "explanation": "It only gets colder."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 4,
+  "source": null
+}

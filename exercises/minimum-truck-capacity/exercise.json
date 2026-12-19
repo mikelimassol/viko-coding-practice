@@ -1,0 +1,36 @@
+{
+  "slug": "minimum-truck-capacity",
+  "title": "Minimum Truck Capacity",
+  "difficulty": "medium",
+  "topics": [
+    "binary-search",
+    "greedy"
+  ],
+  "pattern": "binary-search",
+  "entrypoint": "minimum_truck_capacity",
+  "exports": [
+    "minimum_truck_capacity"
+  ],
+  "constraints": [
+    "1 to 10,000 parcels",
+    "Weights are whole kilos, from 1 to 10,000",
+    "1 <= trips <= 10,000",
+    "1 <= slots <= 10,000"
+  ],
+  "examples": [
+    {
+      "input": "minimum_truck_capacity([1, 1, 1, 1, 8, 2], 2, 3)",
+      "output": "11",
+      "explanation": "Each trip takes 3 parcels, and the second one weighs 1 + 8 + 2. Four parcels on the first trip would be better, but they don't fit."
+    },
+    {
+      "input": "minimum_truck_capacity([5, 5, 5], 1, 2)",
+      "output": "None",
+      "explanation": "One trip has room for only 2 of the 3 parcels."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 1000,
+  "order": 5,
+  "source": null
+}

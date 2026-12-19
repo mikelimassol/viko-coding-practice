@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "editor = UndoableEditor()"}, {"run": "editor.type(\"cat\")"}, {"run": "editor.delete(1)"}, {"run": "editor.undo()", "expected": true}, {"run": "editor.redo()", "expected": true}, {"run": "editor.text()", "expected": "ca"}]},
+  {"script": [{"run": "editor = UndoableEditor()"}, {"run": "editor.type(\"to\")"}, {"run": "editor.type(\"day\")"}, {"run": "editor.undo()", "expected": true}, {"run": "editor.type(\"night\")"}, {"run": "editor.redo()", "expected": false}, {"run": "editor.text()", "expected": "tonight"}]}
+]
