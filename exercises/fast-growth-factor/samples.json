@@ -1,0 +1,4 @@
+[
+  {"args": {"start": 5, "factor": 3, "added": 2, "days": 3, "modulus": 1000}, "expected": 161},
+  {"args": {"start": 5, "factor": 3, "added": 2, "days": 3, "modulus": 100}, "expected": 61}
+]

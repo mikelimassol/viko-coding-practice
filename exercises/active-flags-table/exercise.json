@@ -1,0 +1,36 @@
+{
+  "slug": "active-flags-table",
+  "title": "Active Flags Table",
+  "difficulty": "medium",
+  "topics": [
+    "bit-manipulation",
+    "dynamic-programming",
+    "prefix-sums"
+  ],
+  "pattern": "bit-manipulation",
+  "entrypoint": "active_flags_table",
+  "exports": [
+    "active_flags_table"
+  ],
+  "constraints": [
+    "1 to 18 flags",
+    "Each load is whole, from 0 to 1,000",
+    "1 to 2,000 ranges [first, last], with 0 <= first <= last < 2^(number of flags)"
+  ],
+  "examples": [
+    {
+      "input": "active_flags_table([1, 10, 100], [[3, 3], [0, 2], [5, 7]])",
+      "output": "[11, 11, 322]",
+      "explanation": "Setting 3 turns the flags 0 and 1 on. The settings 0, 1 and 2 have loads of 0, 1 and 10, and the settings 5, 6 and 7 have 101, 110 and 111."
+    },
+    {
+      "input": "active_flags_table([4], [[0, 0], [0, 1]])",
+      "output": "[0, 4]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 110,
+  "order": 18,
+  "source": null
+}

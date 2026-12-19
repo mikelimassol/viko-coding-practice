@@ -746,8 +746,8 @@ Needs the authoring scripts (Phase 10), script cases (Phase 11) and the list and
 - [x] **C. Linked lists, trees (6):** `weave-playlist`, `reverse-in-batches`, `digit-chain-sum`, `matching-org-charts`, `find-team-structure`, `mirror-floor-plan`
 - [x] **D. Graphs (4):** `two-basin-runoff`, `infer-sort-order`, `use-every-ticket`, `lowest-flood-crossing`
 - [x] **E. DP (7):** `split-hashtag`, `longest-mirror-text`, `strongest-multiplier-run`, `demolition-order`, `longest-climb`, `mini-pattern-matcher`, `trading-with-rest-days`
-- [ ] **F. Math, bits (7):** `fast-growth-factor`, `long-multiplication`, `outage-grid`, `square-plot-counter`, `active-flags-table`, `missing-ticket-number`, `reversed-signal`
-- [ ] `docs/neetcode-coverage.md`, and higher per-pattern targets in the coverage test.
+- [x] **F. Math, bits (7):** `fast-growth-factor`, `long-multiplication`, `outage-grid`, `square-plot-counter`, `active-flags-table`, `missing-ticket-number`, `reversed-signal`
+- [x] `docs/neetcode-coverage.md`, and higher per-pattern targets in the coverage test.
 
 ### Phase 14: Solution explanations · VCP-23
 Comes once every exercise is written. Batches by pattern, one PR each.

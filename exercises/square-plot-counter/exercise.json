@@ -1,0 +1,36 @@
+{
+  "slug": "square-plot-counter",
+  "title": "Square Plot Counter",
+  "difficulty": "medium",
+  "topics": [
+    "math",
+    "design",
+    "dictionaries"
+  ],
+  "pattern": "math-geometry",
+  "entrypoint": "SquarePlotCounter",
+  "exports": [
+    "SquarePlotCounter"
+  ],
+  "constraints": [
+    "Up to 12,000 calls",
+    "x and y are whole, from 0 to 1,000",
+    "At most 30 posts have the same x"
+  ],
+  "examples": [
+    {
+      "input": "field = SquarePlotCounter()\nfield.add_post(0, 0)\nfield.add_post(0, 2)\nfield.add_post(2, 0)\nfield.add_post(2, 2)\nfield.count_plots(0, 0)",
+      "output": "1",
+      "explanation": "The four posts are the corners of a plot of 2 by 2."
+    },
+    {
+      "input": "field = SquarePlotCounter()\nfield.add_post(1, 4)\nfield.add_post(4, 1)\nfield.add_post(4, 4)\nfield.add_post(1, 7)\nfield.add_post(4, 7)\nfield.count_plots(1, 1)\nfield.remove_post(4, 4)\nfield.count_plots(1, 4)",
+      "output": "0",
+      "explanation": "At first, a post at (1, 1) would complete one plot. Without the post at (4, 4), there is no plot with a corner at (1, 4)."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 180,
+  "order": 17,
+  "source": null
+}

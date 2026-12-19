@@ -1,0 +1,4 @@
+[
+  {"args": {"signals": [1, 6, 15], "lamps": 4}, "expected": [8, 6, 15]},
+  {"args": {"signals": [4, 4], "lamps": 3}, "expected": [1, 1]}
+]
