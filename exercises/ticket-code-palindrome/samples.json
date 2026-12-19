@@ -1,0 +1,4 @@
+[
+  {"args": {"code": "ABCXBA"}, "expected": "ABXBA"},
+  {"args": {"code": "TICKET"}, "expected": null}
+]

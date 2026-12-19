@@ -1,0 +1,34 @@
+{
+  "slug": "ticket-code-palindrome",
+  "title": "Ticket Code Palindrome",
+  "difficulty": "easy",
+  "topics": [
+    "two-pointers",
+    "strings"
+  ],
+  "pattern": "two-pointers",
+  "entrypoint": "ticket_code_palindrome",
+  "exports": [
+    "ticket_code_palindrome"
+  ],
+  "constraints": [
+    "1 to 100,000 characters",
+    "Only capital letters and digits"
+  ],
+  "examples": [
+    {
+      "input": "ticket_code_palindrome(\"ABCXBA\")",
+      "output": "\"ABXBA\"",
+      "explanation": "Without the C the code is \"ABXBA\", and without the X it is \"ABCBA\". The C comes first, so it is the one to remove."
+    },
+    {
+      "input": "ticket_code_palindrome(\"TICKET\")",
+      "output": "None",
+      "explanation": "Removing one character is not enough."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 1000,
+  "order": 2,
+  "source": null
+}

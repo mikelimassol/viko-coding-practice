@@ -21,8 +21,9 @@ from services.models import (
 
 # How many exercises we wrote per pattern. Each batch of PLAN.md §12 raises these.
 ORIGINALS: dict[Pattern, int] = {
-    "two-pointers": 1,
-    "sliding-window": 1,
+    "arrays-hashing": 2,
+    "two-pointers": 4,
+    "sliding-window": 3,
     "heaps": 2,
     "graphs": 2,
     "intervals": 2,

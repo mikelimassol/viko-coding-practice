@@ -1,0 +1,34 @@
+{
+  "slug": "zero-sum-adjustments",
+  "title": "Zero Sum Adjustments",
+  "difficulty": "medium",
+  "topics": [
+    "two-pointers",
+    "sorting"
+  ],
+  "pattern": "two-pointers",
+  "entrypoint": "zero_sum_adjustments",
+  "exports": [
+    "zero_sum_adjustments"
+  ],
+  "constraints": [
+    "0 to 1,200 corrections",
+    "Amounts are whole cents, from -1,000,000 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "zero_sum_adjustments([40, -10, -30, -10, 20, -30])",
+      "output": "[[-30, -10, 40], [-10, -10, 20]]",
+      "explanation": "-10 is in the list twice, so it can be used twice. -30, -10, 40 can be picked in several ways but is listed once."
+    },
+    {
+      "input": "zero_sum_adjustments([0, 0, 0, 0])",
+      "output": "[[0, 0, 0]]",
+      "explanation": "Any three of the zeros give the same amounts."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 2,
+  "source": null
+}

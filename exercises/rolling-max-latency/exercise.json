@@ -1,0 +1,36 @@
+{
+  "slug": "rolling-max-latency",
+  "title": "Rolling Max Latency",
+  "difficulty": "hard",
+  "topics": [
+    "sliding-window",
+    "queues"
+  ],
+  "pattern": "sliding-window",
+  "entrypoint": "rolling_max_latency",
+  "exports": [
+    "rolling_max_latency"
+  ],
+  "constraints": [
+    "0 to 20,000 readings, in order of time, with no two at the same second",
+    "Times are whole seconds, from 0 to 1,000,000",
+    "Latencies are whole milliseconds, from 1 to 10,000",
+    "1 <= window <= 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "rolling_max_latency([[0, 120], [10, 90], [20, 60], [30, 80]], 20)",
+      "output": "[120, 120, 90, 80]",
+      "explanation": "At second 20, the first reading is exactly 20 seconds old, so it no longer counts."
+    },
+    {
+      "input": "rolling_max_latency([[5, 50], [100, 20]], 60)",
+      "output": "[50, 20]",
+      "explanation": "The readings are 95 seconds apart, so each one is on its own."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 3,
+  "source": null
+}
