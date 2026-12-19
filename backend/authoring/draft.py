@@ -7,7 +7,9 @@ from pydantic import ValidationError
 from authoring.exceptions import AuthoringError
 from authoring.models import Draft
 from authoring.problems import first_problem
+from exceptions import CatalogError
 from services.models import ExerciseMeta
+from services.support import read_support
 from services.syntax import check_syntax
 
 
@@ -65,9 +67,17 @@ def read_draft(folder: Path) -> Draft:
         meta = ExerciseMeta.model_validate_json(json_data=_read(path=meta_path))
     except ValidationError as error:
         raise AuthoringError(f"{meta_path}: {first_problem(error=error)}") from error
+    try:
+        support = read_support(
+            root=folder.parent,
+            names=meta.support,
+        )
+    except CatalogError as error:
+        raise AuthoringError(str(error)) from error
     return Draft(
         meta=meta,
         solution=_read_code(path=folder / "solution.py"),
         brute=_read_code(path=folder / "_authoring" / "brute.py"),
         generate=_read_code(path=folder / "_authoring" / "generate.py"),
+        support=support,
     )

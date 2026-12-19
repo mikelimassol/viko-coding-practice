@@ -13,7 +13,7 @@ from tests.helpers import load_runner_module
 
 supervisor: ModuleType = load_runner_module(name="supervisor")
 
-LOAD = {"code": "def f(n): return n", "timeLimitMs": 200}
+LOAD = {"code": "def f(n): return n", "support": {}, "timeLimitMs": 200}
 
 
 @pytest.fixture

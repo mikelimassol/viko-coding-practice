@@ -50,7 +50,7 @@ def test_payload_has_no_expected_outputs(tmp_path: Path) -> None:
         "args": {"value": HIDDEN_SENTINEL},
     }
     assert payload["code"] == "x = 1" and payload["timeLimitMs"] == 1000
-    assert payload["support"] == []
+    assert payload["support"] == {}
 
 
 def test_run_payload_has_samples_only(tmp_path: Path) -> None:

@@ -18,7 +18,7 @@ export type ExerciseSummary = {
   title: string;
   difficulty: Difficulty;
   topics: string[];
-  pattern: string | null;
+  pattern: string;
   status: ExerciseStatus;
 };
 

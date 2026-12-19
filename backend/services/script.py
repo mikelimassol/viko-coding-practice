@@ -13,19 +13,19 @@ _BUILTINS = frozenset(dir(builtins)) - _SITE_NAMES
 
 def check_script(
     case: ScriptCase,
-    exports: list[str],
+    names: list[str],
 ) -> None:
     """Check that each line is valid Python and uses only names that exist by then.
 
     Args:
         case: The script case.
-        exports: The names the solution defines.
+        names: The names that exist before the first line.
 
     Raises:
         ValueError: If a line is not valid, uses an unknown name, or has an expected
             value without being an expression.
     """
-    known = _BUILTINS.union(exports)
+    known = _BUILTINS.union(names)
     for number, step in enumerate(
         case.script,
         start=1,

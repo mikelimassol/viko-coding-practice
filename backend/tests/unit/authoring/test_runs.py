@@ -46,6 +46,7 @@ def test_batches_fit_the_wall_clock_and_keep_the_order() -> None:
         function="echo",
         cases=[{"value": number} for number in range(30)],
         time_limit_ms=2000,
+        support={},
     )
     assert [result.value for result in results] == list(range(30))
     assert sandbox.batches == [13, 13, 4]

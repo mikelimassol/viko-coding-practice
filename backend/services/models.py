@@ -120,6 +120,7 @@ Pattern = Literal[
     "bit-manipulation",
 ]
 Difficulty = Literal["easy", "medium", "hard"]
+SupportName = Literal["linked_list", "tree"]
 CompareMode = Literal["exact", "unordered"]
 Kind = Literal["run", "submit"]
 
@@ -184,10 +185,10 @@ class ExerciseMeta(CamelModel):
         title: Display title.
         difficulty: easy, medium or hard.
         topics: Topics from ``TOPICS``.
-        pattern: Pattern category, optional until v3.
+        pattern: Pattern category.
         entrypoint: The default function the cases call.
         exports: Every top-level name the cases use.
-        support: Shared helper modules.
+        support: Modules of ``exercises/_support/`` that the code can use.
         constraints: Constraint lines for the prompt.
         examples: Worked examples.
         compare: Default comparison mode.
@@ -202,10 +203,10 @@ class ExerciseMeta(CamelModel):
     title: str
     difficulty: Difficulty
     topics: list[Topic] = Field(min_length=1)
-    pattern: Pattern | None = None
+    pattern: Pattern
     entrypoint: str
     exports: list[str] = Field(min_length=1)
-    support: list[str] = []
+    support: list[SupportName] = []
     constraints: list[str]
     examples: list[Example]
     compare: CompareMode
@@ -372,6 +373,7 @@ class Exercise(BaseModel):
         solution: The reference solution.
         samples: Visible cases.
         hidden: Hidden cases.
+        support: The source of each support module, by name.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -382,6 +384,7 @@ class Exercise(BaseModel):
     solution: str
     samples: list[SampleCase]
     hidden: list[Case]
+    support: dict[str, str]
 
     def cases(self, kind: Kind) -> list[Case]:
         """List the cases a Run or Submit checks.

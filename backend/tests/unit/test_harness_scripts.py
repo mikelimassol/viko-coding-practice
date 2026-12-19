@@ -1,9 +1,12 @@
 """The runner harness: script cases, whose steps are lines of Python."""
 
 from pathlib import Path
-from typing import Any
 
-from tests.unit.test_harness import run
+from tests.harness import (
+    ok,
+    run,
+    script,
+)
 
 STACK = """
 class Stack:
@@ -18,22 +21,6 @@ class Stack:
             raise IndexError("empty")
         return self.items.pop()
 """
-
-
-def script(index: int, *lines: str) -> dict[str, Any]:
-    """Build one script case as the app sends it; ``=`` marks a checked line."""
-    return {
-        "index": index,
-        "script": [
-            {"run": line.removeprefix("="), "value": line.startswith("=")}
-            for line in lines
-        ],
-    }
-
-
-def ok(value: object) -> dict[str, Any]:
-    """Build the result of a step that did not raise."""
-    return {"status": "ok", "value": value, "error": None}
 
 
 def test_steps_share_state_and_report_their_values(tmp_path: Path) -> None:
