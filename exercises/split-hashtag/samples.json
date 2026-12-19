@@ -1,0 +1,4 @@
+[
+  {"args": {"tag": "rainbowfishing", "words": ["rain", "bow", "fishing", "rainbow", "fish", "in", "g"]}, "expected": ["rainbow", "fishing"]},
+  {"args": {"tag": "summertimes", "words": ["summer", "time", "times", "sum"]}, "expected": ["summer", "times"]}
+]

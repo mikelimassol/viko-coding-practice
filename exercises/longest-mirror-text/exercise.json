@@ -1,0 +1,34 @@
+{
+  "slug": "longest-mirror-text",
+  "title": "Longest Mirror Text",
+  "difficulty": "medium",
+  "topics": [
+    "strings",
+    "dynamic-programming",
+    "two-pointers"
+  ],
+  "pattern": "dp-1d",
+  "entrypoint": "longest_mirror_text",
+  "exports": [
+    "longest_mirror_text"
+  ],
+  "constraints": [
+    "0 to 1,200 lowercase letters"
+  ],
+  "examples": [
+    {
+      "input": "longest_mirror_text(\"abodbood\")",
+      "output": "'odbo'",
+      "explanation": "Turned round, odbo is obdo, and with each letter in the mirror it is odbo again. bood is a mirror text of the same length, but it comes later."
+    },
+    {
+      "input": "longest_mirror_text(\"noon\")",
+      "output": "'oo'",
+      "explanation": "The letter n isn't in the table, so noon is not a mirror text."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 400,
+  "order": 13,
+  "source": null
+}

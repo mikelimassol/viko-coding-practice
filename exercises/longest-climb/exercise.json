@@ -1,0 +1,36 @@
+{
+  "slug": "longest-climb",
+  "title": "Longest Climb",
+  "difficulty": "hard",
+  "topics": [
+    "dynamic-programming",
+    "graphs",
+    "matrix"
+  ],
+  "pattern": "dp-2d",
+  "entrypoint": "longest_climb",
+  "exports": [
+    "longest_climb"
+  ],
+  "constraints": [
+    "1 to 100 rows of 1 to 100 squares, all of the same length",
+    "Heights are whole metres, from 0 to 400",
+    "reach is whole, from 1 to 400"
+  ],
+  "examples": [
+    {
+      "input": "longest_climb([[1, 2, 9], [4, 3, 8], [5, 6, 7]], 2)",
+      "output": "9",
+      "explanation": "From the 1 over 2, 3, 4 and so on up to the 9."
+    },
+    {
+      "input": "longest_climb([[1, 5, 6], [2, 4, 7]], 1)",
+      "output": "4",
+      "explanation": "4, 5, 6, 7. The step from 2 up to 4 is too high."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 120,
+  "order": 14,
+  "source": null
+}

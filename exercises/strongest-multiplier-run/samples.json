@@ -1,0 +1,4 @@
+[
+  {"args": {"multipliers": [2, -3, 1, -2, 0, 5]}, "expected": [12, 4]},
+  {"args": {"multipliers": [1, 4, 1, -1, 2]}, "expected": [4, 1]}
+]

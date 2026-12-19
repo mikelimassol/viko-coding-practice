@@ -26,7 +26,7 @@ def test_loads_every_real_exercise() -> None:
     catalog = load_catalog(root=EXERCISES_DIR)
     sources = [exercise.meta.source for exercise in catalog.all()]
     assert len([source for source in sources if source]) == 84
-    assert len([source for source in sources if source is None]) == 88
+    assert len([source for source in sources if source is None]) == 95
     assert catalog.get(slug="binary-search").meta.exports == ["find"]
 
 

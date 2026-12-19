@@ -1,0 +1,34 @@
+{
+  "slug": "split-hashtag",
+  "title": "Split Hashtag",
+  "difficulty": "medium",
+  "topics": [
+    "dynamic-programming",
+    "strings"
+  ],
+  "pattern": "dp-1d",
+  "entrypoint": "split_hashtag",
+  "exports": [
+    "split_hashtag"
+  ],
+  "constraints": [
+    "The tag has 1 to 400 lowercase letters",
+    "1 to 500 different words of 1 to 20 lowercase letters"
+  ],
+  "examples": [
+    {
+      "input": "split_hashtag(\"rainbowfishing\", [\"rain\", \"bow\", \"fishing\", \"rainbow\", \"fish\", \"in\", \"g\"])",
+      "output": "['rainbow', 'fishing']",
+      "explanation": "rain, bow, fishing is possible too, but it has three words."
+    },
+    {
+      "input": "split_hashtag(\"summertimes\", [\"summer\", \"time\", \"times\", \"sum\"])",
+      "output": "['summer', 'times']",
+      "explanation": ""
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 250,
+  "order": 13,
+  "source": null
+}

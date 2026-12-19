@@ -1,0 +1,4 @@
+[
+  {"args": {"length": 10, "buildings": [[2, 3], [5, 1], [6, 4]]}, "expected": 45},
+  {"args": {"length": 8, "buildings": [[4, 2]]}, "expected": 16}
+]

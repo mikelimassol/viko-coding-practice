@@ -1,0 +1,4 @@
+[
+  {"args": {"pattern": "colou?r", "names": ["color", "colour", "colouur"]}, "expected": ["color", "colour"]},
+  {"args": {"pattern": "b_+k", "names": ["book", "bk", "back", "books"]}, "expected": ["book", "back"]}
+]
