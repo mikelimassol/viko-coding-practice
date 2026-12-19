@@ -1,0 +1,35 @@
+{
+  "slug": "undoable-editor",
+  "title": "Undoable Editor",
+  "difficulty": "medium",
+  "topics": [
+    "stack",
+    "design"
+  ],
+  "pattern": "stack",
+  "entrypoint": "UndoableEditor",
+  "exports": [
+    "UndoableEditor"
+  ],
+  "constraints": [
+    "Up to 10,000 calls",
+    "The text can reach 200,000 characters, so a full copy of it for every edit does not fit in memory",
+    "count is 0 or more"
+  ],
+  "examples": [
+    {
+      "input": "editor = UndoableEditor()\neditor.type(\"cat\")\neditor.delete(1)\neditor.undo()\neditor.redo()\neditor.text()",
+      "output": "'ca'",
+      "explanation": "The undo brings the t back, and the redo deletes it again."
+    },
+    {
+      "input": "editor = UndoableEditor()\neditor.type(\"to\")\neditor.type(\"day\")\neditor.undo()\neditor.type(\"night\")\neditor.redo()\neditor.text()",
+      "output": "'tonight'",
+      "explanation": "Typing after an undo starts a new history, so there is nothing to redo."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 4,
+  "source": null
+}
