@@ -1,0 +1,33 @@
+{
+  "slug": "best-single-trade",
+  "title": "Best Single Trade",
+  "difficulty": "easy",
+  "topics": [
+    "greedy"
+  ],
+  "pattern": "sliding-window",
+  "entrypoint": "best_single_trade",
+  "exports": [
+    "best_single_trade"
+  ],
+  "constraints": [
+    "0 to 20,000 days",
+    "Prices are whole, from 1 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "best_single_trade([310, 240, 290, 220, 260, 275])",
+      "output": "[4, 6]",
+      "explanation": "Buying for 220 on day 4 and selling for 275 on day 6 earns 55."
+    },
+    {
+      "input": "best_single_trade([300, 280, 280, 150])",
+      "output": "None",
+      "explanation": "The price never goes up."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 3,
+  "source": null
+}

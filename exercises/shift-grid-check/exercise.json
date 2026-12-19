@@ -1,0 +1,35 @@
+{
+  "slug": "shift-grid-check",
+  "title": "Shift Grid Check",
+  "difficulty": "medium",
+  "topics": [
+    "matrix",
+    "dictionaries"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "shift_grid_check",
+  "exports": [
+    "shift_grid_check"
+  ],
+  "constraints": [
+    "1 to 200 wards and 1 to 200 hours",
+    "The number of wards is a multiple of height, and the number of hours is a multiple of width",
+    "Names have 1 to 10 lowercase letters"
+  ],
+  "examples": [
+    {
+      "input": "shift_grid_check([[\"ana\", \"ben\", \"\", \"cleo\"], [\"cleo\", \"\", \"ana\", \"ben\"], [\"ben\", \"ana\", \"cleo\", \"\"], [\"\", \"cleo\", \"ben\", \"ana\"]], 2, 2)",
+      "output": "[]",
+      "explanation": "Every name is at most once in each ward, hour and zone."
+    },
+    {
+      "input": "shift_grid_check([[\"ana\", \"\", \"ben\", \"\"], [\"\", \"ana\", \"\", \"dev\"], [\"cleo\", \"\", \"\", \"dev\"], [\"\", \"ben\", \"\", \"ben\"]], 2, 2)",
+      "output": "[\"ana\", \"ben\", \"dev\"]",
+      "explanation": "Ana is twice in the first zone, Ben twice in the last ward, and Dev twice in the last hour."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 800,
+  "order": 1,
+  "source": null
+}

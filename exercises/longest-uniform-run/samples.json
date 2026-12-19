@@ -1,0 +1,4 @@
+[
+  {"args": {"bulbs": "rgrrbggg", "spares": 1}, "expected": [0, 4]},
+  {"args": {"bulbs": "rgb", "spares": 0}, "expected": [0, 1]}
+]

@@ -1,0 +1,36 @@
+{
+  "slug": "consecutive-crews",
+  "title": "Consecutive Crews",
+  "difficulty": "medium",
+  "topics": [
+    "greedy",
+    "dictionaries",
+    "sorting"
+  ],
+  "pattern": "greedy",
+  "entrypoint": "consecutive_crews",
+  "exports": [
+    "consecutive_crews"
+  ],
+  "constraints": [
+    "1 to 20,000 climbers",
+    "Levels are from 1 to 1,000,000",
+    "size is from 1 to 20,000"
+  ],
+  "examples": [
+    {
+      "input": "consecutive_crews([4, 2, 3, 3, 5, 4], 3)",
+      "output": "[2, 3]",
+      "explanation": "The crews are 2, 3, 4 and 3, 4, 5."
+    },
+    {
+      "input": "consecutive_crews([1, 2, 3, 5], 2)",
+      "output": "None",
+      "explanation": "The climbers with levels 1 and 2 can go together, but not those with levels 3 and 5."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 150,
+  "order": 15,
+  "source": null
+}

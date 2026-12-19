@@ -1,0 +1,4 @@
+[
+  {"args": {"printout": "(?)?)"}, "expected": 1},
+  {"args": {"printout": ")?("}, "expected": null}
+]

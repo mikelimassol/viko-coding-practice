@@ -1,0 +1,34 @@
+{
+  "slug": "blend-to-spec",
+  "title": "Blend To Spec",
+  "difficulty": "medium",
+  "topics": [
+    "greedy"
+  ],
+  "pattern": "greedy",
+  "entrypoint": "blend_to_spec",
+  "exports": [
+    "blend_to_spec"
+  ],
+  "constraints": [
+    "0 to 2,000 essences",
+    "1 to 8 notes, the same number in every essence and in the spec",
+    "Strengths are whole: 0 to 100 in an essence, and 1 to 100 in the spec"
+  ],
+  "examples": [
+    {
+      "input": "blend_to_spec([[2, 5, 1], [4, 1, 3], [4, 6, 2]], [4, 5, 3])",
+      "output": "[]",
+      "explanation": "The first two essences give [4, 5, 3]. The last one can't be used, because its second note is too strong."
+    },
+    {
+      "input": "blend_to_spec([[2, 5, 1], [4, 1, 9]], [4, 5, 3])",
+      "output": "[0, 2]",
+      "explanation": "The last note of the second essence is too strong. With only the first one, the notes 0 and 2 stay too weak."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 15,
+  "source": null
+}

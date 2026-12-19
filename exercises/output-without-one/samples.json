@@ -1,0 +1,4 @@
+[
+  {"args": {"start": 5, "factors": [2, 3, 4]}, "expected": [60, 40, 30]},
+  {"args": {"start": 7, "factors": [100, 9, 30]}, "expected": [1890, 1000, 6300]}
+]

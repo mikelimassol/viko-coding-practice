@@ -1,0 +1,35 @@
+{
+  "slug": "longest-uniform-run",
+  "title": "Longest Uniform Run",
+  "difficulty": "medium",
+  "topics": [
+    "sliding-window",
+    "strings"
+  ],
+  "pattern": "sliding-window",
+  "entrypoint": "longest_uniform_run",
+  "exports": [
+    "longest_uniform_run"
+  ],
+  "constraints": [
+    "1 to 30,000 bulbs",
+    "Colours are lowercase letters",
+    "0 to 30,000 spare bulbs"
+  ],
+  "examples": [
+    {
+      "input": "longest_uniform_run(\"rgrrbggg\", 1)",
+      "output": "[0, 4]",
+      "explanation": "With the green bulb at position 1 changed to red, the first four are red. The three green ones at the end can also become four, but they start later."
+    },
+    {
+      "input": "longest_uniform_run(\"rgb\", 0)",
+      "output": "[0, 1]",
+      "explanation": "Nothing can be changed, so every bulb is a stretch of its own."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 300,
+  "order": 3,
+  "source": null
+}

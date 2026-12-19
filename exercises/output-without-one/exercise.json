@@ -1,0 +1,35 @@
+{
+  "slug": "output-without-one",
+  "title": "Output Without One",
+  "difficulty": "medium",
+  "topics": [
+    "prefix-sums",
+    "math"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "output_without_one",
+  "exports": [
+    "output_without_one"
+  ],
+  "constraints": [
+    "1 to 10,000 machines",
+    "Factors are whole, from 0 to 100",
+    "start is from 1 to 1,000"
+  ],
+  "examples": [
+    {
+      "input": "output_without_one(5, [2, 3, 4])",
+      "output": "[60, 40, 30]",
+      "explanation": "Without the first machine, 5 parts become 5 * 3 * 4 = 60."
+    },
+    {
+      "input": "output_without_one(7, [100, 9, 30])",
+      "output": "[1890, 1000, 6300]",
+      "explanation": "Without the second machine there are 7 * 100 * 30 = 21,000 parts, and the counter shows 1000."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 50,
+  "order": 1,
+  "source": null
+}
