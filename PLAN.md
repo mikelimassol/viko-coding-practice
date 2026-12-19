@@ -744,7 +744,7 @@ Needs the authoring scripts (Phase 10), script cases (Phase 11) and the list and
 - [x] **A. Arrays, sliding window, greedy (10):** `gift-card-pair`, `output-without-one`, `shift-grid-check`, `best-single-trade`, `longest-uniform-run`, `most-profitable-stretch`, `split-delivery-log`, `consecutive-crews`, `blend-to-spec`, `wildcard-brackets`
 - [x] **B. Stack, binary search, backtracking, intervals (8):** `lowest-price-stack`, `convoy-count`, `nested-box-layouts`, `merged-median`, `distinct-toppings`, `one-use-vouchers`, `mirror-segments`, `tightest-booking-slot`
 - [x] **C. Linked lists, trees (6):** `weave-playlist`, `reverse-in-batches`, `digit-chain-sum`, `matching-org-charts`, `find-team-structure`, `mirror-floor-plan`
-- [ ] **D. Graphs (4):** `two-basin-runoff`, `infer-sort-order`, `use-every-ticket`, `lowest-flood-crossing`
+- [x] **D. Graphs (4):** `two-basin-runoff`, `infer-sort-order`, `use-every-ticket`, `lowest-flood-crossing`
 - [ ] **E. DP (7):** `split-hashtag`, `longest-mirror-text`, `strongest-multiplier-run`, `demolition-order`, `longest-climb`, `mini-pattern-matcher`, `trading-with-rest-days`
 - [ ] **F. Math, bits (7):** `fast-growth-factor`, `long-multiplication`, `outage-grid`, `square-plot-counter`, `active-flags-table`, `missing-ticket-number`, `reversed-signal`
 - [ ] `docs/neetcode-coverage.md`, and higher per-pattern targets in the coverage test.
