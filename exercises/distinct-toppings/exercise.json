@@ -1,0 +1,36 @@
+{
+  "slug": "distinct-toppings",
+  "title": "Distinct Toppings",
+  "difficulty": "medium",
+  "topics": [
+    "backtracking",
+    "recursion"
+  ],
+  "pattern": "backtracking",
+  "entrypoint": "distinct_toppings",
+  "exports": [
+    "distinct_toppings"
+  ],
+  "constraints": [
+    "0 to 22 portions",
+    "Names have 1 to 10 lowercase letters",
+    "most is from 1 to 22",
+    "At most 1,000 different choices"
+  ],
+  "examples": [
+    {
+      "input": "distinct_toppings([\"nuts\", \"figs\", \"nuts\"], 2)",
+      "output": "[['figs'], ['nuts'], ['figs', 'nuts'], ['nuts', 'nuts']]",
+      "explanation": "It doesn't matter which portion of nuts is used. All three portions would be too many."
+    },
+    {
+      "input": "distinct_toppings([\"figs\", \"nuts\"], 5)",
+      "output": "[['figs'], ['nuts'], ['figs', 'nuts']]",
+      "explanation": "There are only two portions, so the limit of five doesn't matter."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 150,
+  "order": 10,
+  "source": null
+}

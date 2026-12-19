@@ -1,0 +1,35 @@
+{
+  "slug": "nested-box-layouts",
+  "title": "Nested Box Layouts",
+  "difficulty": "medium",
+  "topics": [
+    "backtracking",
+    "strings",
+    "recursion"
+  ],
+  "pattern": "backtracking",
+  "entrypoint": "nested_box_layouts",
+  "exports": [
+    "nested_box_layouts"
+  ],
+  "constraints": [
+    "1 to 13 boxes, and at most 10,000 layouts",
+    "depth is from 1 to 13"
+  ],
+  "examples": [
+    {
+      "input": "nested_box_layouts(3, 2)",
+      "output": "['[[][]]', '[[]][]', '[][[]]', '[][][]']",
+      "explanation": "'[[[]]]' is missing, because its innermost box is three levels deep."
+    },
+    {
+      "input": "nested_box_layouts(2, 1)",
+      "output": "['[][]']",
+      "explanation": "With a depth of 1, no box can be inside another one."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 10,
+  "source": null
+}

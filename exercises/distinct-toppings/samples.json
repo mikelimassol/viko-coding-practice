@@ -1,0 +1,4 @@
+[
+  {"args": {"portions": ["nuts", "figs", "nuts"], "most": 2}, "expected": [["figs"], ["nuts"], ["figs", "nuts"], ["nuts", "nuts"]]},
+  {"args": {"portions": ["figs", "nuts"], "most": 5}, "expected": [["figs"], ["nuts"], ["figs", "nuts"]]}
+]

@@ -1,0 +1,36 @@
+{
+  "slug": "one-use-vouchers",
+  "title": "One Use Vouchers",
+  "difficulty": "medium",
+  "topics": [
+    "backtracking",
+    "recursion"
+  ],
+  "pattern": "backtracking",
+  "entrypoint": "one_use_vouchers",
+  "exports": [
+    "one_use_vouchers"
+  ],
+  "constraints": [
+    "0 to 30 vouchers",
+    "Values are whole, from 1 to 100",
+    "amount is from 1 to 200",
+    "At most 1,000 combinations"
+  ],
+  "examples": [
+    {
+      "input": "one_use_vouchers([3, 1, 2, 5, 1], 6)",
+      "output": "[[1, 5], [1, 2, 3]]",
+      "explanation": "There are two vouchers for 1, but 1 + 5 is listed only once. The combination with fewer vouchers comes first."
+    },
+    {
+      "input": "one_use_vouchers([4, 4], 10)",
+      "output": "[]",
+      "explanation": "Both vouchers together are worth only 8."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 10,
+  "source": null
+}

@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "pile = LowestPriceStack()"}, {"run": "pile.add(\"boat\", 70)"}, {"run": "pile.add(\"bridge\", 40)"}, {"run": "pile.add(\"bird\", 90)"}, {"run": "pile.cheapest()", "expected": "bridge"}, {"run": "pile.take()", "expected": "bird"}, {"run": "pile.take()", "expected": "bridge"}, {"run": "pile.cheapest()", "expected": "boat"}]},
+  {"script": [{"run": "pile = LowestPriceStack()"}, {"run": "pile.add(\"rose\", 50)"}, {"run": "pile.add(\"lily\", 50)"}, {"run": "pile.cheapest()", "expected": "lily"}]}
+]

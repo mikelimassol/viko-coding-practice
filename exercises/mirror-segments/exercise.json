@@ -1,0 +1,37 @@
+{
+  "slug": "mirror-segments",
+  "title": "Mirror Segments",
+  "difficulty": "medium",
+  "topics": [
+    "backtracking",
+    "strings",
+    "recursion"
+  ],
+  "pattern": "backtracking",
+  "entrypoint": "mirror_segments",
+  "exports": [
+    "mirror_segments"
+  ],
+  "constraints": [
+    "1 to 24 beads",
+    "Colours are lowercase letters",
+    "shortest is from 1 to 24",
+    "At most 1,000 ways to cut the string"
+  ],
+  "examples": [
+    {
+      "input": "mirror_segments(\"rrgrr\", 1)",
+      "output": "[['r', 'r', 'g', 'r', 'r'], ['r', 'r', 'g', 'rr'], ['r', 'rgr', 'r'], ['rr', 'g', 'r', 'r'], ['rr', 'g', 'rr'], ['rrgrr']]",
+      "explanation": "Every piece looks the same from both sides."
+    },
+    {
+      "input": "mirror_segments(\"rrgrr\", 2)",
+      "output": "[['rrgrr']]",
+      "explanation": "The green bead can't be a piece on its own any more, and the only other piece around it leaves single beads."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 150,
+  "order": 10,
+  "source": null
+}

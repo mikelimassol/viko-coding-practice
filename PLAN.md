@@ -742,7 +742,7 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 ### Phase 13: Missing NeetCode 150 techniques (§12) · VCP-22
 Needs the authoring scripts (Phase 10), script cases (Phase 11) and the list and tree types (Phase 12). Each group is one PR, and every exercise passes `build_cases.py`, the sandbox suite and the exercise page check. The ticket matches each slug to its NeetCode problem.
 - [x] **A. Arrays, sliding window, greedy (10):** `gift-card-pair`, `output-without-one`, `shift-grid-check`, `best-single-trade`, `longest-uniform-run`, `most-profitable-stretch`, `split-delivery-log`, `consecutive-crews`, `blend-to-spec`, `wildcard-brackets`
-- [ ] **B. Stack, binary search, backtracking, intervals (8):** `lowest-price-stack`, `convoy-count`, `nested-box-layouts`, `merged-median`, `distinct-toppings`, `one-use-vouchers`, `mirror-segments`, `tightest-booking-slot`
+- [x] **B. Stack, binary search, backtracking, intervals (8):** `lowest-price-stack`, `convoy-count`, `nested-box-layouts`, `merged-median`, `distinct-toppings`, `one-use-vouchers`, `mirror-segments`, `tightest-booking-slot`
 - [ ] **C. Linked lists, trees (6):** `weave-playlist`, `reverse-in-batches`, `digit-chain-sum`, `matching-org-charts`, `find-team-structure`, `mirror-floor-plan`
 - [ ] **D. Graphs (4):** `two-basin-runoff`, `infer-sort-order`, `use-every-ticket`, `lowest-flood-crossing`
 - [ ] **E. DP (7):** `split-hashtag`, `longest-mirror-text`, `strongest-multiplier-run`, `demolition-order`, `longest-climb`, `mini-pattern-matcher`, `trading-with-rest-days`

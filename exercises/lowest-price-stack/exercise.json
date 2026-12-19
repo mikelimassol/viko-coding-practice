@@ -1,0 +1,35 @@
+{
+  "slug": "lowest-price-stack",
+  "title": "Lowest Price Stack",
+  "difficulty": "medium",
+  "topics": [
+    "stack",
+    "design"
+  ],
+  "pattern": "stack",
+  "entrypoint": "LowestPriceStack",
+  "exports": [
+    "LowestPriceStack"
+  ],
+  "constraints": [
+    "Up to 40,000 calls",
+    "Names are non-empty strings, and no two paintings have the same name",
+    "Prices are whole, from 1 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "pile = LowestPriceStack()\npile.add(\"boat\", 70)\npile.add(\"bridge\", 40)\npile.add(\"bird\", 90)\npile.cheapest()\npile.take()\npile.take()\npile.cheapest()",
+      "output": "'boat'",
+      "explanation": "The bridge is the cheapest at first. After the bird and the bridge have been taken, only the boat is left."
+    },
+    {
+      "input": "pile = LowestPriceStack()\npile.add(\"rose\", 50)\npile.add(\"lily\", 50)\npile.cheapest()",
+      "output": "'lily'",
+      "explanation": "Both cost the same, and the lily is nearer the top."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 4,
+  "source": null
+}
