@@ -1,0 +1,35 @@
+{
+  "slug": "n-guards",
+  "title": "N Guards",
+  "difficulty": "hard",
+  "topics": [
+    "backtracking",
+    "recursion",
+    "matrix"
+  ],
+  "pattern": "backtracking",
+  "entrypoint": "n_guards",
+  "exports": [
+    "n_guards"
+  ],
+  "constraints": [
+    "1 to 10 rows, and as many columns as rows",
+    "Every row is a string of . and #"
+  ],
+  "examples": [
+    {
+      "input": "n_guards(['....', '....', '....', '....'])",
+      "output": "2",
+      "explanation": "The guards stand in columns 2, 4, 1, 3 or in columns 3, 1, 4, 2, from the top row down."
+    },
+    {
+      "input": "n_guards(['.#..', '....', '....', '....'])",
+      "output": "1",
+      "explanation": "The second square of the top row is taken by a statue, so only one of the two ways is left."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 700,
+  "order": 10,
+  "source": null
+}

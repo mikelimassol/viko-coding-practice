@@ -1,0 +1,37 @@
+{
+  "slug": "network-latency",
+  "title": "Network Latency",
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "shortest-paths",
+    "heaps"
+  ],
+  "pattern": "advanced-graphs",
+  "entrypoint": "network_latency",
+  "exports": [
+    "network_latency"
+  ],
+  "constraints": [
+    "1 to 5,000 servers",
+    "0 to 20,000 links. A link may lead from a server to itself",
+    "a, b and start are from 0 to len(delays) - 1",
+    "Delays and times are whole, from 0 to 1,000"
+  ],
+  "examples": [
+    {
+      "input": "network_latency([2, 5, 0, 1], [[0, 1, 4], [0, 2, 20], [1, 2, 3]], 0)",
+      "output": "[0, 6, 14, None]",
+      "explanation": "Server 1 gets the alert after 2 + 4 ms, and passes it on to server 2 after 6 + 5 + 3 ms. The direct link takes 22 ms. Nothing leads to server 3."
+    },
+    {
+      "input": "network_latency([3, 9], [[0, 1, 1]], 1)",
+      "output": "[None, 0]",
+      "explanation": "The link only goes from 0 to 1, not back."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 110,
+  "order": 12,
+  "source": null
+}

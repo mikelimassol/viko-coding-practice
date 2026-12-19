@@ -1,0 +1,35 @@
+{
+  "slug": "spreading-outage",
+  "title": "Spreading Outage",
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "queues",
+    "matrix"
+  ],
+  "pattern": "graphs",
+  "entrypoint": "spreading_outage",
+  "exports": [
+    "spreading_outage"
+  ],
+  "constraints": [
+    "1 to 100 rows of 1 to 100 squares, all of the same length",
+    "Every square is ., o or x"
+  ],
+  "examples": [
+    {
+      "input": "spreading_outage(['xoo', '.o.', 'o.o'])",
+      "output": "[2, 2]",
+      "explanation": "After 2 minutes, the outage has reached three more stations. The two in the bottom row are never reached."
+    },
+    {
+      "input": "spreading_outage(['xoox'])",
+      "output": "[1, 0]",
+      "explanation": "Both stations fail in the first minute, one from each side."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 150,
+  "order": 11,
+  "source": null
+}

@@ -1,0 +1,36 @@
+{
+  "slug": "budget-flights",
+  "title": "Budget Flights",
+  "difficulty": "hard",
+  "topics": [
+    "graphs",
+    "shortest-paths",
+    "dynamic-programming"
+  ],
+  "pattern": "advanced-graphs",
+  "entrypoint": "budget_flights",
+  "exports": [
+    "budget_flights"
+  ],
+  "constraints": [
+    "0 to 5,000 flights, with whole prices from 1 to 1,000",
+    "Up to 300 different cities",
+    "max_stops is from 0 to 40"
+  ],
+  "examples": [
+    {
+      "input": "budget_flights([['Oslo', 'Rome', 90], ['Oslo', 'Bern', 20], ['Bern', 'Rome', 30], ['Bern', 'Nice', 5], ['Nice', 'Rome', 5]], 'Oslo', 'Rome', 1)",
+      "output": "[50, 2]",
+      "explanation": "Through Bern it costs 20 + 30. Going through Nice as well would cost 30, but that is a second stop."
+    },
+    {
+      "input": "budget_flights([['Oslo', 'Rome', 50], ['Oslo', 'Bern', 25], ['Bern', 'Rome', 25]], 'Oslo', 'Rome', 3)",
+      "output": "[50, 1]",
+      "explanation": "Both ways cost 50, and the direct one needs fewer flights."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 250,
+  "order": 12,
+  "source": null
+}

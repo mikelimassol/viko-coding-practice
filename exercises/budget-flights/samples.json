@@ -1,0 +1,4 @@
+[
+  {"args": {"flights": [["Oslo", "Rome", 90], ["Oslo", "Bern", 20], ["Bern", "Rome", 30], ["Bern", "Nice", 5], ["Nice", "Rome", 5]], "start": "Oslo", "goal": "Rome", "max_stops": 1}, "expected": [50, 2]},
+  {"args": {"flights": [["Oslo", "Rome", 50], ["Oslo", "Bern", 25], ["Bern", "Rome", 25]], "start": "Oslo", "goal": "Rome", "max_stops": 3}, "expected": [50, 1]}
+]

@@ -1,0 +1,35 @@
+{
+  "slug": "budget-combinations",
+  "title": "Budget Combinations",
+  "difficulty": "medium",
+  "topics": [
+    "backtracking",
+    "recursion"
+  ],
+  "pattern": "backtracking",
+  "entrypoint": "budget_combinations",
+  "exports": [
+    "budget_combinations"
+  ],
+  "constraints": [
+    "0 to 12 prices, each a whole number from 1 to 200",
+    "The budget is whole, from 1 to 200",
+    "At most 20,000 combinations cost the budget or less"
+  ],
+  "examples": [
+    {
+      "input": "budget_combinations([5, 2, 3], 8)",
+      "output": "[[2, 2, 2, 2], [2, 3, 3], [3, 5]]",
+      "explanation": "Each of these costs exactly 8."
+    },
+    {
+      "input": "budget_combinations([4, 4], 8)",
+      "output": "[[4, 4]]",
+      "explanation": "Two rides have the same price, but only the prices count."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 300,
+  "order": 10,
+  "source": null
+}

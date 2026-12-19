@@ -30,7 +30,9 @@ ORIGINALS: dict[Pattern, int] = {
     "trees": 7,
     "tries": 3,
     "heaps": 5,
-    "graphs": 2,
+    "backtracking": 3,
+    "graphs": 4,
+    "advanced-graphs": 3,
     "intervals": 2,
     "bit-manipulation": 1,
 }
@@ -157,6 +159,8 @@ def test_originals_are_complete(originals: list[Exercise]) -> None:
         slug = exercise.meta.slug
         assert exercise.meta.constraints, slug
         assert "TODO" not in exercise.prompt + exercise.solution, slug
+        # The page shows constraints as plain text.
+        assert not any("`" in line for line in exercise.meta.constraints), slug
 
 
 def test_originals_come_before_the_imported_exercises(
