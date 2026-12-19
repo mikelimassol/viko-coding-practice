@@ -1,0 +1,36 @@
+{
+  "slug": "lowest-flood-crossing",
+  "title": "Lowest Flood Crossing",
+  "difficulty": "hard",
+  "topics": [
+    "graphs",
+    "shortest-paths",
+    "heaps",
+    "matrix"
+  ],
+  "pattern": "advanced-graphs",
+  "entrypoint": "lowest_flood_crossing",
+  "exports": [
+    "lowest_flood_crossing"
+  ],
+  "constraints": [
+    "1 to 100 rows of 1 to 100 squares, all of the same length",
+    "Depths are whole centimetres, from 0 to 10,000"
+  ],
+  "examples": [
+    {
+      "input": "lowest_flood_crossing([[5, 9, 1], [2, 8, 7], [3, 3, 9]])",
+      "output": "[8, 3]",
+      "explanation": "The shortest way through water of at most 8 is 2, 8, 7."
+    },
+    {
+      "input": "lowest_flood_crossing([[1, 9, 1, 1, 1], [1, 9, 1, 9, 1], [1, 2, 1, 9, 1]])",
+      "output": "[2, 7]",
+      "explanation": "Straight on along the top, the water is 9 deep. The truck goes along the bottom and then over the top instead."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 300,
+  "order": 12,
+  "source": null
+}

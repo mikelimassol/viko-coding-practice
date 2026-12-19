@@ -1,0 +1,34 @@
+{
+  "slug": "infer-sort-order",
+  "title": "Infer Sort Order",
+  "difficulty": "hard",
+  "topics": [
+    "graphs",
+    "topological-sort",
+    "strings"
+  ],
+  "pattern": "advanced-graphs",
+  "entrypoint": "infer_sort_order",
+  "exports": [
+    "infer_sort_order"
+  ],
+  "constraints": [
+    "1 to 5,000 words of 1 to 10 lowercase letters"
+  ],
+  "examples": [
+    {
+      "input": "infer_sort_order([\"ca\", \"cb\", \"ad\"])",
+      "output": "'cabd'",
+      "explanation": "The first two words show that a comes before b, and the last two that c comes before a. Nothing is known about d, and of the possible orders, cabd is the first in our alphabet."
+    },
+    {
+      "input": "infer_sort_order([\"ab\", \"a\"])",
+      "output": "None",
+      "explanation": "In any alphabet, a word comes after its own beginning, so a has to be before ab."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 12,
+  "source": null
+}

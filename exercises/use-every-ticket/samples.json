@@ -1,0 +1,4 @@
+[
+  {"args": {"tickets": [["bern", "rome"], ["rome", "bern"], ["bern", "oslo"], ["rome", "bern"], ["bern", "rome"]], "start": "bern"}, "expected": ["bern", "rome", "bern", "rome", "bern", "oslo"]},
+  {"args": {"tickets": [["bern", "rome"], ["bern", "oslo"]], "start": "bern"}, "expected": null}
+]

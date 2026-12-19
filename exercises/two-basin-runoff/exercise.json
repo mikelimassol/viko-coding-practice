@@ -1,0 +1,35 @@
+{
+  "slug": "two-basin-runoff",
+  "title": "Two Basin Runoff",
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "matrix"
+  ],
+  "pattern": "graphs",
+  "entrypoint": "two_basin_runoff",
+  "exports": [
+    "two_basin_runoff"
+  ],
+  "constraints": [
+    "1 to 120 rows of 1 to 120 squares, all of the same length",
+    "Heights are whole, from 0 to 1,000",
+    "Rain can run a very long, winding way before it gets to an edge"
+  ],
+  "examples": [
+    {
+      "input": "two_basin_runoff([[3, 5, 4], [2, 6, 1], [4, 0, 5]])",
+      "output": "[3, 3, 2, 1]",
+      "explanation": "From the 5 and the 6 in the middle column, rain runs to both sides. The 0 below them is a hole, and no water gets out of it."
+    },
+    {
+      "input": "two_basin_runoff([[1, 1], [2, 1]])",
+      "output": "[0, 0, 4, 0]",
+      "explanation": "Rain also spreads over level ground, so it gets from every square to both sides."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 120,
+  "order": 11,
+  "source": null
+}
