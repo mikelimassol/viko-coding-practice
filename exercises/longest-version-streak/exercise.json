@@ -1,0 +1,33 @@
+{
+  "slug": "longest-version-streak",
+  "title": "Longest Version Streak",
+  "difficulty": "medium",
+  "topics": [
+    "dictionaries"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "longest_version_streak",
+  "exports": [
+    "longest_version_streak"
+  ],
+  "constraints": [
+    "0 to 20,000 version numbers",
+    "Version numbers are whole numbers from 1 to 1,000,000,000"
+  ],
+  "examples": [
+    {
+      "input": "longest_version_streak([7, 3, 4, 12, 5, 11, 10, 4])",
+      "output": "[10, 12]",
+      "explanation": "Versions 3 to 5 and 10 to 12 are both three in a row, so the newer streak wins."
+    },
+    {
+      "input": "longest_version_streak([8, 8, 2])",
+      "output": "[8, 8]",
+      "explanation": "No two versions follow each other. 8 is the newest streak of one."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 1,
+  "source": null
+}

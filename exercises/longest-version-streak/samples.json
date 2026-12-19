@@ -1,0 +1,4 @@
+[
+  {"args": {"versions": [7, 3, 4, 12, 5, 11, 10, 4]}, "expected": [10, 12]},
+  {"args": {"versions": [8, 8, 2]}, "expected": [8, 8]}
+]
