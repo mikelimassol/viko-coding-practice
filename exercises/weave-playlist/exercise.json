@@ -1,0 +1,36 @@
+{
+  "slug": "weave-playlist",
+  "title": "Weave Playlist",
+  "difficulty": "medium",
+  "topics": [
+    "linked-lists"
+  ],
+  "pattern": "linked-lists",
+  "entrypoint": "weave_playlist",
+  "exports": [
+    "weave_playlist"
+  ],
+  "support": [
+    "linked_list"
+  ],
+  "constraints": [
+    "0 to 20,000 songs",
+    "Song numbers are whole, from 1 to 1,000,000, and may repeat"
+  ],
+  "examples": [
+    {
+      "input": "weave_playlist(1 → 2 → 3 → 4 → 5 → 6 → 7)",
+      "output": "1 → 2 → 7 → 3 → 4 → 6 → 5",
+      "explanation": "First 1 and 2 from the front and 7 from the back, and then 3, 4 and 6. Only 5 is left."
+    },
+    {
+      "input": "weave_playlist(8 → 9 → 3 → 5)",
+      "output": "8 → 9 → 5 → 3",
+      "explanation": "After 8, 9 and 5, only one song is left."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 80,
+  "order": 6,
+  "source": null
+}
