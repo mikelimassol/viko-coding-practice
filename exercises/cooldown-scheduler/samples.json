@@ -1,0 +1,4 @@
+[
+  {"args": {"orders": ["soup", "soup", "soup", "rice"], "cooldown": 1}, "expected": ["soup", "rice", "soup", null, "soup"]},
+  {"args": {"orders": ["tea", "pie", "pie", "tea"], "cooldown": 0}, "expected": ["pie", "tea", "pie", "tea"]}
+]

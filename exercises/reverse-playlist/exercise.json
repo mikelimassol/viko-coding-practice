@@ -1,0 +1,37 @@
+{
+  "slug": "reverse-playlist",
+  "title": "Reverse Playlist",
+  "difficulty": "medium",
+  "topics": [
+    "linked-lists"
+  ],
+  "pattern": "linked-lists",
+  "entrypoint": "reverse_playlist",
+  "exports": [
+    "reverse_playlist"
+  ],
+  "support": [
+    "linked_list"
+  ],
+  "constraints": [
+    "0 to 20,000 songs",
+    "Song numbers are whole, from 1 to 1,000,000, and may repeat",
+    "0 <= first <= last <= 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "reverse_playlist(11 → 12 → 13 → 14 → 15, 1, 3)",
+      "output": "11 → 14 → 13 → 12 → 15",
+      "explanation": "Songs 12, 13 and 14 are at positions 1 to 3."
+    },
+    {
+      "input": "reverse_playlist(7 → 8 → 9, 1, 5)",
+      "output": "7 → 9 → 8",
+      "explanation": "The playlist ends at position 2, so the part to reverse ends there too."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 6,
+  "source": null
+}

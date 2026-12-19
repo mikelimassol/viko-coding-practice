@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "cache = LruSessionCache(2)"}, {"run": "cache.put('ana', 's1')", "expected": null}, {"run": "cache.put('ben', 's2')", "expected": null}, {"run": "cache.get('ana')", "expected": "s1"}, {"run": "cache.put('cleo', 's3')", "expected": "ben"}, {"run": "cache.get('ben')", "expected": null}]},
+  {"script": [{"run": "cache = LruSessionCache(2)"}, {"run": "cache.put('ana', 's1')", "expected": null}, {"run": "cache.put('ben', 's2')", "expected": null}, {"run": "cache.end('ana')"}, {"run": "cache.put('cleo', 's3')", "expected": null}, {"run": "cache.get('ben')", "expected": "s2"}]}
+]

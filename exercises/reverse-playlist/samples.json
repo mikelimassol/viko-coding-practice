@@ -1,0 +1,4 @@
+[
+  {"args": {"songs": {"$list": [11, 12, 13, 14, 15]}, "first": 1, "last": 3}, "expected": {"$list": [11, 14, 13, 12, 15]}},
+  {"args": {"songs": {"$list": [7, 8, 9]}, "first": 1, "last": 5}, "expected": {"$list": [7, 9, 8]}}
+]

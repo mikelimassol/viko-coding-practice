@@ -1,0 +1,38 @@
+{
+  "slug": "drop-nth-from-end",
+  "title": "Drop Nth From End",
+  "difficulty": "easy",
+  "topics": [
+    "linked-lists",
+    "two-pointers"
+  ],
+  "pattern": "linked-lists",
+  "entrypoint": "drop_nth_from_end",
+  "exports": [
+    "drop_nth_from_end"
+  ],
+  "support": [
+    "linked_list"
+  ],
+  "constraints": [
+    "0 to 20,000 jobs",
+    "Job numbers are whole, from 1 to 1,000,000, and may repeat",
+    "1 <= n <= 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "drop_nth_from_end(21 → 22 → 23 → 24, 2)",
+      "output": "21 → 22 → 24",
+      "explanation": "24 is the first job from the end, and 23 the second."
+    },
+    {
+      "input": "drop_nth_from_end(5 → 6, 3)",
+      "output": "5 → 6",
+      "explanation": "There are only 2 jobs, so nothing is dropped."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 6,
+  "source": null
+}

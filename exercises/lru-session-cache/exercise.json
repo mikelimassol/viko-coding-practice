@@ -1,0 +1,36 @@
+{
+  "slug": "lru-session-cache",
+  "title": "LRU Session Cache",
+  "difficulty": "medium",
+  "topics": [
+    "linked-lists",
+    "design",
+    "dictionaries"
+  ],
+  "pattern": "linked-lists",
+  "entrypoint": "LruSessionCache",
+  "exports": [
+    "LruSessionCache"
+  ],
+  "constraints": [
+    "1 <= capacity <= 10,000",
+    "Up to 50,000 calls",
+    "Users are non-empty strings or whole numbers, and a session is a string or a whole number, never None"
+  ],
+  "examples": [
+    {
+      "input": "cache = LruSessionCache(2)\ncache.put(\"ana\", \"s1\")\ncache.put(\"ben\", \"s2\")\ncache.get(\"ana\")\ncache.put(\"cleo\", \"s3\")\ncache.get(\"ben\")",
+      "output": "None",
+      "explanation": "Ana's session was used after Ben's, so Ben's had to go when Cleo arrived."
+    },
+    {
+      "input": "cache = LruSessionCache(2)\ncache.put(\"ana\", \"s1\")\ncache.put(\"ben\", \"s2\")\ncache.end(\"ana\")\ncache.put(\"cleo\", \"s3\")\ncache.get(\"ben\")",
+      "output": "'s2'",
+      "explanation": "Ana signed out, so there was room for Cleo."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 150,
+  "order": 6,
+  "source": null
+}

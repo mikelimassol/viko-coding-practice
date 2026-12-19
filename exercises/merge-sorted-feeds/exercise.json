@@ -1,0 +1,37 @@
+{
+  "slug": "merge-sorted-feeds",
+  "title": "Merge Sorted Feeds",
+  "difficulty": "hard",
+  "topics": [
+    "linked-lists",
+    "heaps"
+  ],
+  "pattern": "linked-lists",
+  "entrypoint": "merge_sorted_feeds",
+  "exports": [
+    "merge_sorted_feeds"
+  ],
+  "support": [
+    "linked_list"
+  ],
+  "constraints": [
+    "0 to 10,000 feeds, with 0 to 20,000 posts in total",
+    "Post numbers are whole, from 1 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "merge_sorted_feeds([1 → 4 → 9, 2 → 4, 3 → None])",
+      "output": "1 → 2 → 3 → 4 → 9",
+      "explanation": "Post 4 is in two feeds, and is shown once."
+    },
+    {
+      "input": "merge_sorted_feeds([None, 6 → 6 → 8])",
+      "output": "6 → 8",
+      "explanation": "The first feed is empty, and the second one lists post 6 twice."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 250,
+  "order": 6,
+  "source": null
+}

@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "times = StreamingLowerMedian()"}, {"run": "times.add(30)"}, {"run": "times.add(10)"}, {"run": "times.median()", "expected": 10}, {"run": "times.add(20)"}, {"run": "times.median()", "expected": 20}]},
+  {"script": [{"run": "times = StreamingLowerMedian()"}, {"run": "times.median()", "expected": null}, {"run": "times.add(45)"}, {"run": "times.add(45)"}, {"run": "times.add(5)"}, {"run": "times.median()", "expected": 45}]}
+]
