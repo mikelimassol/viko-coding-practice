@@ -159,6 +159,7 @@ def write_exercise(
         "title": "Echo",
         "difficulty": "easy",
         "topics": ["strings"],
+        "pattern": "arrays-hashing",
         "entrypoint": "echo",
         "exports": ["echo"],
         "constraints": [],

@@ -11,6 +11,16 @@ test.each([
   ["a\n\t\\", "'a\\n\\t\\\\'"],
   ["\u0000", "'\\x00'"],
   [{ __repr__: "<object>" }, "<object>"],
+  [{ $list: [1, "a", 3] }, "1 → 'a' → 3"],
+  [{ $list: [1] }, "1 → None"],
+  [{ $list: [] }, "None"],
+  [{ $list: [3, 0, 2], $cycleAt: 1 }, "3 → 0 → 2 → (back to node 2)"],
+  [[{ $list: [1, 4] }, { $list: [2, 3] }], "[1 → 4, 2 → 3]"],
+  [{ $tree: [1, null, 2] }, "tree [1, None, 2]"],
+  [{ $tree: [] }, "None"],
+  // What a user returns can have any shape.
+  [{ $list: 5 }, "{'$list': 5}"],
+  [{ $tree: null }, "{'$tree': None}"],
 ])("writes %j as Python", (value, text) => expect(python(value)).toBe(text));
 
 test("writes a case as a call, in signature order", () => {

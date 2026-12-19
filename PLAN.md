@@ -62,7 +62,7 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 │   └── tests/{unit,api,integration,sandbox}/  helpers.py
 ├── frontend/
 ├── e2e/                        # Playwright
-└── scripts/  start-*/stop-* (mac, linux, windows)  import_exercism.py  exercism_scripts.py  exercism_fixes.py  new_exercise.py  build_cases.py
+└── scripts/  start-*/stop-* (mac, linux, windows)  import_exercism.py  exercism_scripts.py  exercism_fixes.py  exercism_samples.py  exercism_extra_cases.py  new_exercise.py  build_cases.py
 ```
 
 ## 4. Exercise format
@@ -106,9 +106,9 @@ exercises/<slug>/
 | `slug` | Equals the folder name, and is unique |
 | `difficulty` | `easy`, `medium` or `hard` |
 | `topics` | From the fixed list in `services/models.py`: `dictionaries`, `grouping`, `sorting`, `intervals`, `sliding-window`, `queues`, `simulation`, `strings`, `math`, `stack`, `recursion`, `binary-search`, `dynamic-programming`, `backtracking`, `greedy`, `matrix`, `bit-manipulation`, `parsing`, `trees`, `graphs`, `two-pointers`, `prefix-sums`, `linked-lists`, `heaps`, `tries`, `union-find`, `topological-sort`, `shortest-paths`, `design` |
-| `pattern` | One of the 18 pattern categories (§12): `arrays-hashing`, `two-pointers`, `sliding-window`, `stack`, `binary-search`, `linked-lists`, `trees`, `tries`, `heaps`, `backtracking`, `graphs`, `advanced-graphs`, `dp-1d`, `dp-2d`, `greedy`, `intervals`, `math-geometry`, `bit-manipulation`. Optional until v3 (Phase 12), then required. Every exercise sets it already. |
+| `pattern` | One of the 18 pattern categories (§12): `arrays-hashing`, `two-pointers`, `sliding-window`, `stack`, `binary-search`, `linked-lists`, `trees`, `tries`, `heaps`, `backtracking`, `graphs`, `advanced-graphs`, `dp-1d`, `dp-2d`, `greedy`, `intervals`, `math-geometry`, `bit-manipulation`. |
 | `entrypoint` | The default function. `exports` lists every top-level name the cases use (functions, classes, constants), and all of them must be defined in both `starter.py` and `solution.py`. |
-| `support` | Shared helper modules from `exercises/_support/`, loaded before the user's code (v3) |
+| `support` | Shared helper modules from `exercises/_support/` (`linked_list`, `tree`), loaded before the user's code |
 | `examples` | `explanation` may be `null`. `constraints` may be empty. |
 | `compare` | `exact` (deep equality after a JSON round trip, so a tuple equals a list) or `unordered` (the top-level list is compared as a multiset) |
 | `source` | `null` for original exercises. For imported ones: `{name, url, license, originalSource, originalSourceUrl}`, shown as an attribution line under the prompt. |
@@ -135,7 +135,7 @@ exercises/<slug>/
 | `error` | `{"type", "message"}`: the step must raise this. `message` may be `null`, as in an exception case. |
 
 - A step has `expected`, `error` or neither. A step with neither must not raise, and a step with `expected` must be an expression.
-- At startup the catalog checks that every step is valid Python and uses only `exports`, names set by earlier steps and builtins.
+- At startup the catalog checks that every step is valid Python and uses only `exports`, the exercise's support classes, names set by earlier steps and builtins.
 - Values of the user's own classes are compared inside the step (`"point == Point(0, 0)"`, expected `true`), so the class's own `__eq__` decides.
 
 ```json
@@ -158,19 +158,20 @@ exercises/<slug>/
 | Instances of the user's own classes | `{"__class__": "Point", <public attributes>}` |
 | Anything else | `{"__repr__": "..."}` |
 
-**Support types (`exercises/_support/`, v3):**
-- **`linked_list.py`:** `ListNode(val, next)`. In `args`, `{"$list": [1, 2, 3]}` builds a chain, and `{"$list": [3, 0, 1, 2], "$cycleAt": 1}` builds one with a cycle. Serialisation stops after 10,000 nodes, so a cycle can't hang it.
-- **`tree.py`:** `TreeNode(val, left, right)`, built from `{"$tree": [1, null, 2]}` in level order with `null` gaps.
-- **In the starter:** the class definition appears as a comment, because the real class comes from the support module.
+**Support types (`exercises/_support/`):**
+- **`linked_list.py`:** `ListNode(val, next)`. In `args`, `{"$list": [1, 2, 3]}` builds a chain, and `{"$list": [3, 0, 1, 2], "$cycleAt": 1}` builds one with a cycle. A returned list that loops is written the same way, so a cycle can't hang it.
+- **`tree.py`:** `TreeNode(val, left, right)`, built from `{"$tree": [1, null, 2]}` in level order with `null` gaps, and none at the end. A result in which one node appears twice is not a tree, and never passes.
+- **Both:** they can be nested in lists, such as a list of linked lists. Their values are plain. An empty one is `None`, so it is expected as `null`. The catalog checks every `$list` and `$tree` at startup.
+- **In the starter:** the class definition appears as a comment, because the real class comes from the support module. A user who uncomments it, and may add methods, gets nodes of their own class.
 
-**Rendering:** the UI and the tutor show a script as its lines of Python (`lst = LinkedList()`, `lst.pop()  # expected 11`), a list as `1 → 2 → 3`, and a tree in level order. A failing sample shows its first failing step.
+**Rendering:** the UI and the tutor show a script as its lines of Python (`lst = LinkedList()`, `lst.pop()  # expected 11`), a list as `1 → 2 → 3` (a single node as `1 → None`, and a cycle with `(back to node 2)` at the end), and a tree in level order as `tree [1, None, 2]`. A failing sample shows its first failing step.
 
 ## 5. Sandbox runner
 
 **Run and Submit flow.** The app checks that the runner is available first, so an unavailable runner gives 503 even for code with a syntax error.
 
 1. **Syntax check in the app.** The app enforces a 20 KB code limit, then compiles the code, which executes nothing, in a separate process with its own limits (256 MB of memory, 5 s of CPU), because a few hundred bytes can take gigabytes to compile. Anything that doesn't compile returns `syntax_error` with its line and column where known, and no container starts. This includes `return` outside a function, NUL characters and source too complex to compile within those limits.
-2. **Build the payload:** `{code, timeLimitMs, support, cases}`.
+2. **Build the payload:** `{code, timeLimitMs, support, cases}`, where `support` holds the source of each support module.
    - Value and exception cases are sent as `{index, function, args}`.
    - Script cases are sent as `{index, script}`, where `script` lists `{run, value}`: the line, and whether its value is needed. No `expected` or `error` is sent.
    - Run sends the samples; Submit sends the samples and the hidden cases.
@@ -425,7 +426,7 @@ The target is about 190 exercises across 18 pattern categories:
 | Math & geometry | prime-factors, sieve, all-your-base, perfect-numbers, spiral-matrix, game-of-life, affine-cipher and others | 0 | none |
 | Bit manipulation | secret-handshake, variable-length-quantity | 1 | `odd-badge-out` (the single unpaired id, in O(1) space) |
 
-A coverage test counts exercises per pattern against the "New" targets.
+A coverage test counts our own exercises per pattern. Each batch raises its numbers, up to the "New" targets.
 
 **Missing NeetCode 150 techniques (v3, Phase 13).** The [reference list](https://github.com/richard7ao/neetcode-150) is used only as a checklist of problem names and techniques. Its descriptions, examples, code and tests are never copied or reworded, because the problems come from LeetCode. Each exercise starts from the technique and gets its own story, signature, solution and tests. `docs/neetcode-coverage.md` matches all 150 names to our exercises, and the app never shows it, because it gives away the approach. The prompt and the starter don't name the technique either.
 
@@ -435,13 +436,13 @@ Eight problems are left out:
 - Subsets, Palindromic Substrings and Number of 1 Bits, which are too close to exercises in the phase.
 
 **Authoring workflow for original exercises:**
-1. **Scaffold:** `scripts/new_exercise.py <slug> --pattern <pattern>` creates the folder, including `_authoring/brute.py` and `_authoring/generate.py`.
+1. **Scaffold:** `scripts/new_exercise.py <slug> --pattern <pattern>` creates the folder, including `_authoring/brute.py` and `_authoring/generate.py`. `--class` starts a class-based exercise, and `--support` adds lists or trees.
 2. **Write the exercise:**
    - the prompt (story, task, input and output, constraints, and 2 examples);
    - the starter signature;
    - an optimal `solution.py`, with its complexity in a comment;
    - an obviously correct `brute.py`;
-   - a `generate.py` with edge cases (empty, single item, duplicates, negatives, limits), a seeded random generator, and at least one performance-sized case.
+   - a `generate.py` with edge cases (empty, single item, duplicates, negatives, limits), a seeded random generator, and at least one performance-sized case. For a class, each case is a script whose lines are marked `check` or `raises`, and `build_cases.py` fills in what `solution.py` gives.
 3. **Build the cases:** `scripts/build_cases.py <slug>` runs everything in the locked-down container.
    - It cross-checks `solution.py` against `brute.py` on every small case.
    - It checks that `brute.py` times out on every performance case while `solution.py` passes at least 5× under the limit.
@@ -723,11 +724,11 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 ### Phase 12: Original pattern exercises (§12) · VCP-11
 
 **Setup · VCP-12**
-- [ ] Make the `pattern` field required for every exercise, and add the coverage test.
-- [ ] `exercises/_support/linked_list.py` and `tree.py`, loaded by the harness and validated by the catalog.
-- [ ] Render `$list` and `$tree` values in the UI.
-- [ ] Tests: support builders and serialisers (including cycles), the `_` folder skip, and support types end to end in the sandbox.
-- [ ] Extend the authoring scripts and the README workflow to script cases and support types.
+- [x] Make the `pattern` field required for every exercise, and add the coverage test.
+- [x] `exercises/_support/linked_list.py` and `tree.py`, loaded by the harness and validated by the catalog.
+- [x] Render `$list` and `$tree` values in the UI.
+- [x] Tests: support builders and serialisers (including cycles), the `_` folder skip, and support types end to end in the sandbox.
+- [x] Extend the authoring scripts and the README workflow to script cases and support types.
 
 **Batches.** Each batch is one PR. Every exercise passes `build_cases.py`, the sandbox suite and the exercise page check. Claude browser-checks 1–2 exercises per batch, plus the first `$list` and `$tree` exercises and anything the page check flags (§15).
 - [ ] **A. Arrays, two pointers, sliding window (7) · VCP-13:** `running-balance-queries`, `longest-version-streak`, `ticket-code-palindrome`, `zero-sum-adjustments`, `gutter-capacity`, `skills-covering-shift`, `rolling-max-latency`

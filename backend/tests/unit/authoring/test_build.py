@@ -253,3 +253,140 @@ def test_a_bad_file_is_reported_before_anything_runs(
         )
     assert message in str(caught.value)
     assert sandbox.runs == 0
+
+
+BOX = [
+    "box = Box()",
+    {"check": "box.get(1)"},
+    {"raises": "box.get(2)"},
+]
+
+
+def _script_run(
+    value: Any = 5,
+    error: str | None = "full",
+) -> SandboxOutput:
+    raised = {"type": "KeyError", "message": error, "line": 3, "traceback": ""}
+    steps = [
+        {"status": "ok"},
+        {"status": "ok", "value": value},
+        {"status": "error", "error": raised} if error else {"status": "ok"},
+    ]
+    return _output(
+        *(
+            HarnessResult.model_validate(
+                obj={"index": index, "status": "ok", "steps": steps, "durationMs": 1}
+            )
+            for index in range(9)
+        )
+    )
+
+
+def _script_outputs(
+    solution: SandboxOutput,
+    brute: SandboxOutput,
+) -> list[SandboxOutput]:
+    script = {"script": BOX}
+    generated = {"samples": [script] * 2, "small": [script] * 7, "large": [script]}
+    large = _script_run()
+    large.results = large.results[:1]
+    return _outputs(
+        generated=_values(generated),
+        generated_again=_values(generated),
+        solution=solution,
+        brute=brute,
+        solution_large=large,
+    )
+
+
+def _class_exercise(root: Path) -> Path:
+    folder = _exercise(root=root)
+    meta = json.loads((folder / "exercise.json").read_text())
+    meta |= {"entrypoint": "Box", "exports": ["Box"]}
+    (folder / "exercise.json").write_text(data=json.dumps(meta))
+    return folder
+
+
+def test_scripts_get_their_values_and_errors_from_the_solution(tmp_path: Path) -> None:
+    folder = _class_exercise(root=tmp_path)
+    build_cases(
+        folder=folder,
+        sandbox=FakeSandbox(
+            outputs=_script_outputs(
+                solution=_script_run(),
+                brute=_script_run(),
+            )
+        ),
+    )
+    assert json.loads((folder / "samples.json").read_text())[0] == {
+        "script": [
+            {"run": "box = Box()"},
+            {"run": "box.get(1)", "expected": 5},
+            {
+                "run": "box.get(2)",
+                "error": {"type": "KeyError", "message": "full"},
+            },
+        ]
+    }
+
+
+@pytest.mark.parametrize(
+    ("solution", "brute", "message"),
+    [
+        (_script_run(), _script_run(value=6), "disagree on 'box.get(1)'"),
+        (_script_run(), _script_run(error="no"), "disagree on 'box.get(2)'"),
+        (
+            _script_run(error=None),
+            _script_run(),
+            "solution.py raised nothing at 'box.get(2)'",
+        ),
+        (
+            _script_run(value={"__repr__": "x"}),
+            _script_run(),
+            "JSON can't hold for box.get(1)",
+        ),
+    ],
+)
+def test_a_script_that_fails_a_check_names_the_line(
+    tmp_path: Path,
+    solution: SandboxOutput,
+    brute: SandboxOutput,
+    message: str,
+) -> None:
+    folder = _class_exercise(root=tmp_path)
+    with pytest.raises(AuthoringError) as caught:
+        build_cases(
+            folder=folder,
+            sandbox=FakeSandbox(
+                outputs=_script_outputs(
+                    solution=solution,
+                    brute=brute,
+                )
+            ),
+        )
+    assert message in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("case", "message"),
+    [
+        ({"value": {"$list": [1]}}, "$list needs 'linked_list' in support"),
+        ({"script": ["x = Nope()"]}, "unknown names ['Nope']"),
+        ({"script": [{"check": "x = 1"}]}, "not an expression"),
+        ({"script": [{"chek": "1"}]}, "samples.0"),
+    ],
+)
+def test_a_bad_input_is_reported_before_the_solutions_run(
+    tmp_path: Path,
+    case: dict[str, Any],
+    message: str,
+) -> None:
+    generated = {**GENERATED, "samples": [case, case]}
+    sandbox = FakeSandbox(outputs=[_values(generated), _values(generated)])
+    with pytest.raises(AuthoringError) as caught:
+        build_cases(
+            folder=_exercise(root=tmp_path),
+            sandbox=sandbox,
+        )
+    assert message in str(caught.value)
+    assert sandbox.runs <= 2

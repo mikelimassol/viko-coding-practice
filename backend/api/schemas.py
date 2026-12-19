@@ -113,7 +113,7 @@ class ExerciseSummaryResponse(CamelModel):
     title: str
     difficulty: Difficulty
     topics: list[str]
-    pattern: Pattern | None
+    pattern: Pattern
     status: ExerciseStatus
 
 

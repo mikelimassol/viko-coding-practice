@@ -10,7 +10,16 @@ function pythonString(text: string): string {
   return quote + (quote === "'" ? escaped.replaceAll("'", "\\'") : escaped) + quote;
 }
 
-/** Writes a JSON value the way Python would print it. */
+/** Writes a linked list as its values, such as 1 → 2 → 3. */
+function linkedList(values: unknown[], cycleAt?: number): string {
+  const nodes = values.map(python);
+  if (cycleAt !== undefined) nodes.push(`(back to node ${cycleAt + 1})`);
+  // A single value on its own would look like that value, not like a list.
+  else if (nodes.length === 1) nodes.push("None");
+  return nodes.join(" → ") || "None";
+}
+
+/** Writes a JSON value the way Python would print it, and a linked list or tree by its values. */
 export function python(value: unknown): string {
   if (value === null || value === undefined) return "None";
   if (typeof value === "boolean") return value ? "True" : "False";
@@ -19,6 +28,10 @@ export function python(value: unknown): string {
   if (typeof value === "object") {
     // The harness sends the repr of anything that has no JSON form.
     if ("__repr__" in value && Object.keys(value).length === 1) return String(value.__repr__);
+    if ("$list" in value && Array.isArray(value.$list)) return linkedList(value.$list, (value as { $cycleAt?: number }).$cycleAt);
+    if ("$tree" in value && Array.isArray(value.$tree)) {
+      return value.$tree.length > 0 ? `tree ${python(value.$tree)}` : "None";
+    }
     return `{${Object.entries(value).map(([key, item]) => `${pythonString(key)}: ${python(item)}`).join(", ")}}`;
   }
   return String(value);

@@ -28,7 +28,6 @@ def test_loads_every_real_exercise() -> None:
     assert len([source for source in sources if source]) == 84
     assert len([source for source in sources if source is None]) == 8
     assert catalog.get(slug="binary-search").meta.exports == ["find"]
-    assert [e.meta.slug for e in catalog.all() if e.meta.pattern is None] == []
 
 
 def test_skips_underscore_and_dot_folders(tmp_path: Path) -> None:
@@ -42,6 +41,8 @@ def test_skips_underscore_and_dot_folders(tmp_path: Path) -> None:
     ("overrides", "message"),
     [
         ({"topics": ["cooking"]}, "topics"),
+        ({"pattern": None}, "pattern"),
+        ({"support": ["graph"]}, "support"),
         ({"unknownField": 1}, "unknownField"),
         ({"exports": ["echo", "missing"]}, "missing"),
         ({"entrypoint": "nope"}, "entrypoint"),

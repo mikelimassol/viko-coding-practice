@@ -45,12 +45,12 @@ def build_cases(
         cases=cases.samples + cases.small,
     )
     slowest = 0
-    for number, args in enumerate(cases.large, start=1):
+    for number, case in enumerate(cases.large, start=1):
         value, duration = timed_value(
             draft=draft,
             sandbox=sandbox,
             number=number,
-            args=args,
+            case=case,
         )
         values.append(value)
         slowest = max(slowest, duration)

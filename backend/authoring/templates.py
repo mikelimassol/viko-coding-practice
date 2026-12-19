@@ -49,3 +49,72 @@ def generate(seed):
     large = [{{"items": [rng.randint(-10**6, 10**6) for _ in range(20_000)]}}]
     return {{"samples": samples, "small": small, "large": large}}
 '''
+
+CLASS_STARTER = """\
+class {entrypoint}:
+    def __init__(self):
+        pass
+
+    def add(self, item):
+        pass
+"""
+
+CLASS_SOLUTION = """\
+# Time O(TODO) per call, space O(TODO).
+class {entrypoint}:
+    def __init__(self):
+        raise NotImplementedError
+
+    def add(self, item):
+        raise NotImplementedError
+"""
+
+CLASS_BRUTE = '''\
+"""Slow but obviously correct. It must time out on the large cases."""
+
+
+class {entrypoint}:
+    def __init__(self):
+        raise NotImplementedError
+
+    def add(self, item):
+        raise NotImplementedError
+'''
+
+CLASS_GENERATE = '''\
+"""Inputs only: the expected values come from solution.py.
+
+A line is run as it is. {{"check": line}} also checks its value, and {{"raises": line}}
+the exception it raises.
+"""
+
+import random
+
+
+def script(items):
+    lines = ["box = {entrypoint}()"]
+    lines += [{{"check": f"box.add({{item}})"}} for item in items]
+    return {{"script": lines}}
+
+
+def generate(seed):
+    rng = random.Random(seed)
+    samples = [script([3, 1, 2]), script([5, 5])]
+    # Edge cases first (empty, one item, duplicates, limits), then random ones.
+    small = [script([0])]
+    small += [
+        script([rng.randint(-9, 9) for _ in range(rng.randint(2, 8))])
+        for _ in range(8)
+    ]
+    # Large enough for brute.py to time out. One line can do all the work.
+    large = [
+        {{
+            "script": [
+                "box = {entrypoint}()",
+                "for n in range(100_000): box.add(n)",
+                {{"check": "box.add(0)"}},
+            ]
+        }}
+    ]
+    return {{"samples": samples, "small": small, "large": large}}
+'''

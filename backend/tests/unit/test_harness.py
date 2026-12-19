@@ -7,63 +7,17 @@ import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 
-from tests.helpers import (
-    REPO_ROOT,
-    load_runner_module,
+from tests.harness import (
+    case,
+    harness,
+    run,
 )
+from tests.helpers import REPO_ROOT
 
 HARNESS_PATH = REPO_ROOT / "runner" / "harness.py"
-
-
-harness = load_runner_module(name="harness")
-supervisor = load_runner_module(name="supervisor")
-
-
-def case(index: int, function: str, args: dict[str, Any]) -> dict[str, Any]:
-    """Build one payload case."""
-    return {"index": index, "function": function, "args": args}
-
-
-def payload_of(
-    code: str,
-    cases: list[dict[str, Any]],
-    time_limit_ms: int = 1000,
-) -> dict[str, Any]:
-    """Build what the app sends."""
-    return {
-        "code": code,
-        "timeLimitMs": time_limit_ms,
-        "support": [],
-        "cases": cases,
-    }
-
-
-def run(
-    code: str,
-    cases: list[dict[str, Any]],
-    tmp_path: Path,
-    time_limit_ms: int = 1000,
-) -> list[dict[str, Any]]:
-    """Run cases in-process and return the emitted results."""
-    results: list[dict[str, Any]] = []
-    session = harness.Session(capture_dir=str(tmp_path))
-    try:
-        supervisor.supervise(
-            payload=payload_of(
-                code=code,
-                cases=cases,
-                time_limit_ms=time_limit_ms,
-            ),
-            ask=session.handle,
-            emit=results.append,
-        )
-    finally:
-        session.close()
-    return results
 
 
 def test_value_case_returns_serialised_value(tmp_path: Path) -> None:
@@ -362,7 +316,7 @@ def test_main_sends_stray_output_to_devnull(tmp_path: Path) -> None:
         "    return 1\n"
     )
     requests = [
-        {"code": code, "timeLimitMs": 1000, "id": "a"},
+        {"code": code, "support": {}, "timeLimitMs": 1000, "id": "a"},
         {"function": "f", "args": {}, "id": "b"},
     ]
     done = subprocess.run(

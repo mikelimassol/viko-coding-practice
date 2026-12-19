@@ -225,7 +225,7 @@ def supervise(
     cases: list[dict[str, Any]] = payload["cases"]
     if not cases:
         return
-    loaded = ask({"code": payload["code"], "timeLimitMs": payload["timeLimitMs"]})
+    loaded = ask({key: payload[key] for key in ("code", "support", "timeLimitMs")})
     if loaded is None:
         return
     if loaded.get("status") != "ok":

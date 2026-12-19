@@ -67,7 +67,7 @@ def build_payload(
     return {
         "code": code,
         "timeLimitMs": exercise.meta.time_limit_ms,
-        "support": exercise.meta.support,
+        "support": exercise.support,
         "cases": [
             {
                 "index": index,

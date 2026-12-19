@@ -1,9 +1,12 @@
 """Run an author's code on a list of cases in the runner container."""
 
-import json
+from typing import Any
 
 from authoring.exceptions import AuthoringError
-from authoring.models import Args
+from authoring.models import (
+    CaseInput,
+    ScriptInput,
+)
 from services.models import (
     WALL_CLOCK_CAP_SECONDS,
     HarnessResult,
@@ -21,13 +24,37 @@ _ENDINGS = {
 }
 
 
+def _case_payload(
+    function: str,
+    case: CaseInput,
+) -> dict[str, Any]:
+    """Build what the harness needs to run one case.
+
+    Args:
+        function: The function that calls use.
+        case: The input.
+
+    Returns:
+        ``{script}`` or ``{function, args}``.
+    """
+    if isinstance(case, ScriptInput):
+        return {
+            "script": [
+                {"run": line.run, "value": line.gives == "value"}
+                for line in case.script
+            ]
+        }
+    return {"function": function, "args": case}
+
+
 def _run_batch(
     sandbox: Sandbox,
     name: str,
     code: str,
     function: str,
-    cases: list[Args],
+    cases: list[CaseInput],
     time_limit_ms: int,
+    support: dict[str, str],
 ) -> list[HarnessResult]:
     """Run one container.
 
@@ -36,8 +63,9 @@ def _run_batch(
         name: The file the code comes from, for error messages.
         code: The code.
         function: The function to call.
-        cases: The arguments of each call.
+        cases: The inputs.
         time_limit_ms: Limit per case.
+        support: The source of each support module, by name.
 
     Returns:
         One result per case, or fewer if a case timed out.
@@ -49,10 +77,16 @@ def _run_batch(
         payload={
             "code": code,
             "timeLimitMs": time_limit_ms,
-            "support": [],
+            "support": support,
             "cases": [
-                {"index": index, "function": function, "args": args}
-                for index, args in enumerate(cases)
+                {
+                    "index": index,
+                    **_case_payload(
+                        function=function,
+                        case=case,
+                    ),
+                }
+                for index, case in enumerate(cases)
             ],
         },
         wall_clock=len(cases) * time_limit_ms / 1000 + WALL_CLOCK_SLACK_SECONDS,
@@ -67,8 +101,9 @@ def run_cases(
     name: str,
     code: str,
     function: str,
-    cases: list[Args],
+    cases: list[CaseInput],
     time_limit_ms: int,
+    support: dict[str, str],
 ) -> list[HarnessResult]:
     """Run code on every case, in as many containers as the time cap needs.
 
@@ -77,8 +112,9 @@ def run_cases(
         name: The file the code comes from, for error messages.
         code: The code.
         function: The function to call.
-        cases: The arguments of each call.
+        cases: The inputs.
         time_limit_ms: Limit per case.
+        support: The source of each support module, by name.
 
     Returns:
         The results in case order.
@@ -98,42 +134,6 @@ def run_cases(
             function=function,
             cases=cases[start : start + size],
             time_limit_ms=time_limit_ms,
+            support=support,
         )
     ]
-
-
-def returned_values(
-    name: str,
-    cases: list[Args],
-    results: list[HarnessResult],
-) -> list[object]:
-    """Take the returned values out of the results.
-
-    Args:
-        name: The file the code comes from, for error messages.
-        cases: The arguments of each call.
-        results: Their results.
-
-    Returns:
-        One value per case.
-
-    Raises:
-        AuthoringError: If a case raised, timed out, never ran, or returned a value
-            that JSON can't hold.
-    """
-    for result in results:
-        if result.error is not None:
-            error = result.error
-            place = "" if error.line is None else f" on line {error.line}"
-            raise AuthoringError(f"{name} raised {error.type}: {error.message}{place}")
-        if result.status != "ok":
-            raise AuthoringError(f"{name} timed out after {result.duration_ms} ms")
-    if len(results) != len(cases):
-        raise AuthoringError(f"{name} exited before it finished every case")
-    for args, result in zip(cases, results, strict=True):
-        # The harness marks what it can't turn into JSON, such as {1: 2}.
-        if '"__repr__":' in json.dumps(obj=result.value):
-            raise AuthoringError(
-                f"{name} returned a value that JSON can't hold for {args}"
-            )
-    return [result.value for result in results]

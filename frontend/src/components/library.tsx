@@ -159,8 +159,7 @@ function Select({ label, value, options, onChange }: SelectProps) {
 
 /** One table per pattern. The solved count covers the whole pattern, whatever the filters hide. */
 function Groups({ shown, all }: { shown: ExerciseSummary[]; all: ExerciseSummary[] }) {
-  const groups: [string | null, string][] = [...Object.entries(PATTERNS), [null, "No pattern"]];
-  return groups.map(([pattern, label]) => {
+  return Object.entries(PATTERNS).map(([pattern, label]) => {
     const items = shown.filter((item) => item.pattern === pattern);
     if (items.length === 0) return null;
     return (

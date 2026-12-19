@@ -22,8 +22,15 @@ from services.models import (
     Pattern,
     SampleCase,
     ScriptCase,
+    ValueCase,
 )
 from services.script import check_script
+from services.support import (
+    NODE_NAMES,
+    check_expected,
+    check_value,
+    read_support,
+)
 
 MIN_SAMPLES = 2
 MIN_HIDDEN = 3
@@ -202,6 +209,41 @@ def _names(
         raise CatalogError(f"{path}: invalid Python: {error}") from error
 
 
+def _check_case(
+    case: Case,
+    meta: ExerciseMeta,
+) -> None:
+    """Check that a case fits its exercise.
+
+    Args:
+        case: The case.
+        meta: The exercise's metadata.
+
+    Raises:
+        ValueError: If the case uses a name, or a list or tree, that its exercise
+            does not have.
+    """
+    if isinstance(case, ScriptCase):
+        check_script(
+            case=case,
+            names=meta.exports + [NODE_NAMES[name] for name in meta.support],
+        )
+        expected = [step.expected for step in case.script]
+    else:
+        if case.function is not None and case.function not in meta.exports:
+            raise ValueError(f"function {case.function!r} is not exported")
+        check_value(
+            value=list(case.args.values()),
+            support=meta.support,
+        )
+        expected = [case.expected] if isinstance(case, ValueCase) else []
+    for value in expected:
+        check_expected(
+            value=value,
+            support=meta.support,
+        )
+
+
 def _load_exercise(folder: Path) -> Exercise:
     """Load and validate one exercise folder.
 
@@ -257,18 +299,13 @@ def _load_exercise(folder: Path) -> Exercise:
         )
     for path, cases in ((samples_path, samples), (hidden_path, hidden)):
         for index, case in enumerate(cases):
-            if isinstance(case, ScriptCase):
-                try:
-                    check_script(
-                        case=case,
-                        exports=meta.exports,
-                    )
-                except ValueError as error:
-                    raise CatalogError(f"{path}: case {index}: {error}") from error
-            elif case.function is not None and case.function not in meta.exports:
-                raise CatalogError(
-                    f"{path}: case {index}: function {case.function!r} is not exported"
+            try:
+                _check_case(
+                    case=case,
+                    meta=meta,
                 )
+            except ValueError as error:
+                raise CatalogError(f"{path}: case {index}: {error}") from error
     return Exercise(
         meta=meta,
         prompt=prompt,
@@ -276,6 +313,10 @@ def _load_exercise(folder: Path) -> Exercise:
         solution=solution,
         samples=samples,
         hidden=hidden,
+        support=read_support(
+            root=folder.parent,
+            names=meta.support,
+        ),
     )
 
 

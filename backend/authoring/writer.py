@@ -2,28 +2,33 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
-from authoring.models import Args
+from authoring.answers import case_data
+from authoring.models import CaseInput
 
 
 def write_cases(
     path: Path,
-    cases: list[Args],
-    values: list[object],
+    cases: list[CaseInput],
+    values: list[Any],
 ) -> None:
-    """Write value cases as a JSON array with one case per line.
+    """Write cases as a JSON array with one case per line.
 
     Args:
         path: The file to write.
-        cases: The arguments of each case.
-        values: The expected value of each case.
+        cases: The inputs.
+        values: The solution's answer for each case.
     """
     lines = [
         json.dumps(
-            obj={"args": args, "expected": value},
+            obj=case_data(
+                case=case,
+                answer=value,
+            ),
             ensure_ascii=False,
         )
-        for args, value in zip(cases, values, strict=True)
+        for case, value in zip(cases, values, strict=True)
     ]
     path.write_text(
         data="[\n" + ",\n".join(f"  {line}" for line in lines) + "\n]\n",

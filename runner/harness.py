@@ -17,6 +17,7 @@ import traceback
 from collections.abc import (
     Callable,
     Iterator,
+    Sequence,
 )
 from contextlib import contextmanager
 from functools import partial
@@ -29,6 +30,7 @@ from typing import Any
 SOLUTION_FILE = "<solution>"
 SOLUTION_MODULE = "solution"
 STEP_FILE = "<test>"
+SUPPORT_FILE = "<support>"
 OUTPUT_LIMIT = 4096
 TRACEBACK_LIMIT = 4096
 MAX_DEPTH = 100
@@ -99,19 +101,25 @@ def _repr_value(value: object) -> dict[str, str]:
     return {"__repr__": _clean(text[:OUTPUT_LIMIT])}
 
 
-def serialise(value: object) -> object:
+def serialise(
+    value: object,
+    support: Sequence[ModuleType] = (),
+) -> object:
     """Turn a returned value into plain JSON data.
 
     Args:
         value: Whatever the user's function returned.
+        support: The exercise's support modules.
 
     Returns:
-        JSON-safe data: lists for tuples, sorted lists for sets, ``__class__``
-        dicts for the user's own class instances, and ``{"__repr__": ...}`` for
-        everything else (including cycles, non-finite floats and deep nesting).
+        JSON-safe data: lists for tuples, sorted lists for sets, ``$list`` and
+        ``$tree`` dicts for support nodes, ``__class__`` dicts for the user's own
+        class instances, and ``{"__repr__": ...}`` for everything else (including
+        cycles, non-finite floats and deep nesting).
     """
     return _serialise(
         value=value,
+        support=support,
         depth=0,
         path=set(),
     )
@@ -120,6 +128,7 @@ def serialise(value: object) -> object:
 def _serialise(
     *,
     value: object,
+    support: Sequence[ModuleType],
     depth: int,
     path: set[int],
 ) -> object:
@@ -127,6 +136,7 @@ def _serialise(
 
     Args:
         value: The value.
+        support: The exercise's support modules.
         depth: How deeply it is nested.
         path: Ids of the containers being visited, to stop at cycles.
 
@@ -149,6 +159,7 @@ def _serialise(
             return [
                 _serialise(
                     value=item,
+                    support=support,
                     depth=depth + 1,
                     path=path,
                 )
@@ -165,22 +176,38 @@ def _serialise(
             return [
                 _serialise(
                     value=item,
+                    support=support,
                     depth=depth + 1,
                     path=path,
                 )
                 for item in ordered
             ]
         if isinstance(value, dict):
-            if all(isinstance(key, str) for key in value):
+            # A dict that only looks like a list or tree must not pass for one.
+            if all(isinstance(key, str) for key in value) and not any(
+                module.MARKER in value for module in support
+            ):
                 return {
                     _clean(text=key): _serialise(
                         value=item,
+                        support=support,
                         depth=depth + 1,
                         path=path,
                     )
                     for key, item in value.items()
                 }
             return _repr_value(value=value)
+        for module in support:
+            if isinstance(value, module.NODE):
+                return {
+                    key: _serialise(
+                        value=item,
+                        support=support,
+                        depth=depth + 1,
+                        path=path,
+                    )
+                    for key, item in module.dump(value).items()
+                }
         if type(value).__module__ == SOLUTION_MODULE:
             attributes = getattr(value, "__dict__", {})
             result: dict[str, object] = {"__class__": _clean(text=type(value).__name__)}
@@ -188,6 +215,7 @@ def _serialise(
                 if isinstance(name, str) and not name.startswith("_"):
                     result[_clean(text=name)] = _serialise(
                         value=item,
+                        support=support,
                         depth=depth + 1,
                         path=path,
                     )
@@ -197,15 +225,55 @@ def _serialise(
         path.discard(id(value))
 
 
+def _build_nodes(
+    value: object,
+    support: Sequence[ModuleType],
+) -> object:
+    """Replace each ``$list`` and ``$tree`` in an argument with its nodes.
+
+    Args:
+        value: The argument, or a part of it.
+        support: The exercise's support modules.
+
+    Returns:
+        The value with real nodes.
+    """
+    if isinstance(value, dict):
+        for module in support:
+            if module.MARKER in value:
+                nodes: object = module.build(value)
+                return nodes
+        return {
+            key: _build_nodes(
+                value=item,
+                support=support,
+            )
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [
+            _build_nodes(
+                value=item,
+                support=support,
+            )
+            for item in value
+        ]
+    return value
+
+
 def resolve_args(
     args: dict[str, object],
     namespace: dict[str, object],
+    support: Sequence[ModuleType] = (),
 ) -> list[object]:
-    """Return the argument values in listed order, resolving ``{"$ref": NAME}``.
+    """Return the argument values in listed order, as the function takes them.
+
+    ``{"$ref": NAME}`` becomes the named object, and support values become nodes.
 
     Args:
         args: The case's arguments, in signature order (names are ignored).
         namespace: The user's namespace, for ``$ref`` lookups.
+        support: The exercise's support modules.
 
     Returns:
         The positional arguments.
@@ -214,6 +282,13 @@ def resolve_args(
     for value in args.values():
         if isinstance(value, dict) and set(value) == {"$ref"}:
             resolved.append(namespace[str(value["$ref"])])
+        elif support:
+            resolved.append(
+                _build_nodes(
+                    value=value,
+                    support=support,
+                )
+            )
         else:
             resolved.append(value)
     return resolved
@@ -377,16 +452,48 @@ def _run_one(
     return result
 
 
+def _load_support(
+    name: str,
+    source: str,
+) -> ModuleType:
+    """Execute one of our own support modules.
+
+    Args:
+        name: The module's name.
+        source: Its source.
+
+    Returns:
+        The module, with its ``MARKER``, ``NODE``, ``build`` and ``dump``.
+    """
+    module = ModuleType(name)
+    exec(
+        compile(
+            source=source,
+            filename=SUPPORT_FILE,
+            mode="exec",
+        ),
+        module.__dict__,
+    )
+    return module
+
+
 def _load_solution(
     code: str,
     namespace: dict[str, object],
+    support: Sequence[ModuleType],
 ) -> None:
     """Execute the user's module-level code.
+
+    A user who defines a node class of their own, such as the one in the starter's
+    comment, gets nodes of that class.
 
     Args:
         code: The user's source.
         namespace: The solution module's namespace, filled in place.
+        support: The exercise's support modules.
     """
+    for module in support:
+        namespace[module.NODE.__name__] = module.NODE
     exec(
         compile(
             source=code,
@@ -395,17 +502,23 @@ def _load_solution(
         ),
         namespace,
     )
+    for module in support:
+        own = namespace.get(module.NODE.__name__)
+        if isinstance(own, type):
+            module.__dict__["NODE"] = own
 
 
 def _call_case(
     case: dict[str, Any],
     namespace: dict[str, object],
+    support: Sequence[ModuleType],
 ) -> object:
     """Call the function a case names, with the case's arguments.
 
     Args:
         case: ``{"function", "args"}``.
         namespace: The solution module's namespace.
+        support: The exercise's support modules.
 
     Returns:
         What the function returned, as JSON data.
@@ -422,14 +535,17 @@ def _call_case(
             *resolve_args(
                 args=case["args"],
                 namespace=namespace,
+                support=support,
             )
-        )
+        ),
+        support=support,
     )
 
 
 def _run_step(
     step: dict[str, Any],
     namespace: dict[str, object],
+    support: Sequence[ModuleType],
 ) -> object:
     """Run one line of a script.
 
@@ -437,6 +553,7 @@ def _run_step(
         step: ``{"run", "value"}``: a line of Python written by the exercise's author,
             and whether its value is needed.
         namespace: The script's names, updated in place.
+        support: The exercise's support modules.
 
     Returns:
         The value as JSON data, or None when it is not needed.
@@ -447,7 +564,10 @@ def _run_step(
         mode="eval" if step["value"] else "exec",
     )
     if step["value"]:
-        return serialise(value=eval(code, namespace))
+        return serialise(
+            value=eval(code, namespace),
+            support=support,
+        )
     exec(code, namespace)
     return None
 
@@ -455,6 +575,7 @@ def _run_step(
 def _run_script(
     script: list[dict[str, Any]],
     namespace: dict[str, object],
+    support: Sequence[ModuleType],
     steps: list[dict[str, object]],
 ) -> None:
     """Run a script's lines in order, carrying on after one that raises.
@@ -462,6 +583,7 @@ def _run_script(
     Args:
         script: The lines, as ``_run_step`` takes them.
         namespace: The solution module's namespace, which is left unchanged.
+        support: The exercise's support modules.
         steps: Filled with each line's result, so a timeout keeps the earlier ones.
 
     Raises:
@@ -476,6 +598,7 @@ def _run_script(
             step["value"] = _run_step(
                 step=line,
                 namespace=names,
+                support=support,
             )
         except _CaseTimeout:
             raise
@@ -499,6 +622,7 @@ class Session:
         """
         self._capture_path = os.path.join(capture_dir, "capture.out")
         self._time_limit_s = 0.0
+        self._support: list[ModuleType] = []
         # A real, registered module: dataclasses look their class's module up in
         # sys.modules to resolve string annotations.
         module = ModuleType(SOLUTION_MODULE)
@@ -511,8 +635,8 @@ class Session:
         """Load the code or run one case.
 
         Args:
-            request: ``{"code", "timeLimitMs"}`` first, then ``{"function", "args"}``
-                or ``{"script"}`` for each case.
+            request: ``{"code", "support", "timeLimitMs"}`` first, then
+                ``{"function", "args"}`` or ``{"script"}`` for each case.
 
         Returns:
             The result: the status, output and error, with the value of a call or
@@ -521,16 +645,25 @@ class Session:
         steps: list[dict[str, object]] = []
         if "code" in request:
             self._time_limit_s = request["timeLimitMs"] / 1000
+            self._support = [
+                _load_support(
+                    name=name,
+                    source=source,
+                )
+                for name, source in request["support"].items()
+            ]
             call = partial(
                 _load_solution,
                 code=request["code"],
                 namespace=self._namespace,
+                support=self._support,
             )
         elif "script" in request:
             call = partial(
                 _run_script,
                 script=request["script"],
                 namespace=self._namespace,
+                support=self._support,
                 steps=steps,
             )
         else:
@@ -538,6 +671,7 @@ class Session:
                 _call_case,
                 case=request,
                 namespace=self._namespace,
+                support=self._support,
             )
         result = _run_one(
             call=call,

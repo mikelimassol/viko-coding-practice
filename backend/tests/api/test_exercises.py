@@ -140,7 +140,7 @@ def test_list_filters_and_reports_status(
             "title": "Echo",
             "difficulty": "easy",
             "topics": ["strings"],
-            "pattern": None,
+            "pattern": "arrays-hashing",
             "status": "solved",
         }
     ]
