@@ -1,0 +1,37 @@
+{
+  "slug": "reverse-in-batches",
+  "title": "Reverse In Batches",
+  "difficulty": "medium",
+  "topics": [
+    "linked-lists"
+  ],
+  "pattern": "linked-lists",
+  "entrypoint": "reverse_in_batches",
+  "exports": [
+    "reverse_in_batches"
+  ],
+  "support": [
+    "linked_list"
+  ],
+  "constraints": [
+    "0 to 20,000 wagons",
+    "Wagon numbers are whole, from 1 to 1,000,000, and may repeat",
+    "size is from 1 to 20,000"
+  ],
+  "examples": [
+    {
+      "input": "reverse_in_batches(1 → 2 → 3 → 4 → 5 → 6 → 7, 3)",
+      "output": "1 → 4 → 3 → 2 → 7 → 6 → 5",
+      "explanation": "The batches are 5, 6, 7 and 2, 3, 4. Wagon 1 is left over and stays in front."
+    },
+    {
+      "input": "reverse_in_batches(5 → 6 → 7 → 8, 2)",
+      "output": "6 → 5 → 8 → 7",
+      "explanation": "Two full batches, and no wagon is left over."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 80,
+  "order": 6,
+  "source": null
+}

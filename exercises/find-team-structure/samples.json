@@ -1,0 +1,4 @@
+[
+  {"args": {"company": {"$tree": [1, 2, 2, 3, null, 3, null, null, null, 4]}, "team": {"$tree": [2, 3]}}, "expected": 1},
+  {"args": {"company": {"$tree": [5, 6, 5, 6, 6, 6, 6]}, "team": {"$tree": [6]}}, "expected": 4}
+]

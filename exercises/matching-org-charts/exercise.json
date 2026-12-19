@@ -1,0 +1,38 @@
+{
+  "slug": "matching-org-charts",
+  "title": "Matching Org Charts",
+  "difficulty": "easy",
+  "topics": [
+    "trees",
+    "recursion"
+  ],
+  "pattern": "trees",
+  "entrypoint": "matching_org_charts",
+  "exports": [
+    "matching_org_charts"
+  ],
+  "support": [
+    "tree"
+  ],
+  "constraints": [
+    "0 to 20,000 people in each chart",
+    "The trees are at most 400 levels deep",
+    "Job codes are whole, from 1 to 1,000,000, and may repeat"
+  ],
+  "examples": [
+    {
+      "input": "matching_org_charts(tree [1, 2, 3, 4], tree [1, 2, 5, None, 4])",
+      "output": "3",
+      "explanation": "3 has become 5. The position of 4 has gone, and there is a new one on the other side of 2."
+    },
+    {
+      "input": "matching_org_charts(tree [7, 8], None)",
+      "output": "2",
+      "explanation": "Both positions have gone."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 600,
+  "order": 7,
+  "source": null
+}

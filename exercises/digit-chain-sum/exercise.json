@@ -1,0 +1,38 @@
+{
+  "slug": "digit-chain-sum",
+  "title": "Digit Chain Sum",
+  "difficulty": "medium",
+  "topics": [
+    "linked-lists",
+    "math"
+  ],
+  "pattern": "linked-lists",
+  "entrypoint": "digit_chain_sum",
+  "exports": [
+    "digit_chain_sum"
+  ],
+  "support": [
+    "linked_list"
+  ],
+  "constraints": [
+    "1 to 20,000 digits in each number",
+    "base is from 2 to 100, and every digit is from 0 to base - 1",
+    "Only the number 0 has a 0 as its highest digit"
+  ],
+  "examples": [
+    {
+      "input": "digit_chain_sum(6 → 4, 5 → 3 → 1, 7)",
+      "output": "4 → 1 → 2",
+      "explanation": "In base 7, the numbers are 6 + 4 * 7 = 34 and 5 + 3 * 7 + 1 * 49 = 75. Their sum is 109 = 4 + 1 * 7 + 2 * 49."
+    },
+    {
+      "input": "digit_chain_sum(9 → 9, 1 → None, 10)",
+      "output": "0 → 0 → 1",
+      "explanation": "99 + 1 = 100, with the last digit first."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 150,
+  "order": 6,
+  "source": null
+}

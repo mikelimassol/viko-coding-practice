@@ -1,0 +1,4 @@
+[
+  {"args": {"first": {"$list": [6, 4]}, "second": {"$list": [5, 3, 1]}, "base": 7}, "expected": {"$list": [4, 1, 2]}},
+  {"args": {"first": {"$list": [9, 9]}, "second": {"$list": [1]}, "base": 10}, "expected": {"$list": [0, 0, 1]}}
+]
