@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "board = KthHighestScore(2)"}, {"run": "board.add(50)", "expected": null}, {"run": "board.add(70)", "expected": 50}, {"run": "board.add(70)", "expected": 50}, {"run": "board.add(60)", "expected": 60}]},
+  {"script": [{"run": "board = KthHighestScore(1)"}, {"run": "board.add(30)", "expected": 30}, {"run": "board.add(10)", "expected": 30}]}
+]

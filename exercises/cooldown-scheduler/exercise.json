@@ -1,0 +1,37 @@
+{
+  "slug": "cooldown-scheduler",
+  "title": "Cooldown Scheduler",
+  "difficulty": "medium",
+  "topics": [
+    "heaps",
+    "simulation",
+    "queues"
+  ],
+  "pattern": "heaps",
+  "entrypoint": "cooldown_scheduler",
+  "exports": [
+    "cooldown_scheduler"
+  ],
+  "constraints": [
+    "0 to 20,000 orders, with up to 5,000 different dishes",
+    "0 <= cooldown <= 20,000",
+    "The plan is never longer than 20,000 minutes",
+    "Dishes are non-empty strings of lowercase letters"
+  ],
+  "examples": [
+    {
+      "input": "cooldown_scheduler([\"soup\", \"soup\", \"soup\", \"rice\"], 1)",
+      "output": "['soup', 'rice', 'soup', None, 'soup']",
+      "explanation": "After the rice, only soup is left, so the cook has to wait once."
+    },
+    {
+      "input": "cooldown_scheduler([\"tea\", \"pie\", \"pie\", \"tea\"], 0)",
+      "output": "['pie', 'tea', 'pie', 'tea']",
+      "explanation": "Without a cooldown, the dish with the most orders left is always next. On a tie, pie comes before tea."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 250,
+  "order": 9,
+  "source": null
+}

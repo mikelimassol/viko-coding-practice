@@ -1,0 +1,4 @@
+[
+  {"args": {"feeds": [{"$list": [1, 4, 9]}, {"$list": [2, 4]}, {"$list": [3]}]}, "expected": {"$list": [1, 2, 3, 4, 9]}},
+  {"args": {"feeds": [{"$list": []}, {"$list": [6, 6, 8]}]}, "expected": {"$list": [6, 8]}}
+]

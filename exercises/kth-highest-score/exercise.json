@@ -1,0 +1,35 @@
+{
+  "slug": "kth-highest-score",
+  "title": "Kth Highest Score",
+  "difficulty": "easy",
+  "topics": [
+    "heaps",
+    "design"
+  ],
+  "pattern": "heaps",
+  "entrypoint": "KthHighestScore",
+  "exports": [
+    "KthHighestScore"
+  ],
+  "constraints": [
+    "1 <= k <= 5,000",
+    "Up to 40,000 scores",
+    "Scores are whole numbers, from 0 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "board = KthHighestScore(2)\nboard.add(50)\nboard.add(70)\nboard.add(70)\nboard.add(60)",
+      "output": "60",
+      "explanation": "The different scores are 70, 60 and 50, so 60 is the second highest."
+    },
+    {
+      "input": "board = KthHighestScore(1)\nboard.add(30)\nboard.add(10)",
+      "output": "30",
+      "explanation": "The highest score is still 30."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 9,
+  "source": null
+}

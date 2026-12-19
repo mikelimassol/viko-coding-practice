@@ -1,0 +1,34 @@
+{
+  "slug": "streaming-lower-median",
+  "title": "Streaming Lower Median",
+  "difficulty": "hard",
+  "topics": [
+    "heaps",
+    "design"
+  ],
+  "pattern": "heaps",
+  "entrypoint": "StreamingLowerMedian",
+  "exports": [
+    "StreamingLowerMedian"
+  ],
+  "constraints": [
+    "Up to 40,000 calls of each method",
+    "Times are whole minutes, from 0 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "times = StreamingLowerMedian()\ntimes.add(30)\ntimes.add(10)\ntimes.median()\ntimes.add(20)\ntimes.median()",
+      "output": "20",
+      "explanation": "With 10 and 30, the median is the lower one, 10. With 10, 20 and 30, it is 20."
+    },
+    {
+      "input": "times = StreamingLowerMedian()\ntimes.median()\ntimes.add(45)\ntimes.add(45)\ntimes.add(5)\ntimes.median()",
+      "output": "45",
+      "explanation": "There is no median at first. In order, the times are 5, 45 and 45."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 9,
+  "source": null
+}

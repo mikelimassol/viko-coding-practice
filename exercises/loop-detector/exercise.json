@@ -1,0 +1,37 @@
+{
+  "slug": "loop-detector",
+  "title": "Loop Detector",
+  "difficulty": "medium",
+  "topics": [
+    "linked-lists",
+    "two-pointers"
+  ],
+  "pattern": "linked-lists",
+  "entrypoint": "loop_detector",
+  "exports": [
+    "loop_detector"
+  ],
+  "support": [
+    "linked_list"
+  ],
+  "constraints": [
+    "0 to 20,000 stops",
+    "Stop numbers are whole, from 1 to 1,000,000, and may repeat"
+  ],
+  "examples": [
+    {
+      "input": "loop_detector(4 → 8 → 4 → 9 → (back to node 2))",
+      "output": "[1, 3]",
+      "explanation": "From 9 the bus goes back to the second stop, which is at position 1, so it repeats 8, 4 and 9."
+    },
+    {
+      "input": "loop_detector(3 → 3)",
+      "output": "None",
+      "explanation": "Two stops have the same number, but the route ends."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 6,
+  "source": null
+}
