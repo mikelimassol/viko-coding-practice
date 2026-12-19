@@ -1,0 +1,4 @@
+[
+  {"args": {"grid": ["xoo", ".o.", "o.o"]}, "expected": [2, 2]},
+  {"args": {"grid": ["xoox"]}, "expected": [1, 0]}
+]

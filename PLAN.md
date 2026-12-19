@@ -735,7 +735,7 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 - [x] **B. Stack, binary search, bits (8) · VCP-14:** `next-warmer-reading`, `largest-billboard`, `undoable-editor`, `rotated-log-search`, `minimum-truck-capacity`, `sorted-seat-map`, `versioned-config-store`, `odd-badge-out`
 - [x] **C. Linked lists, heaps (8) · VCP-15:** `reverse-playlist`, `loop-detector`, `drop-nth-from-end`, `merge-sorted-feeds`, `lru-session-cache`, `kth-highest-score`, `cooldown-scheduler`, `streaming-lower-median`
 - [x] **D. Trees, tries (10) · VCP-16:** `org-chart-levels`, `catalog-order-check`, `kth-cheapest-item`, `common-manager`, `longest-reporting-chain`, `best-route-sum`, `org-chart-codec`, `autocomplete-index`, `wildcard-dictionary`, `grid-word-hunt`
-- [ ] **E. Backtracking, graphs (8) · VCP-17:** `budget-combinations`, `team-seating`, `n-guards`, `spreading-outage`, `redundant-cable`, `network-latency`, `cheapest-wiring`, `budget-flights`
+- [x] **E. Backtracking, graphs (8) · VCP-17:** `budget-combinations`, `team-seating`, `n-guards`, `spreading-outage`, `redundant-cable`, `network-latency`, `cheapest-wiring`, `budget-flights`
 - [ ] **F. DP, greedy, intervals (11) · VCP-18:** `staircase-steps`, `house-heist-planner`, `message-decodings`, `longest-rising-trend`, `grid-routes`, `shared-subsequence`, `weighted-edit-cost`, `change-combinations`, `relay-reachability`, `fuel-loop`, `cancel-fewest-bookings`
 - [ ] The coverage test passes for all 18 patterns.
 

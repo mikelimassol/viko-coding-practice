@@ -18,7 +18,7 @@
     "1 to 20,000 people",
     "The tree is at most 400 levels deep",
     "Employee numbers are whole, from 1 to 1,000,000, and all different",
-    "`first` and `second` are from 1 to 1,000,000"
+    "first and second are from 1 to 1,000,000"
   ],
   "examples": [
     {

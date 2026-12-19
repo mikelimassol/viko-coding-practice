@@ -1,0 +1,34 @@
+{
+  "slug": "redundant-cable",
+  "title": "Redundant Cable",
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "union-find"
+  ],
+  "pattern": "graphs",
+  "entrypoint": "redundant_cable",
+  "exports": [
+    "redundant_cable"
+  ],
+  "constraints": [
+    "1 to 10,000 computers",
+    "0 to 10,000 cables, each between two computers from 0 to computers - 1"
+  ],
+  "examples": [
+    {
+      "input": "redundant_cable(4, [[0, 1], [1, 2], [2, 0], [2, 3]])",
+      "output": "[2]",
+      "explanation": "When the cable at position 2 was laid, data could already go from 2 to 0 through 1."
+    },
+    {
+      "input": "redundant_cable(3, [[0, 1], [1, 0], [2, 2]])",
+      "output": "[1, 2]",
+      "explanation": "The second cable repeats the first one, and the last one joins a computer to itself."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 60,
+  "order": 11,
+  "source": null
+}

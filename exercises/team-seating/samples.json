@@ -1,0 +1,4 @@
+[
+  {"args": {"people": ["bo", "al", "cy"], "apart": [["al", "bo"]]}, "expected": [["al", "cy", "bo"]]},
+  {"args": {"people": ["bo", "al"], "apart": [["bo", "al"]]}, "expected": []}
+]

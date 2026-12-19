@@ -1,0 +1,35 @@
+{
+  "slug": "team-seating",
+  "title": "Team Seating",
+  "difficulty": "medium",
+  "topics": [
+    "backtracking",
+    "recursion"
+  ],
+  "pattern": "backtracking",
+  "entrypoint": "team_seating",
+  "exports": [
+    "team_seating"
+  ],
+  "constraints": [
+    "1 to 10 people, with different names of lowercase letters",
+    "0 to 45 pairs, each with two different people from the team",
+    "Everybody can sit next to at most 5 of the others, and at most 2,000 seatings are possible"
+  ],
+  "examples": [
+    {
+      "input": "team_seating(['bo', 'al', 'cy'], [['al', 'bo']])",
+      "output": "[['al', 'cy', 'bo']]",
+      "explanation": "Only cy can sit between the two. The other way round, bo, cy, al is the same seating."
+    },
+    {
+      "input": "team_seating(['bo', 'al'], [['bo', 'al']])",
+      "output": "[]",
+      "explanation": "There are only two seats, and they are next to each other."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 10,
+  "source": null
+}
