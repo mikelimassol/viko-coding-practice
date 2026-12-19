@@ -1,0 +1,4 @@
+[
+  {"args": {"text": "abodbood"}, "expected": "odbo"},
+  {"args": {"text": "noon"}, "expected": "oo"}
+]

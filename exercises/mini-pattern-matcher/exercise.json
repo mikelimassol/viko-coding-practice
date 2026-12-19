@@ -1,0 +1,35 @@
+{
+  "slug": "mini-pattern-matcher",
+  "title": "Mini Pattern Matcher",
+  "difficulty": "hard",
+  "topics": [
+    "dynamic-programming",
+    "strings"
+  ],
+  "pattern": "dp-2d",
+  "entrypoint": "mini_pattern_matcher",
+  "exports": [
+    "mini_pattern_matcher"
+  ],
+  "constraints": [
+    "The pattern has 1 to 200 characters",
+    "1 to 10 names of 0 to 200 lowercase letters",
+    "+ and ? only ever come after a letter or an underscore"
+  ],
+  "examples": [
+    {
+      "input": "mini_pattern_matcher(\"colou?r\", [\"color\", \"colour\", \"colouur\"])",
+      "output": "['color', 'colour']",
+      "explanation": "The u may be missing, but there can't be two of them."
+    },
+    {
+      "input": "mini_pattern_matcher(\"b_+k\", [\"book\", \"bk\", \"back\", \"books\"])",
+      "output": "['book', 'back']",
+      "explanation": "Between the b and the k there has to be at least one letter."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 400,
+  "order": 14,
+  "source": null
+}
