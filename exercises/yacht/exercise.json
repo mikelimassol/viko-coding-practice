@@ -1,0 +1,48 @@
+{
+  "slug": "yacht",
+  "title": "Yacht",
+  "difficulty": "easy",
+  "topics": [
+    "dictionaries"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "score",
+  "exports": [
+    "score",
+    "YACHT",
+    "ONES",
+    "TWOS",
+    "FOURS",
+    "THREES",
+    "FIVES",
+    "SIXES",
+    "FULL_HOUSE",
+    "FOUR_OF_A_KIND",
+    "LITTLE_STRAIGHT",
+    "BIG_STRAIGHT",
+    "CHOICE"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "score([5, 5, 5, 5, 5], YACHT)",
+      "output": "50",
+      "explanation": null
+    },
+    {
+      "input": "score([1, 3, 3, 2, 5], YACHT)",
+      "output": "0",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 172,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/yacht",
+    "license": "MIT",
+    "originalSource": "James Kilfiger, using Wikipedia",
+    "originalSourceUrl": "https://en.wikipedia.org/wiki/Yacht_(dice_game)"
+  }
+}

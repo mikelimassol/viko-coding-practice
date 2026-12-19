@@ -22,9 +22,9 @@ The spec comes first, then the phased implementation checklist. Tick the checkbo
 
 | Version | Scope | Exercises |
 |---|---|---|
-| **v1** | The complete app: library, editor and runner, sandbox, AI tutor, accounts, attempt history, timed test mode and end-to-end tests | The 51 imported function-style exercises |
-| **v2** | Core pattern exercises, then class-based exercises through script cases | 8 original and about 37 more imported, about 96 in total |
-| **v3** | Original pattern exercises with shared list and tree types | 94 more, about 190 in total |
+| **v1** | The complete app: library, editor and runner, sandbox, accounts, attempt history, timed test mode and end-to-end tests | The 51 imported function-style exercises |
+| **v2** | Core pattern exercises, then class-based exercises through script cases | 8 original and 33 more imported, 92 in total |
+| **v3** | Original pattern exercises with shared list and tree types, then solution explanations, the essentials course and the AI tutor | 94 more, about 190 in total |
 
 Features marked v2 or v3 in this spec are designed now, so the v1 formats don't change later, but they are built in their version.
 
@@ -62,7 +62,7 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 │   └── tests/{unit,api,integration,sandbox}/  helpers.py
 ├── frontend/
 ├── e2e/                        # Playwright
-└── scripts/  start-*/stop-* (mac, linux, windows)  import_exercism.py  new_exercise.py  build_cases.py
+└── scripts/  start-*/stop-* (mac, linux, windows)  import_exercism.py  exercism_scripts.py  exercism_fixes.py  new_exercise.py  build_cases.py
 ```
 
 ## 4. Exercise format
@@ -118,7 +118,7 @@ exercises/<slug>/
 | Case | Shape |
 |---|---|
 | Value | `{"args": {"param": value, ...}, "expected": value}` |
-| Exception | `{"args": {...}, "error": {"type": "ValueError", "message": "..." \| null}}`. The class name must match, and `args[0]` must too unless `message` is `null`. |
+| Exception | `{"args": {...}, "error": {"type": "ValueError", "message": "..." \| null}}`. The class name must match (`Exception` accepts any exception), and `args[0]` must too unless `message` is `null`. |
 | Script | `{"script": [step, ...]}`, for class-based exercises (below; v2) |
 
 - **Optional fields on value and exception cases:**
@@ -126,26 +126,24 @@ exercises/<slug>/
   - `"compare": "unordered"` overrides the exercise's comparison mode.
 - **Arguments:** `args` lists the parameters in signature order, and the harness passes them positionally, so renaming a parameter doesn't break a test. Values are plain JSON, a support value (`$list`, `$tree`), or `{"$ref": "NAME"}` for an exported name.
 
-**Script steps (v2).** A script runs its steps in order, in one fresh namespace per case.
+**Script steps (v2).** Each step is one line of Python, run in order in a namespace that holds the solution's names and is fresh for each case.
 
 | Field | Meaning |
 |---|---|
-| `call` | A dotted path from an exported name or an earlier `let` variable: `"LinkedList"`, `"lst.push"`, `"Zipper.from_tree"`, `"puzzle"` |
-| `args` | Positional arguments as a JSON list. `null` reads the attribute or variable without calling it. |
-| `then` | Chained calls on the result: `[{"call": "left", "args": []}, {"call": "value", "args": []}]` |
-| `let` | Binds the result to a name for later steps |
-| `view` | A transform applied inside the sandbox before the result is returned: `"repr"`, `"str"`, `"len"`, `"bool"`, `"list"`, `{"contains": value}` or `{"equals": value}` |
-| `expected` | The expected serialised value |
-| `error` | `{"type", "message"}`: the step must raise this |
+| `run` | A Python statement or expression: `"lst = LinkedList()"`, `"lst.push(11)"`, `"str(clock + 3)"`, `"territories[WHITE]"` |
+| `expected` | The expected serialised value of the expression. `null` expects `None`. |
+| `error` | `{"type", "message"}`: the step must raise this. `message` may be `null`, as in an exception case. |
 
-A step with neither `expected` nor `error` must not raise.
+- A step has `expected`, `error` or neither. A step with neither must not raise, and a step with `expected` must be an expression.
+- At startup the catalog checks that every step is valid Python and uses only `exports`, names set by earlier steps and builtins.
+- Values of the user's own classes are compared inside the step (`"point == Point(0, 0)"`, expected `true`), so the class's own `__eq__` decides.
 
 ```json
 {"script": [
-  {"let": "lst", "call": "LinkedList", "args": []},
-  {"call": "lst.push", "args": [11]},
-  {"call": "lst.pop", "args": [], "expected": 11},
-  {"call": "lst.pop", "args": [], "error": {"type": "IndexError", "message": "List is empty"}}
+  {"run": "lst = LinkedList()"},
+  {"run": "lst.push(11)"},
+  {"run": "lst.pop()", "expected": 11},
+  {"run": "lst.pop()", "error": {"type": "IndexError", "message": "List is empty"}}
 ]}
 ```
 
@@ -165,7 +163,7 @@ A step with neither `expected` nor `error` must not raise.
 - **`tree.py`:** `TreeNode(val, left, right)`, built from `{"$tree": [1, null, 2]}` in level order with `null` gaps.
 - **In the starter:** the class definition appears as a comment, because the real class comes from the support module.
 
-**Rendering:** the UI and the tutor show a script as Python (`lst = LinkedList()`, `lst.pop()  # expected 11`), a list as `1 → 2 → 3`, and a tree in level order. A failing sample shows its first failing step.
+**Rendering:** the UI and the tutor show a script as its lines of Python (`lst = LinkedList()`, `lst.pop()  # expected 11`), a list as `1 → 2 → 3`, and a tree in level order. A failing sample shows its first failing step.
 
 ## 5. Sandbox runner
 
@@ -174,9 +172,9 @@ A step with neither `expected` nor `error` must not raise.
 1. **Syntax check in the app.** The app enforces a 20 KB code limit, then compiles the code, which executes nothing, in a separate process with its own limits (256 MB of memory, 5 s of CPU), because a few hundred bytes can take gigabytes to compile. Anything that doesn't compile returns `syntax_error` with its line and column where known, and no container starts. This includes `return` outside a function, NUL characters and source too complex to compile within those limits.
 2. **Build the payload:** `{code, timeLimitMs, support, cases}`.
    - Value and exception cases are sent as `{index, function, args}`.
-   - Script cases are sent as `{index, script}` with every `expected` and `error` removed.
+   - Script cases are sent as `{index, script}`, where `script` lists `{run, value}`: the line, and whether its value is needed. No `expected` or `error` is sent.
    - Run sends the samples; Submit sends the samples and the hidden cases.
-   - **Expected outputs never enter the sandbox.**
+   - **Expected outputs never enter the sandbox.** The one exception is a script line that compares with an object of the user's own class, such as `point == Point(2, 0)`: the line itself holds the answer, and the class's own `__eq__` decides. Prefer a plain value wherever there is one.
 3. **Start the container.** A fresh container from `coding-practice-runner:latest`, with the settings below, receives the payload on stdin. The runner service attaches to stdin before the start, sends the payload and closes its side, so it is read to the end before any user code runs.
 4. **Run the cases.** Two processes run in the container. The **supervisor** is the first process: it holds the payload, gives the harness one case at a time, measures the run time and writes the results. The **harness** runs the user's code in a process of its own, so that code can't see the cases still to come, and can't open, signal or read the supervisor. The harness loads the support modules, executes the code in a fresh module named `solution`, and runs each case under a per-case timer.
    - If executing the code itself fails or times out, that is reported on the first case with `loadFailed: true`, nothing else runs, and the judge counts every later case as not run.
@@ -185,14 +183,14 @@ A step with neither `expected` nor `error` must not raise.
    - Every request has a random id, and an answer without it, or anything else on fd 3, makes the run a `runner_error`.
    - **Known limit:** the user's code shares a process with the harness, so it can answer the cases itself, and a thread it leaves running can read a later case's arguments. It gains nothing, because the expected outputs never enter the sandbox.
    - Each result is `{index, status: ok|error|timeout, value | steps, stdout, error: {type, message, line, traceback}, durationMs, loadFailed?}`, where `message` is `str(args[0])`.
-   - A script stops at its first raise.
+   - A script carries on after a step that raises, because a later step may check the state. The judge decides from the first failing step.
    - The harness stops its own code at the limit. If it doesn't answer within another 0.5 s, the supervisor reports the timeout.
    - The run stops after the first case that times out, so an infinite loop costs one case limit rather than all of them. The remaining cases are reported as not run.
    - A process that exits early (`os._exit`) gives a `runtime_error` on the first case without a result. Nothing reported after the case that ended the run counts.
 5. **Judge outside the sandbox.** The app discards malformed or oversized output as a `runner_error`.
    - A value case compares `value` with `expected` using the case's or the exercise's `compare` mode.
    - An exception case passes only on a matching raise. A value case that raises is a runtime error, and an exception case that returns is a wrong answer.
-   - A script passes when every step with `expected` or `error` matches and no other step raised. Its result names the first failing step.
+   - A script passes when every step with `expected` or `error` matches and no other step raised. Its result names the first failing step. A script that timed out never passes, even if the code swallowed the timeout and every step has a result.
 6. **Clean up.** The container is always removed, in `finally`.
 
 A Docker failure at any point gives a 503, and saves neither the draft nor the attempt.
@@ -372,7 +370,7 @@ The target is about 190 exercises across 18 pattern categories:
 | Source | Count | When |
 |---|---|---|
 | Imported Exercism function-style exercises (MIT) | 51 | v1 (already imported) |
-| Imported Exercism class-based exercises, using script cases | about 37 | v2, Phase 11 |
+| Imported Exercism class-based exercises, using script cases | 33 | v2, Phase 11 |
 | Original core pattern exercises | 8 | v2, Phase 10 |
 | Original pattern exercises | 52 | v3, Phase 12 |
 | Original exercises for the missing NeetCode 150 techniques | 42 | v3, Phase 13 |
@@ -389,12 +387,11 @@ The target is about 190 exercises across 18 pattern categories:
 - **Selection:** interview-relevant, non-deprecated exercises only.
 - **Excluded:** trivia and songs; randomness (`robot-name`, `simple-cipher`); floats and operator overloading (`darts`, `space-age`, `rational-numbers`, `complex-numbers`); callbacks (`react`); I/O (`grep`, `paasio`); dates (`meetup`, `gigasecond`); refactoring exercises (`ledger`, `markdown`).
 - **Class-based tests (v2, Phase 11):** a straight-line test method becomes a script.
-  - `x = Name(...)` becomes a `let` step, and a bare `x.method(...)` becomes a step.
-  - Assertions on a call chain, optionally wrapped in `repr`, `str`, `len`, `bool` or `list`, become a step with a `view` and `expected`.
-  - `assertIn` and `assertNotIn` become a `contains` view, and `assertTrue` and `assertFalse` become a `bool` view.
-  - `assertRaises` becomes an `error` step, and constants become `$ref`.
-  - Expected values built from stub classes (such as `TreeNode` and `Point`) are converted to the `__class__` form.
-  - Tests the importer can't convert go into hand-written files in `scripts/exercism_manual/<slug>.json`, or the exercise is left out.
+  - Each statement becomes a step. An assertion becomes a step with the checked expression and its `expected` value.
+  - `assertIn`, `assertNotIn`, `assertNotEqual` and comparisons with the user's own classes become an expression that must be `true`.
+  - `assertRaises` becomes a step with an `error`.
+  - Calls to the test class's helper methods are replaced by the helper's body. Three exercises use a simpler version of their helper, from the `HELPERS` table in `scripts/exercism_scripts.py`.
+  - Some stubs leave out methods, arguments or error messages that only Exercism's test file shows. `scripts/exercism_fixes.py` completes those starters and adds a "What the tests expect" section to the prompt.
 
 | Phase 11 area | Exercises |
 |---|---|
@@ -527,7 +524,7 @@ uv run --locked pytest tests/unit/test_judge.py::test_unordered_compare
 **E2E** (`e2e/`, Playwright against the compose stack on a fresh volume):
 - accounts and the sign-up gate;
 - an accepted submit, a wrong answer, a timeout and a syntax error;
-- the tutor disabled: with no `LLM_API_KEY`, the AI tutor button is greyed out, a click shows the warning popup and opens no drawer, and Run, Submit and Show solution still work;
+- the tutor disabled: with no `LLM_API_KEY`, the AI tutor button is greyed out, a click shows the warning popup and opens no drawer, and Run, Submit and Show solution still work (added with the tutor in v3);
 - the runner unavailable;
 - history and Load into editor;
 - a timed test: solved within the limit, and one that runs over;
@@ -551,6 +548,8 @@ Claude reads page text (`get_page_text` or `read_page`) where it can, takes scre
 
 ## 16. Timed test mode
 
+The AI tutor arrives last (Phase 16). Until then, everything below about its button applies to Show solution only.
+
 Practice without a clock is the default, with the tutor and Show solution available. A timed test is for checking that you can solve an exercise on your own.
 
 - **Starting:** a **Start timed test** button in the workspace asks for a time limit in minutes. You choose it, and the recommended time for the exercise's difficulty is shown next to it: 15 minutes for easy, 25 for medium and 40 for hard. The editor starts from the starter code, after a confirm step if there is a draft.
@@ -561,16 +560,39 @@ Practice without a clock is the default, with the tutor and Show solution availa
 - **When time runs out:** the test ends and a message offers **Keep going**. It returns you to normal practice with your code kept and the AI tutor and Show solution back. Solving the exercise after that counts as a normal submit, and the test stays **Not finished**.
 - **Best time:** the shortest solved test for the exercise, derived from `timed_runs` and never stored. It is shown in the workspace and the library. Tests that were not finished never count.
 
+## 17. Essentials course (v3)
+
+A guided path through the most important exercises, to get the hang of each pattern. It reuses existing exercises and adds none.
+
+- **Content:** about 50 exercises, two to four for each of the 18 patterns. The list is agreed with the owner before the lessons are written.
+- **Order:** one chapter per pattern, from basic to advanced patterns, and easy to hard inside each chapter.
+- **Lessons:** each chapter starts with one page, written by us: when to use the pattern, how to spot it, a small code template and common mistakes.
+- **Course page:** the chapters, progress per chapter and overall, and a **Continue** button for the next unsolved exercise. Nothing is locked.
+- **Progress:** comes from the existing solved status (§6) and is never stored, so exercises solved earlier already count.
+- **Format:** a version-controlled file, validated at startup. Every slug exists, appears once and matches its chapter's pattern, and the difficulty never goes down inside a chapter.
+
 ---
 
 # Implementation plan
 
 Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: build, test, review the backend diff, open the PR, and update `CLAUDE.md`. Tickets are labelled `v1`, `v2` or `v3`. Phase 12's setup and batches are subtasks of VCP-11.
 
+**Build order** (the phase numbers and version labels stay as they are): after Phase 5, all the exercises come first, then the remaining features, then the final checks.
+
+1. Phase 11 · VCP-8: class-based exercises
+2. Phase 12 · VCP-11: original pattern exercises
+3. Phase 13 · VCP-22: missing NeetCode 150 techniques
+4. Phase 7 · VCP-7: attempt history, which then handles every kind of result from the start
+5. Phase 8 · VCP-21: timed test mode
+6. Phase 14 · VCP-23: solution explanations
+7. Phase 15 · VCP-24: essentials course
+8. Phase 16 · VCP-6: AI tutor
+9. Phase 9 · VCP-10: final checks and documentation, over the finished app
+
 ## v1: the complete app with 51 exercises
 
 ### Phase 0: Project setup · VCP-1
-- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-23, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
+- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-24, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
 - [x] Create the git repository, `.gitignore` and the GitHub repository.
 - [x] Add `.gitattributes` (`* text=auto`, `*.sh text eol=lf`) and `.dockerignore`.
 - [x] Add `.env.example` and a local `.env` (§13).
@@ -643,14 +665,6 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [x] Replace the Docker proxy with a runner service that has two routes, and confirm the app has no socket mounted.
 - [x] Complete the sandbox suite (§15).
 
-### Phase 6: AI tutor (§8) · VCP-6
-- [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
-- [ ] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
-- [ ] The `solution` action and the "Ask AI for a full solution" confirm flow.
-- [ ] Frontend: the **AI tutor** toolbar button and chat drawer (actions, the conversation in Markdown, chat, New conversation, a pending indicator). When `enabled` is false, the button is greyed out (`aria-disabled`, with a tooltip) and a click shows the "not configured" warning popup instead of opening the drawer.
-- [ ] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, every tutor endpoint returning 503 without a provider call when the key is empty, and vitest for the button (greyed out, popup on click, no drawer and no request when disabled; drawer toggles when enabled).
-- [ ] Smoke test with a real key: a hint gives no code, a review covers complexity, and the mock interview asks one question at a time.
-
 ### Phase 7: Attempt history (§11) · VCP-7
 - [ ] Complete `GET /api/attempts` (filters and paging) and `GET /api/attempts/{id}`.
 - [ ] `GET /api/progress?tz=`.
@@ -663,17 +677,15 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [ ] The `timed_runs` table, its migration and repository, with `.claude/rules/database.md` updated in the same commit.
 - [ ] The endpoints to read, start and end a timed test. An accepted Submit within the limit ends the open test as solved.
 - [ ] The best time in the exercise and library responses.
-- [ ] Frontend: Start timed test with the time limit and the recommended time, the countdown, no tutor or Show solution during a test, the result, Get help, Keep going when time runs out, and the best time.
+- [ ] Frontend: Start timed test with the time limit and the recommended time, the countdown, no Show solution during a test, the result, Get help, Keep going when time runs out, and the best time.
 - [ ] Tests: unit, API, integration (best time, over-time tests, one open test, per-user isolation) and vitest (the hidden buttons, the countdown after a reload, Get help, Keep going).
 
 ### Phase 9: End-to-end verification and documentation · VCP-10
-- [ ] Playwright scenarios (§15), and the exercise page check across all 51 exercises.
-- [ ] Run the page check in CI on every PR that touches `exercises/`, `runner/` or `frontend/`.
+- [ ] Playwright scenarios (§15), and the exercise page check across every exercise.
 - [ ] The full check suite passes: backend, frontend and e2e.
 - [ ] A minimal `README.md` covering:
   - prerequisites, `.env` setup, the start and stop scripts, and the URL;
   - the first account and `ALLOW_SIGNUP`, and the password reset command;
-  - enabling the tutor;
   - adding an exercise.
 
 ## v2: core pattern and class-based exercises
@@ -690,14 +702,15 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 - [x] Every exercise sets `pattern` and passes `build_cases.py`, the sandbox suite and the exercise page check. Claude browser-checks 1–2 of them (§15).
 
 ### Phase 11: Class-based exercises (§4, §12) · VCP-8
-- [ ] Catalog: the value, exception and script case union, and script name validation against `exports` and earlier `let` variables.
-- [ ] Harness: script execution (`call`, `args: null`, `then`, `let`, `$ref`, `view`) and serialisation.
-- [ ] Judge: per-step checks, expected and unexpected raises, and the first failing step.
-- [ ] Frontend and tutor: render scripts as Python and highlight the failing step. Extend the sentinel test to scripts.
-- [ ] Importer: script conversion, the extra assertions, the `__class__` expected values, `scripts/exercism_manual/`, and the Phase 11 exercise list.
-- [ ] Re-import, then run the sandbox suite and the exercise page check on every exercise.
-- [ ] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
-- [ ] Tests: script validation, serialisation, `view`, `$ref`, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
+- [x] Catalog: the value, exception and script case union, and a startup check of every script line (§4).
+- [x] Harness: run script lines and report each step.
+- [x] Judge: per-step checks, expected and unexpected raises, and the first failing step.
+- [x] Frontend: render scripts as Python and highlight the failing step.
+- [x] Importer: script conversion, the extra assertions, and the Phase 11 exercise list.
+- [x] Re-import, then run the sandbox suite and the exercise page check on every exercise.
+- [x] Run the exercise page check in CI on every PR that touches `exercises/`, `runner/`, `backend/` or `frontend/` (moved here from Phase 9, to cover the exercises still to come).
+- [x] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
+- [x] Tests: script validation, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
 
 ## v3: original pattern exercises
 
@@ -706,7 +719,7 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 **Setup · VCP-12**
 - [ ] Make the `pattern` field required for every exercise, and add the coverage test.
 - [ ] `exercises/_support/linked_list.py` and `tree.py`, loaded by the harness and validated by the catalog.
-- [ ] Render `$list` and `$tree` values in the UI and in the tutor context.
+- [ ] Render `$list` and `$tree` values in the UI.
 - [ ] Tests: support builders and serialisers (including cycles), the `_` folder skip, and support types end to end in the sandbox.
 - [ ] Extend the authoring scripts and the README workflow to script cases and support types.
 
@@ -730,10 +743,30 @@ Needs the authoring scripts (Phase 10), script cases (Phase 11) and the list and
 - [ ] `docs/neetcode-coverage.md`, and higher per-pattern targets in the coverage test.
 
 ### Phase 14: Solution explanations · VCP-23
-Comes last, once every exercise is written. Batches by pattern, one PR each.
+Comes once every exercise is written. Batches by pattern, one PR each.
 - [ ] An `explanation.md` in every exercise folder, loaded and validated by the catalog: the idea in plain words, the steps of the code, why it is correct, time and space complexity, edge cases and easy mistakes, and other approaches with their trade-offs. All written by us, for the imported exercises too.
 - [ ] Return it from `GET /api/exercises/{slug}/solution` and show it in the solution view only, after its confirm step, because it gives the approach away. It is never sent to the AI tutor.
 - [ ] Tests: every exercise has one, and the exercise page check covers it.
+
+### Phase 15: Essentials course (§17) · VCP-24
+Comes after the solution explanations.
+- [ ] Propose the list of about 50 exercises, and agree it with the owner.
+- [ ] The course file, its validation at startup and the endpoint.
+- [ ] The 18 lessons.
+- [ ] Frontend: the course page with progress and Continue, the lessons, and a link in the header.
+- [ ] Tests: unit (validation), API, vitest, and a Playwright scenario for Continue.
+
+### Phase 16: AI tutor (§8) · VCP-6
+The last feature (it was Phase 6), so that it handles every kind of exercise from the start.
+- [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
+- [ ] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
+- [ ] The `solution` action and the "Ask AI for a full solution" confirm flow.
+- [ ] Frontend: the **AI tutor** toolbar button and chat drawer (actions, the conversation in Markdown, chat, New conversation, a pending indicator). When `enabled` is false, the button is greyed out (`aria-disabled`, with a tooltip) and a click shows the "not configured" warning popup instead of opening the drawer.
+- [ ] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, every tutor endpoint returning 503 without a provider call when the key is empty, and vitest for the button (greyed out, popup on click, no drawer and no request when disabled; drawer toggles when enabled).
+- [ ] Smoke test with a real key: a hint gives no code, a review covers complexity, and the mock interview asks one question at a time.
+- [ ] Show scripts, `$list` and `$tree` values as the UI does, and extend the sentinel test to scripts.
+- [ ] Timed tests: hide the AI tutor button during a test, and bring it back after Get help or Keep going.
+- [ ] The tutor-disabled e2e scenario (§15), and the README section on enabling the tutor.
 
 ### Later
 - [ ] Per-exercise notes and a spaced-repetition review queue.

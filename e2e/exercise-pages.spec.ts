@@ -9,16 +9,18 @@ for (const slug of slugs) {
   test(slug, async ({ page }) => {
     const exercise = JSON.parse(read(slug, "exercise.json"));
     const samples: unknown[] = JSON.parse(read(slug, "samples.json"));
+    // Tall enough for CodeMirror to draw the longest starter, because it only draws what is on screen.
+    await page.setViewportSize({ width: 1280, height: 2400 });
     await page.goto(`/problem/?slug=${slug}`);
 
     await expect(page.getByRole("heading", { level: 1, name: exercise.title, exact: true })).toBeVisible();
     const description = page.getByRole("tabpanel");
     await expect(description.locator(".prompt")).not.toBeEmpty();
-    // Markdown that was not turned into elements.
+    // Markdown or HTML that was not turned into elements.
     expect(await description.locator(".prompt").evaluate((prompt) => {
       const copy = prompt.cloneNode(true) as Element;
       copy.querySelectorAll("code").forEach((code) => code.remove());
-      return copy.textContent?.match(/\*\*|\]\(|\]\[|^\s*#+ |\|\s*-{3}|```/m)?.[0] ?? null;
+      return copy.textContent?.match(/\*\*|\]\(|\]\[|^\s*#+ |\|\s*-{3}|```|<\/?[a-z]+ ?\/?>/m)?.[0] ?? null;
     })).toBeNull();
     for (const image of await description.getByRole("img").all()) await expect(image).toBeVisible();
     for (const example of exercise.examples) {
@@ -42,7 +44,7 @@ for (const slug of slugs) {
 
     // Below the two-column width the page is one long column, so nothing is scrolled away.
     await page.setViewportSize({ width: 960, height: 900 });
-    // CodeMirror only draws what is on screen, and a paste leaves it at the cursor's line.
+    // A paste leaves the editor at the cursor's line.
     const cursorLine = editor(page).locator(".cm-activeLine");
     await cursorLine.scrollIntoViewIfNeeded();
     await expect(cursorLine).toBeInViewport();

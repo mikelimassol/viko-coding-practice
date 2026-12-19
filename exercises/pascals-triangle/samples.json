@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "rows(0)", "expected": []}]},
+  {"script": [{"run": "rows(1)", "expected": [[1]]}]}
+]

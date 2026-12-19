@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "matrix = Matrix('1')"}, {"run": "matrix.row(1)", "expected": [1]}]},
+  {"script": [{"run": "matrix = Matrix('1 2\\n3 4')"}, {"run": "matrix.row(2)", "expected": [3, 4]}]}
+]

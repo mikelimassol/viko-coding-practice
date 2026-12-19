@@ -48,3 +48,7 @@ To raise a `ValueError` with a message, write the message as an argument to the 
 # example when change cannot be made with the coins passed in
 raise ValueError("can't make target with given coins")
 ```
+
+## What the tests expect
+
+- A negative target raises `ValueError("target can't be negative")`.

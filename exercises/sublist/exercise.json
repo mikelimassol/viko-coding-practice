@@ -1,0 +1,40 @@
+{
+  "slug": "sublist",
+  "title": "Sublist",
+  "difficulty": "easy",
+  "topics": [
+    "sliding-window"
+  ],
+  "pattern": "sliding-window",
+  "entrypoint": "sublist",
+  "exports": [
+    "EQUAL",
+    "sublist",
+    "SUBLIST",
+    "SUPERLIST",
+    "UNEQUAL"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "sublist([], []) == EQUAL",
+      "output": "True",
+      "explanation": null
+    },
+    {
+      "input": "sublist([], [1, 2, 3]) == SUBLIST",
+      "output": "True",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 175,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/sublist",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

@@ -1,0 +1,19 @@
+[
+  {"script": [{"run": "garden = Garden('VVCG\\nVVRC')"}, {"run": "garden.plants('Bob')", "expected": ["Clover", "Grass", "Radishes", "Clover"]}]},
+  {"script": [{"run": "garden = Garden('VVCCGG\\nVVCCGG')"}, {"run": "garden.plants('Bob')", "expected": ["Clover", "Clover", "Clover", "Clover"]}]},
+  {"script": [{"run": "garden = Garden('VVCCGG\\nVVCCGG')"}, {"run": "garden.plants('Charlie')", "expected": ["Grass", "Grass", "Grass", "Grass"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Alice')", "expected": ["Violets", "Radishes", "Violets", "Radishes"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Bob')", "expected": ["Clover", "Grass", "Clover", "Clover"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Charlie')", "expected": ["Violets", "Violets", "Clover", "Grass"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('David')", "expected": ["Radishes", "Violets", "Clover", "Radishes"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Eve')", "expected": ["Clover", "Grass", "Radishes", "Grass"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Fred')", "expected": ["Grass", "Clover", "Violets", "Clover"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Ginny')", "expected": ["Clover", "Grass", "Grass", "Clover"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Harriet')", "expected": ["Violets", "Radishes", "Radishes", "Violets"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Ileana')", "expected": ["Grass", "Clover", "Violets", "Clover"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Joseph')", "expected": ["Violets", "Clover", "Violets", "Grass"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Kincaid')", "expected": ["Grass", "Clover", "Clover", "Grass"]}]},
+  {"script": [{"run": "garden = Garden('VRCGVVRVCGGCCGVRGCVCGCGV\\nVRCCCGCRRGVCGCRVVCVGCGCV')"}, {"run": "garden.plants('Larry')", "expected": ["Grass", "Violets", "Clover", "Violets"]}]},
+  {"script": [{"run": "garden = Garden('VCRRGVRG\\nRVGCCGCV', students=['Samantha', 'Patricia', 'Xander', 'Roger'])"}, {"run": "garden.plants('Patricia')", "expected": ["Violets", "Clover", "Radishes", "Violets"]}]},
+  {"script": [{"run": "garden = Garden('VCRRGVRG\\nRVGCCGCV', students=['Samantha', 'Patricia', 'Xander', 'Roger'])"}, {"run": "garden.plants('Xander')", "expected": ["Radishes", "Grass", "Clover", "Violets"]}]}
+]

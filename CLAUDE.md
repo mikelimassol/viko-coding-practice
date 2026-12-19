@@ -16,7 +16,7 @@ Follow the development process and the rules for keeping this file up to date in
 
 ## Implementation status
 
-The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell), the Docker stack and the start and stop scripts. Accounts are built (Phase 2, VCP-3, PR #9): email and password sign-up that closes after the first user, sign-in with a failed-attempt limit, DB-backed sessions, `/login/` and `/signup/`, the signed-out redirect, and `python -m cli reset-password`. The Run and Submit backend is built (Phase 3, VCP-4, PR #10): the exercise catalog, the exercises, attempts and runner API, the `runner/` harness image and the Docker sandbox. The library and workspace UI are built (Phase 4, VCP-19, PR #12): filters and a grouped view at `/`, and at `/problem/?slug=` the prompt, editor, results, autosave, Show solution and a basic Attempts tab, with a Playwright suite in `e2e/`. The first 8 original exercises and the tools for writing more are built (Phase 10, VCP-20, PR #14, done before Phase 5). `exercises/` also holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The sandbox is hardened (Phase 5, VCP-5, PR #15): a supervisor process in the container, a runner service that alone reaches Docker, at most two runs at once, and a syntax check with its own limits. The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
+The foundation is built (Phase 1): `backend/` (app factory, health check, all five tables and their migration), `frontend/` (a static Next.js shell), the Docker stack and the start and stop scripts. Accounts are built (Phase 2, VCP-3, PR #9): email and password sign-up that closes after the first user, sign-in with a failed-attempt limit, DB-backed sessions, `/login/` and `/signup/`, the signed-out redirect, and `python -m cli reset-password`. The Run and Submit backend is built (Phase 3, VCP-4, PR #10): the exercise catalog, the exercises, attempts and runner API, the `runner/` harness image and the Docker sandbox. The library and workspace UI are built (Phase 4, VCP-19, PR #12): filters and a grouped view at `/`, and at `/problem/?slug=` the prompt, editor, results, autosave, Show solution and a basic Attempts tab, with a Playwright suite in `e2e/`. The first 8 original exercises and the tools for writing more are built (Phase 10, VCP-20, PR #14, done before Phase 5). `exercises/` also holds 51 MIT-licensed Exercism exercises imported by `scripts/import_exercism.py` (PLAN.md §12). The sandbox is hardened (Phase 5, VCP-5, PR #15): a supervisor process in the container, a runner service that alone reaches Docker, at most two runs at once, and a syntax check with its own limits. Class-based exercises are built (Phase 11, VCP-8): script cases from the harness to the UI, and 33 more Exercism exercises, 92 in total. The GitHub repository is `mikelimassol/viko-coding-practice`; the Jira project is VCP.
 
 | Version | Phase | Goal | Ticket | Status | PR |
 |---|---|---|---|---|---|
@@ -27,14 +27,15 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v1 | 4 | Library and workspace UI, Show solution button, Playwright and the exercise page check | VCP-19 | Merged | #12 |
 | v2 | 10 | 8 core pattern exercises (heaps, intervals, graphs, sliding window, two pointers) and the authoring scripts | VCP-20 | Merged | #14 |
 | v1 | 5 | Sandbox hardening and limits | VCP-5 | Merged | #15 |
-| v1 | 6 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
 | v1 | 7 | Attempt history: Attempts tab and `/submissions/` page | VCP-7 | Not started | – |
 | v1 | 8 | Timed test mode: your own time limit, no tutor or solution, best time per exercise | VCP-21 | Not started | – |
 | v1 | 9 | E2E verification and README (v1 release) | VCP-10 | Not started | – |
-| v2 | 11 | Class-based exercises: script cases, about 37 more Exercism exercises | VCP-8 | Not started | – |
+| v2 | 11 | Class-based exercises: script cases, 33 more Exercism exercises | VCP-8 | In review | #17 |
 | v3 | 12 | 52 more original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Not started | – |
 | v3 | 13 | 42 original exercises for the NeetCode 150 techniques still missing, in 6 groups | VCP-22 | Not started | – |
 | v3 | 14 | A detailed explanation of every solution, once all exercises are written | VCP-23 | Not started | – |
+| v3 | 15 | Essentials course: about 50 exercises by pattern, easy to hard, with short lessons | VCP-24 | Not started | – |
+| v3 | 16 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
 
 VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises. The 8 core pattern exercises in VCP-20 are different ones, moved up from v3.
 
@@ -57,7 +58,7 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 
 ## Decisions and local setup
 
-- **GitHub Actions** (PR #4): `claude-code-review.yml` reviews every PR on open and on each push, and `claude.yml` answers `@claude` mentions.
+- **GitHub Actions** (PR #4): `claude-code-review.yml` reviews every PR on open and on each push, and `claude.yml` answers `@claude` mentions. `e2e.yml` (VCP-8) runs the whole Playwright suite on PRs that touch the app, the runner or the exercises.
 - **Docker build context:** the repo root, trimmed by `.dockerignore` to `backend/` (without tests), `exercises/` and `frontend/`. A new top-level folder is sent to the build unless it is added there.
 - **Database:** PostgreSQL 17 with SQLAlchemy 2.x and Alembic. Integration tests run against real PostgreSQL through testcontainers; unit and API tests use no database.
 - **Reference project:** the app factory, sessions, migrations setup, Docker files and scripts follow `viko-prelegal` (`~/Workspace/projects/viko-prelegal`).
@@ -66,7 +67,7 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Node image:** Docker Hub can lag behind Node releases, so check that a `node:` tag exists before raising it in the `Dockerfile`.
 - **`.env`:** `LLM_API_KEY` is the OpenAI key copied from `viko-prelegal/.env`. `POSTGRES_PASSWORD` is a fresh random hex value, so it is safe in a URL.
 - **Accounts** (2026-12-17): email and password with DB-backed sessions, modelled on `viko-prelegal`'s VIKO-7. The owner is the only user for now, so sign-up closes once the first account exists (`ALLOW_SIGNUP=true` reopens it), only failed sign-ins are rate limited, and password reset is a CLI command. Every run and submit is stored, and the history shows only submits by default.
-- **Exercises** (2026-12-17): no LeetCode or NeetCode content, because of copyright and LeetCode's terms. VCP-22 uses the NeetCode 150 only as a checklist of techniques, never its text, code or tests. 51 Exercism Python exercises (MIT) are imported by `scripts/import_exercism.py`, which parses the track's tests with `ast` and never runs the clone. Keep `exercises/LICENSE-exercism`. The sandbox suite checks that every reference solution is accepted and every starter rejected. The system `python3` is 3.9, so the script keeps `from __future__ import annotations`.
+- **Exercises** (2026-12-17): no LeetCode or NeetCode content, because of copyright and LeetCode's terms. VCP-22 uses the NeetCode 150 only as a checklist of techniques, never its text, code or tests. 84 Exercism Python exercises (MIT) are imported by `scripts/import_exercism.py`, which parses the track's tests with `ast` and never runs the clone. Keep `exercises/LICENSE-exercism`. The sandbox suite checks that every reference solution is accepted and every starter rejected. The system `python3` is 3.9, so the script keeps `from __future__ import annotations`.
 - **Accounts as built** (VCP-3): a port of `viko-prelegal`'s auth without names, address limits or the Secure cookie (the app is plain HTTP on localhost).
   - Protected feature routers go in the `protected` list in `backend/api/__init__.py`, and a test fails if an `/api` route outside health and auth lacks `get_current_user`.
   - The sign-up lock (`pg_advisory_xact_lock`) makes every sign-up wait its turn, so there is no separate handling for two sign-ups racing on one email.
@@ -75,6 +76,11 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Verifying on a fresh volume without touching yours:** run a second compose project with its own port, using an override file with `ports: !override ["127.0.0.1:8012:8000"]` and `-p <name>`, then `down --volumes` on that project only. `docker compose exec -T app python -m cli reset-password <email>` reads the two passwords from stdin when piped (with a getpass warning).
 - **Frontend tests:** `next/link` drops the trailing slash outside a Next build, so tests match `href` with `/^\/login\/?$/`. There is no `user-event`; tests use `fireEvent`.
 - **Port `127.0.0.1:8002`**, because 8000 is taken by `viko-prelegal` and `pm-app-1`.
+- **Build order** (2026-12-18): all the exercises first (VCP-8, VCP-11, VCP-22), then VCP-7, VCP-21, VCP-23, VCP-24, VCP-6 and finally VCP-10. The owner starts studying only once everything is built, so nothing waits on the features, and history and the tutor can handle every kind of exercise from the start.
+- **Script cases** (VCP-8, 2026-12-18): each step of a class-based test is a line of Python, not structured `call`/`args`/`let` fields, because the tests also use operators, indexing and constants. Later script exercises use the same format (PLAN.md §4).
+  - An `expected` of `null` means `None`; leaving it out means the value is not checked. A case is told apart by its keys (`_case_kind` in `services/models.py`), so a validation error is about the right kind.
+  - The importer is `scripts/import_exercism.py` with `exercism_scripts.py` (tests to steps) and `exercism_fixes.py` (starters and prompts that leave out what only Exercism's test file shows). Never edit an imported exercise by hand, because a re-import replaces it. Run it with `uv run --project backend python -I scripts/import_exercism.py <clone>`; the committed files came from Exercism commit `6a37e9a`.
+  - Left out: the Pascal's Triangle test that expects a `RecursionError`, because it rejects a correct loop.
 - **LLM:** LiteLLM with `model="openai/<LLM_MODEL>"`, `api_base=LLM_BASE_URL` and `api_key=LLM_API_KEY`, so any OpenAI-compatible provider works, OpenRouter included. An empty key disables the tutor only.
 - **Plan review** (2026-12-17): the old Phase 3 was split into a backend (VCP-4) and a UI ticket (VCP-19), and later phases were renumbered. All container settings ship with the first sandbox run. The harness stops at the first timeout, and queue time never counts toward a limit.
 - **Timed test mode** (2026-12-17): its own ticket (VCP-21) after attempt history, because it needs stored results. Practice without a clock stays the default.
@@ -101,7 +107,7 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
   - Results of one run share 512 KB, so large cases should not return large values.
 - **Migration names:** pass constraint names through `op.f()`, or the naming convention adds its `ck_<table>_` prefix twice. `alembic check` does not notice, so the tests compare the exact name.
 - **Known limits of the sandbox** (VCP-4 and VCP-5):
-  - User code can answer its own cases on fd 3, and a thread it leaves running can read a later case's arguments. It gains nothing without the expected outputs; closing it would need a process per case.
+  - User code can answer its own cases on fd 3, and a thread it leaves running can read a later case's arguments. It gains nothing without the expected outputs; closing it would need a process per case. Script lines such as `point == Point(2, 0)` do hold the answer (VCP-8), because only the user's class can compare them.
   - Over 40 requests waiting at once would also hold up the status check. One owner never gets there.
   - A syntax-error attempt whose only fault was a NUL character shows no error message in the history, because NUL is stored as U+FFFD.
   - Not planned: ruff's `D` rules, and ruff and mypy on `runner/`; both are a repo-wide change of their own.

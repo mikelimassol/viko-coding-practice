@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "family_tree = {'Vera': ['Tomoko'], 'Tomoko': ['Aditi']}"}, {"run": "RelativeDistance(family_tree).degree_of_separation('Vera', 'Tomoko')", "expected": 1}]},
+  {"script": [{"run": "family_tree = {'Dalia': ['Olga', 'Yassin']}"}, {"run": "RelativeDistance(family_tree).degree_of_separation('Olga', 'Yassin')", "expected": 1}]}
+]

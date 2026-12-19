@@ -1,0 +1,37 @@
+{
+  "slug": "kindergarten-garden",
+  "title": "Kindergarten Garden",
+  "difficulty": "easy",
+  "topics": [
+    "dictionaries",
+    "strings"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "Garden",
+  "exports": [
+    "Garden"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "garden = Garden('RC\\nGG')\ngarden.plants('Alice')",
+      "output": "['Radishes', 'Clover', 'Grass', 'Grass']",
+      "explanation": null
+    },
+    {
+      "input": "garden = Garden('VC\\nRC')\ngarden.plants('Alice')",
+      "output": "['Violets', 'Clover', 'Radishes', 'Clover']",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 167,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/kindergarten-garden",
+    "license": "MIT",
+    "originalSource": "Exercise by the JumpstartLab team for students at The Turing School of Software and Design.",
+    "originalSourceUrl": "https://www.turing.edu/"
+  }
+}

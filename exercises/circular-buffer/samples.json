@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "buf = CircularBuffer(1)"}, {"run": "buf.write('1')"}, {"run": "buf.read()", "expected": "1"}]},
+  {"script": [{"run": "buf = CircularBuffer(1)"}, {"run": "buf.write('1')"}, {"run": "buf.read()", "expected": "1"}, {"run": "buf.read()", "error": {"type": "BufferEmptyException", "message": "Circular buffer is empty"}}]}
+]

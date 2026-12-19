@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "value, factors = smallest(min_factor=1, max_factor=9)"}, {"run": "value", "expected": 1}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": [[1, 1]]}]},
+  {"script": [{"run": "value, factors = largest(min_factor=1, max_factor=9)"}, {"run": "value", "expected": 9}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": [[1, 9], [3, 3]]}]}
+]

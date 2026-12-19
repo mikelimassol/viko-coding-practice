@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "garden = Garden('RC\\nGG')"}, {"run": "garden.plants('Alice')", "expected": ["Radishes", "Clover", "Grass", "Grass"]}]},
+  {"script": [{"run": "garden = Garden('VC\\nRC')"}, {"run": "garden.plants('Alice')", "expected": ["Violets", "Clover", "Radishes", "Clover"]}]}
+]

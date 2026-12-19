@@ -7,13 +7,45 @@ from typing import (
 
 from services.models import (
     WALL_CLOCK_CAP_SECONDS,
+    Case,
     Exercise,
     Kind,
     RunnerStatus,
     SandboxOutput,
+    ScriptCase,
 )
 
 WALL_CLOCK_SLACK_SECONDS = 3
+
+
+def _case_payload(
+    exercise: Exercise,
+    case: Case,
+) -> dict[str, Any]:
+    """Build what the harness needs to run one case.
+
+    Args:
+        exercise: The exercise.
+        case: The case.
+
+    Returns:
+        ``{script}`` with each line and whether its value is needed, or
+        ``{function, args}``.
+    """
+    if isinstance(case, ScriptCase):
+        return {
+            "script": [
+                {
+                    "run": step.run,
+                    "value": step.checks_value,
+                }
+                for step in case.script
+            ]
+        }
+    return {
+        "function": exercise.function_for(case=case),
+        "args": case.args,
+    }
 
 
 def build_payload(
@@ -29,7 +61,8 @@ def build_payload(
         code: The user's code.
 
     Returns:
-        ``{code, timeLimitMs, support, cases}``, each case ``{index, function, args}``.
+        ``{code, timeLimitMs, support, cases}``, each case ``{index, function, args}``
+        or ``{index, script}``.
     """
     return {
         "code": code,
@@ -38,8 +71,10 @@ def build_payload(
         "cases": [
             {
                 "index": index,
-                "function": exercise.function_for(case=case),
-                "args": case.args,
+                **_case_payload(
+                    exercise=exercise,
+                    case=case,
+                ),
             }
             for index, case in enumerate(exercise.cases(kind=kind))
         ],

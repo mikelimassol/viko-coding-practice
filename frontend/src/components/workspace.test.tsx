@@ -68,6 +68,13 @@ test("shows the prompt, examples, sample cases, attribution and starter", async 
   expect(screen.getByText(/Wikipedia/)).toBeTruthy();
 });
 
+test("shows a class-based sample as lines of Python", async () => {
+  const samples = [{ script: [{ run: "lst = LinkedList()" }, { run: "lst.pop()", expected: null }] }];
+  await open({ [GET]: () => Response.json({ ...EXERCISE, samples }) });
+  expect(screen.getByText("lst = LinkedList()")).toBeTruthy();
+  expect(screen.getByText("lst.pop() # expected None")).toBeTruthy();
+});
+
 test("opens the saved draft, even an empty one", async () => {
   const { code } = await open({ [GET]: () => Response.json({ ...EXERCISE, draft: "" }) });
   expect(code.value).toBe("");

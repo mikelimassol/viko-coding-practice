@@ -1,0 +1,17 @@
+[
+  {"script": [{"run": "Scale('C').interval('MMmMMMm')", "expected": ["C", "D", "E", "F", "G", "A", "B", "C"]}]},
+  {"script": [{"run": "Scale('G').interval('MMmMMMm')", "expected": ["G", "A", "B", "C", "D", "E", "F#", "G"]}]},
+  {"script": [{"run": "Scale('F').interval('MMmMMMm')", "expected": ["F", "G", "A", "Bb", "C", "D", "E", "F"]}]},
+  {"script": [{"run": "Scale('f#').interval('MmMMmMM')", "expected": ["F#", "G#", "A", "B", "C#", "D", "E", "F#"]}]},
+  {"script": [{"run": "Scale('bb').interval('MmMMmMM')", "expected": ["Bb", "C", "Db", "Eb", "F", "Gb", "Ab", "Bb"]}]},
+  {"script": [{"run": "Scale('d').interval('MmMMMmM')", "expected": ["D", "E", "F", "G", "A", "B", "C", "D"]}]},
+  {"script": [{"run": "Scale('Eb').interval('MMmMMmM')", "expected": ["Eb", "F", "G", "Ab", "Bb", "C", "Db", "Eb"]}]},
+  {"script": [{"run": "Scale('a').interval('MMMmMMm')", "expected": ["A", "B", "C#", "D#", "E", "F#", "G#", "A"]}]},
+  {"script": [{"run": "Scale('e').interval('mMMMmMM')", "expected": ["E", "F", "G", "A", "B", "C", "D", "E"]}]},
+  {"script": [{"run": "Scale('g').interval('mMMmMMM')", "expected": ["G", "Ab", "Bb", "C", "Db", "Eb", "F", "G"]}]},
+  {"script": [{"run": "Scale('d').interval('MmMMmAm')", "expected": ["D", "E", "F", "G", "A", "Bb", "Db", "D"]}]},
+  {"script": [{"run": "Scale('C').interval('MmMmMmMm')", "expected": ["C", "D", "D#", "F", "F#", "G#", "A", "B", "C"]}]},
+  {"script": [{"run": "Scale('Db').interval('MMMMMM')", "expected": ["Db", "Eb", "F", "G", "A", "B", "Db"]}]},
+  {"script": [{"run": "Scale('A').interval('MMAMA')", "expected": ["A", "B", "C#", "E", "F#", "A"]}]},
+  {"script": [{"run": "Scale('G').interval('mAMMMmm')", "expected": ["G", "G#", "B", "C#", "D#", "F", "F#", "G"]}]}
+]

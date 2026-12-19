@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "lst = LinkedList()"}, {"run": "lst.push(7)"}, {"run": "lst.pop()", "expected": 7}]},
+  {"script": [{"run": "lst = LinkedList()"}, {"run": "lst.push(11)"}, {"run": "lst.push(13)"}, {"run": "lst.pop()", "expected": 13}, {"run": "lst.pop()", "expected": 11}]}
+]

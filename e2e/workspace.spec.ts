@@ -5,7 +5,7 @@ const SOLUTION = read("binary-search", "solution.py");
 test("a problem goes from the starter to solved, and the draft survives a reload", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Search titles").fill("binary");
-  await page.getByRole("link", { name: "Binary Search" }).click();
+  await page.getByRole("link", { name: "Binary Search", exact: true }).click();
   await expectCode(page, read("binary-search", "starter.py"));
 
   await page.getByRole("button", { name: "Submit" }).click();
@@ -26,7 +26,22 @@ test("a problem goes from the starter to solved, and the draft survives a reload
   await expect(page.getByRole("tabpanel").getByText(/hidden cases passed/)).toBeVisible();
 
   await page.getByRole("link", { name: "Problems" }).click();
-  await expect(page.getByRole("row", { name: /Binary Search/ }).getByText("Solved")).toBeVisible();
+  await expect(page.getByRole("row", { name: /Binary Search(?! Tree)/ }).getByText("Solved")).toBeVisible();
+});
+
+test("a class-based problem marks the step that failed, then is accepted", async ({ page }) => {
+  await page.goto("/problem/?slug=linked-list");
+  await expect(results(page).getByText("lst.pop() # expected 7")).toBeVisible();
+
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  const failed = results(page).locator("[aria-current=step]").first();
+  await expect(failed).toContainText("lst.pop()");
+  await expect(failed).toContainText("Returned None");
+
+  await paste(page, read("linked-list", "solution.py"));
+  await page.getByRole("button", { name: "Submit" }).click();
+  await expect(results(page).getByText("Accepted")).toBeVisible();
+  await expect(results(page).locator("[aria-current=step]")).toHaveCount(0);
 });
 
 test("typing is saved without running", async ({ page }) => {

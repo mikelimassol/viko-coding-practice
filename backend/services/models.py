@@ -5,13 +5,19 @@ from typing import (
     Annotated,
     Any,
     Literal,
+    Self,
 )
 
 from pydantic import (
     AfterValidator,
     BaseModel,
     ConfigDict,
+    Discriminator,
     Field,
+    SerializerFunctionWrapHandler,
+    Tag,
+    model_serializer,
+    model_validator,
 )
 from pydantic.alias_generators import to_camel
 
@@ -261,7 +267,99 @@ class ExceptionCase(CamelModel):
     compare: CompareMode | None = None
 
 
-Case = ValueCase | ExceptionCase
+class ScriptStep(CamelModel):
+    """One line of a script case.
+
+    Attributes:
+        run: A Python expression or statement.
+        expected: The expression's expected value. Left out of the JSON when the
+            step has none, because ``null`` means that None is expected.
+        error: The exception the line must raise, if any.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    run: str
+    expected: Any = None
+    error: ExpectedError | None = None
+
+    @property
+    def checks_value(self) -> bool:
+        """Whether the step has an expected value."""
+        return "expected" in self.model_fields_set
+
+    @model_validator(mode="after")
+    def _check_one_expectation(self) -> Self:
+        """Reject a step that expects both a value and an exception.
+
+        Returns:
+            The step, unchanged.
+
+        Raises:
+            ValueError: If both are set.
+        """
+        if self.checks_value and self.error is not None:
+            raise ValueError("a step can't have both expected and error")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _leave_out_unset(
+        self,
+        handler: SerializerFunctionWrapHandler,
+    ) -> dict[str, Any]:
+        """Leave out the expectations the step doesn't have.
+
+        Args:
+            handler: Pydantic's own serialiser.
+
+        Returns:
+            The step's fields.
+        """
+        data: dict[str, Any] = handler(self)
+        if not self.checks_value:
+            data.pop("expected", None)
+        if self.error is None:
+            data.pop("error", None)
+        return data
+
+
+class ScriptCase(CamelModel):
+    """A case that runs lines of Python in order, for class-based exercises.
+
+    Attributes:
+        script: The steps.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    script: list[ScriptStep] = Field(min_length=1)
+
+
+def _case_kind(case: Any) -> str:
+    """Name the kind of a case, so that an error is about that kind only.
+
+    Args:
+        case: The case as JSON data, or already a model.
+
+    Returns:
+        ``script``, ``exception`` or ``value``.
+    """
+    for field, kind in (("script", "script"), ("error", "exception")):
+        if field in case if isinstance(case, dict) else hasattr(case, field):
+            return kind
+    return "value"
+
+
+SampleCase = Annotated[
+    Annotated[ValueCase, Tag("value")] | Annotated[ScriptCase, Tag("script")],
+    Discriminator(_case_kind),
+]
+Case = Annotated[
+    Annotated[ValueCase, Tag("value")]
+    | Annotated[ExceptionCase, Tag("exception")]
+    | Annotated[ScriptCase, Tag("script")],
+    Discriminator(_case_kind),
+]
 
 
 class Exercise(BaseModel):
@@ -282,7 +380,7 @@ class Exercise(BaseModel):
     prompt: str
     starter: str
     solution: str
-    samples: list[ValueCase]
+    samples: list[SampleCase]
     hidden: list[Case]
 
     def cases(self, kind: Kind) -> list[Case]:
@@ -299,7 +397,7 @@ class Exercise(BaseModel):
             cases.extend(self.hidden)
         return cases
 
-    def function_for(self, case: Case) -> str:
+    def function_for(self, case: ValueCase | ExceptionCase) -> str:
         """Name the function a case calls.
 
         Args:
@@ -346,6 +444,20 @@ class RunError(CamelModel):
     traceback: str
 
 
+class HarnessStep(CamelModel):
+    """One script step's result as the harness reports it.
+
+    Attributes:
+        status: ``ok`` or ``error``.
+        value: The serialised value of an expression.
+        error: The raised exception, if any.
+    """
+
+    status: Literal["ok", "error"]
+    value: Any = None
+    error: RunError | None = None
+
+
 class HarnessResult(CamelModel):
     """One case's result as the harness reports it.
 
@@ -353,6 +465,7 @@ class HarnessResult(CamelModel):
         index: The case's position in the payload.
         status: ``ok``, ``error`` or ``timeout``.
         value: The serialised return value.
+        steps: The steps of a script that finished, in order.
         stdout: Captured user output.
         error: The raised exception, if any.
         duration_ms: How long the case took.
@@ -362,6 +475,7 @@ class HarnessResult(CamelModel):
     index: int
     status: Literal["ok", "error", "timeout"]
     value: Any = None
+    steps: list[HarnessStep] | None = None
     stdout: str = ""
     error: RunError | None = None
     duration_ms: Annotated[
@@ -417,14 +531,29 @@ class RunFailure(CamelModel):
     reason: str | None
 
 
+class StepResult(ScriptStep):
+    """The judged result of one script step, as shown to the user.
+
+    Attributes:
+        status: The step's outcome.
+        actual: The expression's value.
+        raised: The exception it raised, if any.
+    """
+
+    status: CaseStatus
+    actual: Any = None
+    raised: RunError | None = None
+
+
 class SampleResult(CamelModel):
     """The judged result of one sample case, as shown to the user.
 
     Attributes:
         index: The case's position.
         status: The case's outcome.
-        function: The function the case called.
+        function: The function the case called, or None for a script.
         args: The case's arguments.
+        steps: A script's steps, or None for a call.
         expected: The expected value of a value case.
         expected_error: The expected exception of an exception case.
         actual: The returned value.
@@ -435,8 +564,9 @@ class SampleResult(CamelModel):
 
     index: int
     status: CaseStatus
-    function: str
-    args: dict[str, Any]
+    function: str | None = None
+    args: dict[str, Any] = {}
+    steps: list[StepResult] | None = None
     expected: Any = None
     expected_error: ExpectedError | None = None
     actual: Any = None

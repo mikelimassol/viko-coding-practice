@@ -2,13 +2,14 @@
 
 Exercism's Python track and problem specifications are MIT licensed. The importer reads a local
 clone of https://github.com/exercism/python and converts each curated exercise's generated
-unittest file into {args, expected} cases by parsing it with ``ast``. It never imports or runs
-anything from the clone.
+unittest file by parsing it with ``ast``: into {args, expected} cases for a function, or into
+script cases for a class (``exercism_scripts.py``). It never imports or runs anything from the
+clone.
 
-Usage (stdlib only, from the repo root):
+Usage (standard library only, from the repo root):
 
     git clone --depth 1 https://github.com/exercism/python.git /path/to/exercism-python
-    python3 -I scripts/import_exercism.py /path/to/exercism-python
+    uv run --project backend python -I scripts/import_exercism.py /path/to/exercism-python
 
 Re-running overwrites only the curated slugs below. Verify the result with the sandbox suite
 (``uv run --locked pytest -m sandbox`` from backend/), which runs every reference solution
@@ -25,6 +26,12 @@ import shutil
 import sys
 from pathlib import Path
 from typing import Any
+
+# ``python -I`` leaves the script's own folder out of the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from exercism_fixes import DROPPED_TESTS, fixed_prompt, fixed_starter  # noqa: E402
+from exercism_scripts import UnsupportedTest, script_cases  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_COUNT = 2
@@ -88,6 +95,44 @@ CURATED: dict[str, tuple[str, list[str]]] = {
     "forth": ("stack", ["stack", "parsing"]),
 }
 
+# Class-based exercises, and functions whose tests use constants or helpers. Each has its pattern,
+# its topics and the name the exercise is about. Their tests become script cases.
+CLASS_BASED: dict[str, tuple[str, list[str], str]] = {
+    "linked-list": ("linked-lists", ["linked-lists", "design"], "LinkedList"),
+    "simple-linked-list": ("linked-lists", ["linked-lists", "design"], "LinkedList"),
+    "circular-buffer": ("linked-lists", ["queues", "design"], "CircularBuffer"),
+    "binary-search-tree": ("trees", ["trees", "recursion"], "BinarySearchTree"),
+    "zipper": ("trees", ["trees", "design"], "Zipper"),
+    "pov": ("trees", ["trees", "recursion"], "Tree"),
+    "tree-building": ("trees", ["trees", "sorting"], "BuildTree"),
+    "word-search": ("graphs", ["matrix", "strings"], "WordSearch"),
+    "connect": ("graphs", ["graphs", "matrix"], "ConnectGame"),
+    "go-counting": ("graphs", ["graphs", "matrix"], "Board"),
+    "relative-distance": ("graphs", ["graphs", "shortest-paths"], "RelativeDistance"),
+    "dominoes": ("backtracking", ["backtracking", "graphs"], "can_chain"),
+    "custom-set": ("arrays-hashing", ["dictionaries", "design"], "CustomSet"),
+    "high-scores": ("arrays-hashing", ["sorting"], "HighScores"),
+    "grade-school": ("arrays-hashing", ["dictionaries", "sorting", "design"], "School"),
+    "bank-account": ("arrays-hashing", ["design", "simulation"], "BankAccount"),
+    "kindergarten-garden": ("arrays-hashing", ["dictionaries", "strings"], "Garden"),
+    "bowling": ("arrays-hashing", ["simulation", "design"], "BowlingGame"),
+    "scale-generator": ("arrays-hashing", ["strings", "simulation"], "Scale"),
+    "rest-api": ("arrays-hashing", ["dictionaries", "parsing", "design"], "RestAPI"),
+    "phone-number": ("arrays-hashing", ["strings", "parsing"], "PhoneNumber"),
+    "yacht": ("arrays-hashing", ["dictionaries"], "score"),
+    "proverb": ("arrays-hashing", ["strings"], "proverb"),
+    "save-the-cow": ("arrays-hashing", ["strings", "simulation", "design"], "SaveTheCow"),
+    "sublist": ("sliding-window", ["sliding-window"], "sublist"),
+    "pascals-triangle": ("dp-1d", ["dynamic-programming", "math"], "rows"),
+    "allergies": ("bit-manipulation", ["bit-manipulation"], "Allergies"),
+    "queen-attack": ("math-geometry", ["matrix", "math"], "Queen"),
+    "robot-simulator": ("math-geometry", ["simulation"], "Robot"),
+    "clock": ("math-geometry", ["math", "design"], "Clock"),
+    "matrix": ("math-geometry", ["matrix", "parsing"], "Matrix"),
+    "luhn": ("math-geometry", ["math", "strings"], "Luhn"),
+    "palindrome-products": ("math-geometry", ["math"], "largest"),
+}
+
 ASSERT_VALUE = {
     "assertEqual",
     "assertIs",
@@ -96,10 +141,6 @@ ASSERT_VALUE = {
     "assertListEqual",
     "assertDictEqual",
 }
-
-
-class UnsupportedTest(Exception):
-    """A test method that does not fit the {args, expected} case shape."""
 
 
 def to_json(value: object) -> object:
@@ -295,25 +336,23 @@ def call_text(function: str, args: dict[str, object]) -> str:
     return f"{function}({', '.join(repr(value) for value in args.values())})"
 
 
-def build_exercise(
-    track: Path,
-    slug: str,
-    pattern: str,
-    topics: list[str],
-    track_entry: dict,
-    order: int,
-) -> tuple[dict, dict[str, str], list[str]]:
-    """Return (exercise.json, files to write, skipped test names) for one curated exercise."""
-    exercise = track / "exercises" / "practice" / slug
-    config = json.loads((exercise / ".meta" / "config.json").read_text())
-    stub_source = (exercise / config["files"]["solution"][0]).read_text()
-    test_source = (exercise / config["files"]["test"][0]).read_text()
-    example_source = (exercise / config["files"]["example"][0]).read_text()
-    signatures = stub_signatures(stub_source)
+def top_level_names(source: str) -> set[str]:
+    """Name what a stub defines: functions, classes and constants."""
+    names = set()
+    for node in ast.parse(source).body:
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            names.add(node.name)
+        elif isinstance(node, ast.Assign):
+            names.update(target.id for target in node.targets if isinstance(target, ast.Name))
+    return names
 
+
+def function_cases(stub: str, tests: str) -> tuple[list[dict[str, Any]], list[str], str, list[str]]:
+    """Return (cases, exports, entrypoint, skipped test names) for a function-style exercise."""
+    signatures = stub_signatures(stub)
     cases: list[dict[str, Any]] = []
     skipped: list[str] = []
-    for node in ast.parse(test_source).body:
+    for node in ast.parse(tests).body:
         if not isinstance(node, ast.ClassDef):
             continue
         for method in node.body:
@@ -322,14 +361,64 @@ def build_exercise(
                     cases.append(method_case(method, signatures))
                 except UnsupportedTest:
                     skipped.append(method.name)
-
     exports = list(dict.fromkeys(case["function"] for case in cases))
     entrypoint = next(name for name in signatures if name in exports)
     for case in cases:
         if len(exports) == 1:
             del case["function"]
+    return cases, exports, entrypoint, skipped
 
-    value_cases = [case for case in cases if "expected" in case]
+
+def script_exports(stub: str, cases: list[dict[str, Any]]) -> list[str]:
+    """List the stub's names that the scripts use, in the order they first appear."""
+    names = [
+        node.id
+        for case in cases
+        for step in case["script"]
+        for node in ast.walk(ast.parse(step["run"]))
+        if isinstance(node, ast.Name)
+    ]
+    return [name for name in dict.fromkeys(names) if name in top_level_names(stub)]
+
+
+def example(case: dict[str, Any], entrypoint: str) -> dict[str, Any]:
+    """Show a sample case as an example under the prompt."""
+    if "script" in case:
+        checks = [index for index, step in enumerate(case["script"]) if "expected" in step]
+        # Stop at the first check if a later step raises, because an example shows only values.
+        last = checks[0] if any("error" in step for step in case["script"]) else checks[-1]
+        steps = case["script"][: last + 1]
+        shown, output = "\n".join(step["run"] for step in steps), steps[-1]["expected"]
+    else:
+        shown, output = call_text(case.get("function", entrypoint), case["args"]), case["expected"]
+    return {"input": shown, "output": repr(output), "explanation": None}
+
+
+def build_exercise(
+    track: Path,
+    slug: str,
+    pattern: str,
+    topics: list[str],
+    script_entrypoint: str | None,
+    track_entry: dict,
+    order: int,
+) -> tuple[dict, dict[str, str], list[str]]:
+    """Return (exercise.json, files to write, skipped test names) for one curated exercise.
+
+    ``script_entrypoint`` is set for the exercises whose tests become scripts.
+    """
+    exercise = track / "exercises" / "practice" / slug
+    config = json.loads((exercise / ".meta" / "config.json").read_text())
+    stub_source = fixed_starter(slug, (exercise / config["files"]["solution"][0]).read_text())
+    test_source = (exercise / config["files"]["test"][0]).read_text()
+    example_source = (exercise / config["files"]["example"][0]).read_text()
+    if script_entrypoint is None:
+        cases, exports, entrypoint, skipped = function_cases(stub_source, test_source)
+        value_cases = [case for case in cases if "expected" in case]
+    else:
+        cases, skipped = script_cases(slug, test_source, DROPPED_TESTS.get(slug, set()))
+        exports, entrypoint = script_exports(stub_source, cases), script_entrypoint
+        value_cases = [case for case in cases if any("expected" in step for step in case["script"])]
     samples = value_cases[:SAMPLE_COUNT]
     hidden = [case for case in cases if not any(case is sample for sample in samples)]
     if len(samples) < SAMPLE_COUNT or len(hidden) < MIN_HIDDEN:
@@ -341,14 +430,10 @@ def build_exercise(
         for case in cases:
             del case["compare"]
 
-    examples = [
-        {
-            "input": call_text(case.get("function", entrypoint), case["args"]),
-            "output": repr(case["expected"]),
-            "explanation": None,
-        }
-        for case in samples
-    ]
+    examples: list[dict[str, Any]] = []
+    for shown in (example(case, entrypoint) for case in samples):
+        if shown not in examples:
+            examples.append(shown)
     metadata = {
         "slug": slug,
         "title": track_entry["name"],
@@ -371,7 +456,7 @@ def build_exercise(
         },
     }
     files = {
-        "prompt.md": read_docs(exercise),
+        "prompt.md": fixed_prompt(slug, read_docs(exercise)),
         "starter.py": stub_source,
         "solution.py": example_source,
         "samples.json": dump_cases(samples),
@@ -391,15 +476,20 @@ def main() -> None:
     options.dest.mkdir(exist_ok=True)
 
     report = []
-    for index, (slug, (pattern, topics)) in enumerate(CURATED.items()):
+    curated: dict[str, tuple[str, list[str], str | None]] = {
+        **{slug: (pattern, topics, None) for slug, (pattern, topics) in CURATED.items()},
+        **CLASS_BASED,
+    }
+    for index, (slug, (pattern, topics, script_entrypoint)) in enumerate(curated.items()):
         entry = entries[slug]
         if entry.get("status") == "deprecated":
-            raise SystemExit(f"{slug} is deprecated in the Exercism track; remove it from CURATED")
+            raise SystemExit(f"{slug} is deprecated in the Exercism track; remove it from the curated list")
         metadata, files, skipped = build_exercise(
             track=options.track,
             slug=slug,
             pattern=pattern,
             topics=topics,
+            script_entrypoint=script_entrypoint,
             track_entry=entry,
             order=ORDER_START + index,
         )

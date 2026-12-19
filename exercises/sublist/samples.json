@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "sublist([], []) == EQUAL", "expected": true}]},
+  {"script": [{"run": "sublist([], [1, 2, 3]) == SUBLIST", "expected": true}]}
+]

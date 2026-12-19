@@ -46,5 +46,8 @@ def test_builds_an_exercise_the_catalog_accepts(
     )
     assert (report.samples, report.hidden) == (2, 8)
     exercise = load_catalog(root=tmp_path).get(slug="echo")
-    assert [case.args["value"] for case in exercise.samples] == [1, "a"]
-    assert exercise.hidden[-1].args == {"value": "large"}
+    assert [case.model_dump()["args"] for case in exercise.samples] == [
+        {"value": 1},
+        {"value": "a"},
+    ]
+    assert exercise.hidden[-1].model_dump()["args"] == {"value": "large"}

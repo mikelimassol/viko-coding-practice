@@ -20,15 +20,17 @@ from services.models import (
     Exercise,
     ExerciseMeta,
     Pattern,
-    ValueCase,
+    SampleCase,
+    ScriptCase,
 )
+from services.script import check_script
 
 MIN_SAMPLES = 2
 MIN_HIDDEN = 3
 MIN_ORIGINAL_HIDDEN = 8
 
-_SAMPLES = TypeAdapter(list[ValueCase])
-_HIDDEN = TypeAdapter(list[Case])
+_SAMPLES: TypeAdapter[list[SampleCase]] = TypeAdapter(list[SampleCase])
+_HIDDEN: TypeAdapter[list[Case]] = TypeAdapter(list[Case])
 
 
 def defined_names(source: str) -> set[str]:
@@ -255,7 +257,15 @@ def _load_exercise(folder: Path) -> Exercise:
         )
     for path, cases in ((samples_path, samples), (hidden_path, hidden)):
         for index, case in enumerate(cases):
-            if case.function is not None and case.function not in meta.exports:
+            if isinstance(case, ScriptCase):
+                try:
+                    check_script(
+                        case=case,
+                        exports=meta.exports,
+                    )
+                except ValueError as error:
+                    raise CatalogError(f"{path}: case {index}: {error}") from error
+            elif case.function is not None and case.function not in meta.exports:
                 raise CatalogError(
                     f"{path}: case {index}: function {case.function!r} is not exported"
                 )

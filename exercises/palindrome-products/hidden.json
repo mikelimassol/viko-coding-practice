@@ -1,0 +1,13 @@
+[
+  {"script": [{"run": "value, factors = smallest(min_factor=10, max_factor=99)"}, {"run": "value", "expected": 121}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": [[11, 11]]}]},
+  {"script": [{"run": "value, factors = largest(min_factor=10, max_factor=99)"}, {"run": "value", "expected": 9009}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": [[91, 99]]}]},
+  {"script": [{"run": "value, factors = smallest(min_factor=100, max_factor=999)"}, {"run": "value", "expected": 10201}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": [[101, 101]]}]},
+  {"script": [{"run": "value, factors = largest(min_factor=100, max_factor=999)"}, {"run": "value", "expected": 906609}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": [[913, 993]]}]},
+  {"script": [{"run": "value, factors = smallest(min_factor=1000, max_factor=9999)"}, {"run": "value", "expected": 1002001}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": [[1001, 1001]]}]},
+  {"script": [{"run": "value, factors = largest(min_factor=1000, max_factor=9999)"}, {"run": "value", "expected": 99000099}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": [[9901, 9999]]}]},
+  {"script": [{"run": "value, factors = smallest(min_factor=1002, max_factor=1003)"}, {"run": "value", "expected": null}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": []}]},
+  {"script": [{"run": "value, factors = largest(min_factor=15, max_factor=15)"}, {"run": "value", "expected": null}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": []}]},
+  {"script": [{"run": "value, factors = smallest(min_factor=10000, max_factor=1)", "error": {"type": "ValueError", "message": "min must be <= max"}}]},
+  {"script": [{"run": "value, factors = largest(min_factor=2, max_factor=1)", "error": {"type": "ValueError", "message": "min must be <= max"}}]},
+  {"script": [{"run": "value, factors = smallest(min_factor=3215, max_factor=4000)"}, {"run": "value", "expected": 10988901}, {"run": "sorted({tuple(sorted(pair)) for pair in factors})", "expected": [[3297, 3333]]}]}
+]

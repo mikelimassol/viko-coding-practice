@@ -2,7 +2,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { Results } from "./results";
-import { attempt, sample } from "./test-exercise";
+import type { StepResult } from "@/lib/types";
+import { attempt, sample, script } from "./test-exercise";
 
 afterEach(cleanup);
 
@@ -53,4 +54,48 @@ test("summarises the hidden cases by count only", () => {
   render(<Results attempt={attempt({ kind: "submit", verdict: "wrong_answer", hiddenSummary })} />);
   expect(screen.getByText("4 of 9 hidden cases passed")).toBeTruthy();
   expect(screen.getByText("1 wrong answer, 1 timed out, 3 not run. The first failure is hidden case 5.")).toBeTruthy();
+});
+
+test("shows a script as Python and marks only the first step that failed", () => {
+  const steps: StepResult[] = [
+    { run: "lst = LinkedList()", status: "passed", actual: null, raised: null },
+    { run: "lst.pop()", expected: 11, status: "wrong_answer", actual: 7, raised: null },
+    { run: "len(lst)", expected: 0, status: "wrong_answer", actual: 1, raised: null },
+  ];
+  render(<Results attempt={attempt({ verdict: "wrong_answer", sampleResults: [script(steps, "wrong_answer")] })} />);
+  const lines = screen.getAllByRole("listitem");
+  expect(lines.map((line) => line.querySelector("code")?.textContent)).toEqual([
+    "lst = LinkedList()",
+    "lst.pop()  # expected 11",
+    "len(lst)  # expected 0",
+  ]);
+  expect(lines.map((line) => line.getAttribute("aria-current"))).toEqual([null, "step", null]);
+  expect(lines[1].textContent).toContain("Returned 7");
+  expect(screen.queryByText("Call")).toBeNull();
+});
+
+test("shows what a script step raised, with the traceback", () => {
+  const raised = { type: "IndexError", message: "oops", line: 4, traceback: "Traceback: line 4" };
+  const steps: StepResult[] = [{ run: "lst.pop()", expected: 1, status: "runtime_error", actual: null, raised }];
+  render(<Results attempt={attempt({ verdict: "runtime_error", sampleResults: [script(steps, "runtime_error")] })} />);
+  expect(screen.getByRole("listitem").textContent).toContain("IndexError: oops (line 4)");
+  expect(screen.getByText("Traceback: line 4")).toBeTruthy();
+});
+
+test("says when a script step should have raised, or ran out of time", () => {
+  const error = { type: "IndexError", message: null };
+  const missing: StepResult[] = [{ run: "lst.pop()", error, status: "wrong_answer", actual: null, raised: null }];
+  const slow: StepResult[] = [{ run: "lst.pop()", status: "timeout", actual: null, raised: null }];
+  const { rerender } = render(<Results attempt={attempt({ sampleResults: [script(missing, "wrong_answer")] })} />);
+  expect(screen.getByRole("listitem").textContent).toContain("Nothing was raised");
+  rerender(<Results attempt={attempt({ sampleResults: [script(slow, "timeout")] })} />);
+  expect(screen.getByRole("listitem").textContent).toContain("Ran out of time");
+});
+
+test("shows the error when the code failed before the script started", () => {
+  const error = { type: "NameError", message: "x", line: 1, traceback: "" };
+  const steps: StepResult[] = [{ run: "lst.pop()", status: "not_run", actual: null, raised: null }];
+  render(<Results attempt={attempt({ sampleResults: [{ ...script(steps, "runtime_error"), error }] })} />);
+  expect(screen.getByText("NameError: x (line 1)")).toBeTruthy();
+  expect(screen.getByRole("listitem").getAttribute("aria-current")).toBeNull();
 });

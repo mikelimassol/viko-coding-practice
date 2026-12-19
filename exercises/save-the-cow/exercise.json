@@ -1,0 +1,39 @@
+{
+  "slug": "save-the-cow",
+  "title": "Save the Cow",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "simulation",
+    "design"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "SaveTheCow",
+  "exports": [
+    "SaveTheCow",
+    "GameStatus"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "game = SaveTheCow('loot')\ngame.remaining_guesses\ngame.get_status() == GameStatus.ONGOING\ngame.get_masked_word()",
+      "output": "'____'",
+      "explanation": null
+    },
+    {
+      "input": "game = SaveTheCow('loot')\nfor item in ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']: game.guess(item)\ngame.remaining_guesses\ngame.get_status() == GameStatus.LOSE\ngame.get_masked_word()",
+      "output": "'____'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 174,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/save-the-cow",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

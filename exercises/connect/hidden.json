@@ -1,0 +1,12 @@
+[
+  {"script": [{"run": "game = ConnectGame('O')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": "O"}]},
+  {"script": [{"run": "game = ConnectGame('O O O X\\n                X . . X\\n                 X . . X\\n                  X O O O')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": ""}]},
+  {"script": [{"run": "game = ConnectGame('X O . .\\n                O X X X\\n                 O X O .\\n                  . O X .\\n                   X X O O')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": ""}]},
+  {"script": [{"run": "game = ConnectGame('X . . .\\n                . X O .\\n                 O . X O\\n                  . O . X\\n                   . . O .')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": ""}]},
+  {"script": [{"run": "game = ConnectGame('. O . .\\n                O X X X\\n                 O X O .\\n                  X X O X\\n                   . O X .')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": "X"}]},
+  {"script": [{"run": "game = ConnectGame('. . X .\\n                X X . .\\n                 . X X X\\n                  O O O O')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": "X"}]},
+  {"script": [{"run": "game = ConnectGame('. . X X\\n                X X . .\\n                 . X X .\\n                  O O O O')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": "X"}]},
+  {"script": [{"run": "game = ConnectGame('. O . .\\n                O X X X\\n                 O O O .\\n                  X X O X\\n                   . O X .')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": "O"}]},
+  {"script": [{"run": "game = ConnectGame('. X X . .\\n                X . X . X\\n                 . X . X .\\n                  . X X . .\\n                   O O O O O')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": "X"}]},
+  {"script": [{"run": "game = ConnectGame('O X X X X X X X X\\n                O X O O O O O O O\\n                 O X O X X X X X O\\n                  O X O X O O O X O\\n                   O X O X X X O X O\\n                    O X O O O X O X O\\n                     O X X X X X O X O\\n                      O O O O O O O X O\\n                       X X X X X X X X O')"}, {"run": "winner = game.get_winner()"}, {"run": "winner", "expected": "X"}]}
+]

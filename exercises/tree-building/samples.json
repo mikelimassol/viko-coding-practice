@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "records = []"}, {"run": "root = BuildTree(records)"}, {"run": "root", "expected": null}]},
+  {"script": [{"run": "records = [Record(0, 0)]"}, {"run": "root = BuildTree(records)"}, {"run": "root.node_id", "expected": 0}, {"run": "len(root.children)", "expected": 0}]}
+]

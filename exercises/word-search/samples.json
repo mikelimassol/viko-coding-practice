@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "puzzle = WordSearch(['jefblpepre'])"}, {"run": "puzzle.search('clojure')", "expected": null}]},
+  {"script": [{"run": "puzzle = WordSearch(['clojurermt'])"}, {"run": "puzzle.search('clojure') == (Point(0, 0), Point(6, 0))", "expected": true}]}
+]

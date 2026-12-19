@@ -15,6 +15,7 @@ from services.catalog import (
     defined_names,
     load_catalog,
 )
+from services.models import ExceptionCase
 from tests.helpers import write_exercise
 
 VALUE = {"args": {"value": 1}, "expected": 1}
@@ -24,7 +25,7 @@ RAISES = {"args": {"value": 1}, "error": {"type": "ValueError", "message": None}
 def test_loads_every_real_exercise() -> None:
     catalog = load_catalog(root=EXERCISES_DIR)
     sources = [exercise.meta.source for exercise in catalog.all()]
-    assert len([source for source in sources if source]) == 51
+    assert len([source for source in sources if source]) == 84
     assert len([source for source in sources if source is None]) == 8
     assert catalog.get(slug="binary-search").meta.exports == ["find"]
     assert [e.meta.slug for e in catalog.all() if e.meta.pattern is None] == []
@@ -91,7 +92,9 @@ def test_exception_hidden_case_is_accepted(tmp_path: Path) -> None:
     exercise = load_catalog(root=tmp_path).get(slug="echo")
     assert len(exercise.cases(kind="run")) == 2
     assert len(exercise.cases(kind="submit")) == 5
-    assert exercise.function_for(case=exercise.hidden[2]) == "echo"
+    raising = exercise.hidden[2]
+    assert isinstance(raising, ExceptionCase)
+    assert exercise.function_for(case=raising) == "echo"
 
 
 def test_search_filters(tmp_path: Path) -> None:

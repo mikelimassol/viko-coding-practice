@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "school = School()"}, {"run": "school.roster()", "expected": []}]},
+  {"script": [{"run": "school = School()"}, {"run": "school.add_student(name='Aimee', grade=2)"}, {"run": "school.added()", "expected": [true]}]}
+]

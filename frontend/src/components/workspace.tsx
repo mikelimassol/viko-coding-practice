@@ -13,7 +13,7 @@ import { AttemptsTab } from "./attempts-tab";
 import { CodeEditor } from "./code-editor";
 import { Description } from "./description";
 import { Dialog, DialogActions } from "./dialog";
-import { Output, passedText, Results } from "./results";
+import { Output, passedText, Results, ScriptOutput } from "./results";
 import { SolutionDialog } from "./solution-dialog";
 import { Button, ErrorMessage, StatusBadge } from "./ui";
 
@@ -200,8 +200,14 @@ function SampleCases({ exercise }: { exercise: ExerciseDetail }) {
     <div key={index} className="rounded-md border border-line bg-white p-3">
       <h2 className="text-sm font-semibold">Sample {index + 1}</h2>
       <dl className="mt-2 space-y-2">
-        <Output label="Call" text={callText(sample.function ?? exercise.entrypoint, sample.args)} />
-        <Output label="Expected" text={python(sample.expected)} />
+        {"script" in sample ? (
+          <ScriptOutput steps={sample.script} />
+        ) : (
+          <>
+            <Output label="Call" text={callText(sample.function ?? exercise.entrypoint, sample.args)} />
+            <Output label="Expected" text={python(sample.expected)} />
+          </>
+        )}
       </dl>
     </div>
   ));

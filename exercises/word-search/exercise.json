@@ -1,0 +1,38 @@
+{
+  "slug": "word-search",
+  "title": "Word Search",
+  "difficulty": "medium",
+  "topics": [
+    "matrix",
+    "strings"
+  ],
+  "pattern": "graphs",
+  "entrypoint": "WordSearch",
+  "exports": [
+    "WordSearch",
+    "Point"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "puzzle = WordSearch(['jefblpepre'])\npuzzle.search('clojure')",
+      "output": "None",
+      "explanation": null
+    },
+    {
+      "input": "puzzle = WordSearch(['clojurermt'])\npuzzle.search('clojure') == (Point(0, 0), Point(6, 0))",
+      "output": "True",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 158,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/word-search",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

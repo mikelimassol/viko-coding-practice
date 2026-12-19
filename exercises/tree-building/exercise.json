@@ -1,0 +1,38 @@
+{
+  "slug": "tree-building",
+  "title": "Tree Building",
+  "difficulty": "easy",
+  "topics": [
+    "trees",
+    "sorting"
+  ],
+  "pattern": "trees",
+  "entrypoint": "BuildTree",
+  "exports": [
+    "BuildTree",
+    "Record"
+  ],
+  "constraints": [],
+  "examples": [
+    {
+      "input": "records = []\nroot = BuildTree(records)\nroot",
+      "output": "None",
+      "explanation": null
+    },
+    {
+      "input": "records = [Record(0, 0)]\nroot = BuildTree(records)\nroot.node_id\nlen(root.children)",
+      "output": "0",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 2000,
+  "order": 157,
+  "source": {
+    "name": "Exercism",
+    "url": "https://github.com/exercism/python/tree/main/exercises/practice/tree-building",
+    "license": "MIT",
+    "originalSource": null,
+    "originalSourceUrl": null
+  }
+}

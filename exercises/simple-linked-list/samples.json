@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "sut = LinkedList()"}, {"run": "len(sut)", "expected": 0}]},
+  {"script": [{"run": "sut = LinkedList([1])"}, {"run": "len(sut)", "expected": 1}]}
+]

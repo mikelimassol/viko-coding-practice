@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "expected = TreeNode('4', None, None)"}, {"run": "str(BinarySearchTree(['4']).data()) == str(expected)", "expected": true}]},
+  {"script": [{"run": "expected = TreeNode('4', TreeNode('2', None, None), None)"}, {"run": "str(BinarySearchTree(['4', '2']).data()) == str(expected)", "expected": true}]}
+]
