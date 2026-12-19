@@ -1,8 +1,8 @@
 [
+  {"function": "encode", "args": {"numbers": [0]}, "expected": [0]},
   {"function": "encode", "args": {"numbers": [83]}, "expected": [83]},
   {"function": "encode", "args": {"numbers": [127]}, "expected": [127]},
   {"function": "encode", "args": {"numbers": [128]}, "expected": [129, 0]},
-  {"function": "encode", "args": {"numbers": [8192]}, "expected": [192, 0]},
   {"function": "encode", "args": {"numbers": [173]}, "expected": [129, 45]},
   {"function": "encode", "args": {"numbers": [16383]}, "expected": [255, 127]},
   {"function": "encode", "args": {"numbers": [16384]}, "expected": [129, 128, 0]},
@@ -21,7 +21,6 @@
   {"function": "encode", "args": {"numbers": [16384, 1193046]}, "expected": [129, 128, 0, 200, 232, 86]},
   {"function": "encode", "args": {"numbers": [8192, 1193046, 268435455, 0, 16383, 16384]}, "expected": [192, 0, 200, 232, 86, 255, 255, 255, 127, 0, 255, 127, 129, 128, 0]},
   {"function": "decode", "args": {"bytes_": [127]}, "expected": [127]},
-  {"function": "decode", "args": {"bytes_": [192, 0]}, "expected": [8192]},
   {"function": "decode", "args": {"bytes_": [255, 255, 127]}, "expected": [2097151]},
   {"function": "decode", "args": {"bytes_": [129, 128, 128, 0]}, "expected": [2097152]},
   {"function": "decode", "args": {"bytes_": [143, 255, 255, 255, 127]}, "expected": [4294967295]},

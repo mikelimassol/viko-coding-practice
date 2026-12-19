@@ -22,7 +22,7 @@
       "explanation": null
     },
     {
-      "input": "robot = Robot(SOUTH, -1, -1)\nrobot.coordinates\nrobot.direction == SOUTH",
+      "input": "robot = Robot(NORTH, 0, 0)\nrobot.move('R')\nrobot.coordinates\nrobot.direction == EAST",
       "output": "True",
       "explanation": null
     }

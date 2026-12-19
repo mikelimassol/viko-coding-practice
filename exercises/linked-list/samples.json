@@ -1,4 +1,6 @@
 [
   {"script": [{"run": "lst = LinkedList()"}, {"run": "lst.push(7)"}, {"run": "lst.pop()", "expected": 7}]},
-  {"script": [{"run": "lst = LinkedList()"}, {"run": "lst.push(11)"}, {"run": "lst.push(13)"}, {"run": "lst.pop()", "expected": 13}, {"run": "lst.pop()", "expected": 11}]}
+  {"script": [{"run": "lst = LinkedList()"}, {"run": "lst.push(11)"}, {"run": "lst.push(13)"}, {"run": "lst.pop()", "expected": 13}, {"run": "lst.pop()", "expected": 11}]},
+  {"script": [{"run": "lst = LinkedList()"}, {"run": "lst.unshift(23)"}, {"run": "lst.unshift(5)"}, {"run": "lst.shift()", "expected": 5}, {"run": "lst.shift()", "expected": 23}]},
+  {"script": [{"run": "lst = LinkedList()"}, {"run": "lst.push(71)"}, {"run": "lst.push(83)"}, {"run": "lst.push(79)"}, {"run": "lst.delete(83)"}, {"run": "len(lst)", "expected": 2}, {"run": "lst.pop()", "expected": 79}, {"run": "lst.shift()", "expected": 71}]}
 ]

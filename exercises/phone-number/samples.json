@@ -1,4 +1,5 @@
 [
   {"script": [{"run": "number = PhoneNumber('(223) 456-7890').number"}, {"run": "number", "expected": "2234567890"}]},
-  {"script": [{"run": "number = PhoneNumber('223.456.7890').number"}, {"run": "number", "expected": "2234567890"}]}
+  {"script": [{"run": "number = PhoneNumber('223.456.7890').number"}, {"run": "number", "expected": "2234567890"}]},
+  {"script": [{"run": "number = PhoneNumber('2234567890')"}, {"run": "number.pretty()", "expected": "(223)-456-7890"}]}
 ]

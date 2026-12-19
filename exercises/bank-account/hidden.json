@@ -1,6 +1,6 @@
 [
+  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.get_balance()", "expected": 0}]},
   {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(100)"}, {"run": "account.deposit(50)"}, {"run": "account.get_balance()", "expected": 150}]},
-  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(100)"}, {"run": "account.withdraw(75)"}, {"run": "account.get_balance()", "expected": 25}]},
   {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(100)"}, {"run": "account.withdraw(80)"}, {"run": "account.withdraw(20)"}, {"run": "account.get_balance()", "expected": 0}]},
   {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(100)"}, {"run": "account.deposit(110)"}, {"run": "account.withdraw(200)"}, {"run": "account.deposit(60)"}, {"run": "account.withdraw(50)"}, {"run": "account.get_balance()", "expected": 20}]},
   {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.close()"}, {"run": "account.get_balance()", "error": {"type": "ValueError", "message": "account not open"}}]},
@@ -9,8 +9,8 @@
   {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.close()"}, {"run": "account.withdraw(50)", "error": {"type": "ValueError", "message": "account not open"}}]},
   {"script": [{"run": "account = BankAccount()"}, {"run": "account.close()", "error": {"type": "ValueError", "message": "account not open"}}]},
   {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.open()", "error": {"type": "ValueError", "message": "account already open"}}]},
-  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(50)"}, {"run": "account.close()"}, {"run": "account.open()"}, {"run": "account.get_balance()", "expected": 0}]},
   {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(25)"}, {"run": "account.withdraw(50)", "error": {"type": "ValueError", "message": "amount must be less than balance"}}]},
   {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(100)"}, {"run": "account.withdraw(-50)", "error": {"type": "ValueError", "message": "amount must be greater than 0"}}]},
-  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(-50)", "error": {"type": "ValueError", "message": "amount must be greater than 0"}}]}
+  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(-50)", "error": {"type": "ValueError", "message": "amount must be greater than 0"}}]},
+  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(1)"}, {"run": "account.get_balance()", "expected": 1}, {"run": "account.withdraw(1)"}, {"run": "account.get_balance()", "expected": 0}]}
 ]

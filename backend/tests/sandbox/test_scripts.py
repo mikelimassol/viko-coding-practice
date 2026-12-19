@@ -6,7 +6,9 @@ from tests.helpers import (
     JudgeCode,
 )
 
-LINKED_LIST = load_catalog(root=REPO_ROOT / "exercises").get(slug="linked-list")
+_EXERCISE = load_catalog(root=REPO_ROOT / "exercises").get(slug="linked-list")
+# The first two samples use only push and pop.
+LINKED_LIST = _EXERCISE.model_copy(update={"samples": _EXERCISE.samples[:2]})
 
 
 def linked_list(pop: str) -> str:

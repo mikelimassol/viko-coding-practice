@@ -1,4 +1,5 @@
 [
-  {"function": "encode", "args": {"numbers": [0]}, "expected": [0]},
-  {"function": "encode", "args": {"numbers": [64]}, "expected": [64]}
+  {"function": "encode", "args": {"numbers": [64]}, "expected": [64]},
+  {"function": "encode", "args": {"numbers": [8192]}, "expected": [192, 0]},
+  {"function": "decode", "args": {"bytes_": [192, 0]}, "expected": [8192]}
 ]

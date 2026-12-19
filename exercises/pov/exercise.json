@@ -14,13 +14,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "tree = Tree('x')\nexpected = Tree('x')\ntree.from_pov('x') == expected",
+      "input": "tree = Tree('parent', [Tree('x'), Tree('sibling')])\nexpected = Tree('x', [Tree('parent', [Tree('sibling')])])\ntree.from_pov('x') == expected",
       "output": "True",
       "explanation": null
     },
     {
-      "input": "tree = Tree('parent', [Tree('x'), Tree('sibling')])\nexpected = Tree('x', [Tree('parent', [Tree('sibling')])])\ntree.from_pov('x') == expected",
-      "output": "True",
+      "input": "tree = Tree('parent', [Tree('a'), Tree('x'), Tree('b'), Tree('c')])\ntree.path_to('x', 'b')",
+      "output": "['x', 'parent', 'b']",
       "explanation": null
     }
   ],

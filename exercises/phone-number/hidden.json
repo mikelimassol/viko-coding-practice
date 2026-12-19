@@ -16,6 +16,6 @@
   {"script": [{"run": "PhoneNumber('1 (223) 056-7890')", "error": {"type": "ValueError", "message": "exchange code cannot start with zero"}}]},
   {"script": [{"run": "PhoneNumber('1 (223) 156-7890')", "error": {"type": "ValueError", "message": "exchange code cannot start with one"}}]},
   {"script": [{"run": "number = PhoneNumber('2234567890')"}, {"run": "number.area_code", "expected": "223"}]},
-  {"script": [{"run": "number = PhoneNumber('2234567890')"}, {"run": "number.pretty()", "expected": "(223)-456-7890"}]},
-  {"script": [{"run": "number = PhoneNumber('12234567890')"}, {"run": "number.pretty()", "expected": "(223)-456-7890"}]}
+  {"script": [{"run": "number = PhoneNumber('12234567890')"}, {"run": "number.pretty()", "expected": "(223)-456-7890"}]},
+  {"script": [{"run": "PhoneNumber('21234567890')", "error": {"type": "ValueError", "message": "11 digits must start with 1"}}]}
 ]

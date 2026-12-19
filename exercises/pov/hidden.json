@@ -1,4 +1,5 @@
 [
+  {"script": [{"run": "tree = Tree('x')"}, {"run": "expected = Tree('x')"}, {"run": "tree.from_pov('x') == expected", "expected": true}]},
   {"script": [{"run": "tree = Tree('parent', [Tree('a'), Tree('x'), Tree('b'), Tree('c')])"}, {"run": "expected = Tree('x', [Tree('parent', [Tree('a'), Tree('b'), Tree('c')])])"}, {"run": "tree.from_pov('x') == expected", "expected": true}]},
   {"script": [{"run": "tree = Tree('level-0', [Tree('level-1', [Tree('level-2', [Tree('level-3', [Tree('x')])])])])"}, {"run": "expected = Tree('x', [Tree('level-3', [Tree('level-2', [Tree('level-1', [Tree('level-0')])])])])"}, {"run": "tree.from_pov('x') == expected", "expected": true}]},
   {"script": [{"run": "tree = Tree('parent', [Tree('x', [Tree('kid-0'), Tree('kid-1')])])"}, {"run": "expected = Tree('x', [Tree('kid-0'), Tree('kid-1'), Tree('parent')])"}, {"run": "tree.from_pov('x') == expected", "expected": true}]},
@@ -6,7 +7,6 @@
   {"script": [{"run": "tree = Tree('x')"}, {"run": "tree.from_pov('nonexistent')", "error": {"type": "ValueError", "message": "Tree could not be reoriented"}}]},
   {"script": [{"run": "tree = Tree('parent', [Tree('x', [Tree('kid-0'), Tree('kid-1')]), Tree('sibling-0'), Tree('sibling-1')])"}, {"run": "tree.from_pov('nonexistent')", "error": {"type": "ValueError", "message": "Tree could not be reoriented"}}]},
   {"script": [{"run": "tree = Tree('parent', [Tree('x'), Tree('sibling')])"}, {"run": "tree.path_to('x', 'parent')", "expected": ["x", "parent"]}]},
-  {"script": [{"run": "tree = Tree('parent', [Tree('a'), Tree('x'), Tree('b'), Tree('c')])"}, {"run": "tree.path_to('x', 'b')", "expected": ["x", "parent", "b"]}]},
   {"script": [{"run": "tree = Tree('grandparent', [Tree('parent', [Tree('x', [Tree('kid-0'), Tree('kid-1')]), Tree('sibling-0'), Tree('sibling-1')]), Tree('uncle', [Tree('cousin-0'), Tree('cousin-1')])])"}, {"run": "tree.path_to('x', 'cousin-1')", "expected": ["x", "parent", "grandparent", "uncle", "cousin-1"]}]},
   {"script": [{"run": "tree = Tree('grandparent', [Tree('parent', [Tree('x'), Tree('sibling-0'), Tree('sibling-1')])])"}, {"run": "tree.path_to('x', 'sibling-1')", "expected": ["x", "parent", "sibling-1"]}]},
   {"script": [{"run": "tree = Tree('parent', [Tree('a'), Tree('x'), Tree('b'), Tree('c')])"}, {"run": "tree.path_to('a', 'c')", "expected": ["a", "parent", "c"]}]},

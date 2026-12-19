@@ -14,13 +14,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "initial = {'value': 1, 'left': {'value': 2, 'left': None, 'right': {'value': 3, 'left': None, 'right': None}}, 'right': {'value': 4, 'left': None, 'right': None}}\nzipper = Zipper.from_tree(initial)\nresult = zipper.to_tree()\nresult",
-      "output": "{'value': 1, 'left': {'value': 2, 'left': None, 'right': {'value': 3, 'left': None, 'right': None}}, 'right': {'value': 4, 'left': None, 'right': None}}",
+      "input": "initial = {'value': 1, 'left': {'value': 2, 'left': None, 'right': {'value': 3, 'left': None, 'right': None}}, 'right': {'value': 4, 'left': None, 'right': None}}\nzipper = Zipper.from_tree(initial)\nresult = zipper.left().right().value()\nresult",
+      "output": "3",
       "explanation": null
     },
     {
-      "input": "initial = {'value': 1, 'left': {'value': 2, 'left': None, 'right': {'value': 3, 'left': None, 'right': None}}, 'right': {'value': 4, 'left': None, 'right': None}}\nzipper = Zipper.from_tree(initial)\nresult = zipper.left().right().value()\nresult",
-      "output": "3",
+      "input": "initial = {'value': 1, 'left': {'value': 2, 'left': None, 'right': {'value': 3, 'left': None, 'right': None}}, 'right': {'value': 4, 'left': None, 'right': None}}\nzipper = Zipper.from_tree(initial)\nresult = zipper.left().right().up().set_value(5).to_tree()\nresult",
+      "output": "{'value': 1, 'left': {'value': 5, 'left': None, 'right': {'value': 3, 'left': None, 'right': None}}, 'right': {'value': 4, 'left': None, 'right': None}}",
       "explanation": null
     }
   ],

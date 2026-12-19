@@ -5,7 +5,6 @@
   {"function": "encode", "args": {"plain_text": "Testing,1 2 3, testing."}, "expected": "gvhgr mt123 gvhgr mt"},
   {"function": "encode", "args": {"plain_text": "Truth is fiction."}, "expected": "gifgs rhurx grlm"},
   {"function": "encode", "args": {"plain_text": "The quick brown fox jumps over the lazy dog."}, "expected": "gsvjf rxpyi ldmul cqfnk hlevi gsvoz abwlt"},
-  {"function": "decode", "args": {"ciphered_text": "vcvix rhn"}, "expected": "exercism"},
   {"function": "decode", "args": {"ciphered_text": "zmlyh gzxov rhlug vmzhg vkkrm thglm v"}, "expected": "anobstacleisoftenasteppingstone"},
   {"function": "decode", "args": {"ciphered_text": "gvhgr mt123 gvhgr mt"}, "expected": "testing123testing"},
   {"function": "decode", "args": {"ciphered_text": "gsvjf rxpyi ldmul cqfnk hlevi gsvoz abwlt"}, "expected": "thequickbrownfoxjumpsoverthelazydog"},

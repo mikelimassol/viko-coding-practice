@@ -14,13 +14,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "account = BankAccount()\naccount.open()\naccount.get_balance()",
-      "output": "0",
+      "input": "account = BankAccount()\naccount.open()\naccount.deposit(100)\naccount.get_balance()",
+      "output": "100",
       "explanation": null
     },
     {
-      "input": "account = BankAccount()\naccount.open()\naccount.deposit(100)\naccount.get_balance()",
-      "output": "100",
+      "input": "account = BankAccount()\naccount.open()\naccount.deposit(100)\naccount.withdraw(75)\naccount.get_balance()",
+      "output": "25",
       "explanation": null
     }
   ],

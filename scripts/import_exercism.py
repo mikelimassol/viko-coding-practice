@@ -30,11 +30,13 @@ from typing import Any
 # ``python -I`` leaves the script's own folder out of the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from exercism_extra_cases import EXTRA_CASES  # noqa: E402
 from exercism_fixes import DROPPED_TESTS, fixed_prompt, fixed_starter  # noqa: E402
+from exercism_samples import split_cases  # noqa: E402
 from exercism_scripts import UnsupportedTest, script_cases  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SAMPLE_COUNT = 2
+EXAMPLE_COUNT = 2
 MIN_HIDDEN = 3
 ORDER_START = 100
 # Reference solutions for these take over 0.25 s on some cases; leave room for slower attempts.
@@ -414,14 +416,12 @@ def build_exercise(
     example_source = (exercise / config["files"]["example"][0]).read_text()
     if script_entrypoint is None:
         cases, exports, entrypoint, skipped = function_cases(stub_source, test_source)
-        value_cases = [case for case in cases if "expected" in case]
     else:
         cases, skipped = script_cases(slug, test_source, DROPPED_TESTS.get(slug, set()))
         exports, entrypoint = script_exports(stub_source, cases), script_entrypoint
-        value_cases = [case for case in cases if any("expected" in step for step in case["script"])]
-    samples = value_cases[:SAMPLE_COUNT]
-    hidden = [case for case in cases if not any(case is sample for sample in samples)]
-    if len(samples) < SAMPLE_COUNT or len(hidden) < MIN_HIDDEN:
+    samples, hidden = split_cases(slug, cases)
+    hidden += EXTRA_CASES.get(slug, [])
+    if len(hidden) < MIN_HIDDEN:
         raise SystemExit(f"{slug}: too few convertible cases ({len(cases)}, skipped {len(skipped)})")
 
     compare = "exact"
@@ -431,7 +431,7 @@ def build_exercise(
             del case["compare"]
 
     examples: list[dict[str, Any]] = []
-    for shown in (example(case, entrypoint) for case in samples):
+    for shown in (example(case, entrypoint) for case in samples[:EXAMPLE_COUNT]):
         if shown not in examples:
             examples.append(shown)
     metadata = {

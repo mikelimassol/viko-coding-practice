@@ -14,8 +14,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "buf = CircularBuffer(1)\nbuf.write('1')\nbuf.read()",
-      "output": "'1'",
+      "input": "buf = CircularBuffer(2)\nbuf.write('1')\nbuf.write('2')\nbuf.read()\nbuf.read()",
+      "output": "'2'",
+      "explanation": null
+    },
+    {
+      "input": "buf = CircularBuffer(1)\nbuf.write('1')\nbuf.clear()\nbuf.write('2')\nbuf.read()",
+      "output": "'2'",
       "explanation": null
     }
   ],

@@ -1,4 +1,5 @@
 [
-  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.get_balance()", "expected": 0}]},
-  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(100)"}, {"run": "account.get_balance()", "expected": 100}]}
+  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(100)"}, {"run": "account.get_balance()", "expected": 100}]},
+  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(100)"}, {"run": "account.withdraw(75)"}, {"run": "account.get_balance()", "expected": 25}]},
+  {"script": [{"run": "account = BankAccount()"}, {"run": "account.open()"}, {"run": "account.deposit(50)"}, {"run": "account.close()"}, {"run": "account.open()"}, {"run": "account.get_balance()", "expected": 0}]}
 ]
