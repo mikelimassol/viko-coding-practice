@@ -1,0 +1,34 @@
+{
+  "slug": "staircase-steps",
+  "title": "Staircase Steps",
+  "difficulty": "easy",
+  "topics": [
+    "dynamic-programming"
+  ],
+  "pattern": "dp-1d",
+  "entrypoint": "staircase_steps",
+  "exports": [
+    "staircase_steps"
+  ],
+  "constraints": [
+    "1 to 300 stairs",
+    "1 to 5 step sizes, all different, from 1 to 10",
+    "0 to 300 broken stairs, all different, each from 1 to stairs"
+  ],
+  "examples": [
+    {
+      "input": "staircase_steps(4, [1, 2], [])",
+      "output": "5",
+      "explanation": "The ways are 1+1+1+1, 1+1+2, 1+2+1, 2+1+1 and 2+2."
+    },
+    {
+      "input": "staircase_steps(4, [1, 2], [2])",
+      "output": "1",
+      "explanation": "Stair 2 is broken, so the only way is over the stairs 1, 3 and 4."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 13,
+  "source": null
+}

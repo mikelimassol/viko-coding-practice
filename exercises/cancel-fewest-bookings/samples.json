@@ -1,0 +1,4 @@
+[
+  {"args": {"bookings": [[0, 60], [60, 90], [50, 70]], "cleaning": 0}, "expected": 1},
+  {"args": {"bookings": [[0, 60], [60, 90], [100, 120]], "cleaning": 10}, "expected": 1}
+]

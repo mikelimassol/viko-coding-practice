@@ -1,0 +1,4 @@
+[
+  {"args": {"old": "hat", "new": "cart", "insert": 2, "delete": 3, "replace": 4}, "expected": 6},
+  {"args": {"old": "ab", "new": "ac", "insert": 1, "delete": 1, "replace": 5}, "expected": 2}
+]

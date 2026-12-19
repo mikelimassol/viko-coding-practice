@@ -1,0 +1,33 @@
+{
+  "slug": "house-heist-planner",
+  "title": "House Heist Planner",
+  "difficulty": "medium",
+  "topics": [
+    "dynamic-programming"
+  ],
+  "pattern": "dp-1d",
+  "entrypoint": "house_heist_planner",
+  "exports": [
+    "house_heist_planner"
+  ],
+  "constraints": [
+    "0 to 300 houses",
+    "The amounts are whole, from 0 to 1,000"
+  ],
+  "examples": [
+    {
+      "input": "house_heist_planner([6, 1, 2, 9, 4], False)",
+      "output": "15",
+      "explanation": "The raccoons visit the houses with 6 and 9."
+    },
+    {
+      "input": "house_heist_planner([6, 1, 2, 4, 9], True)",
+      "output": "11",
+      "explanation": "In a circle, the first and the last house are neighbours, so 6 + 9 is not possible. The best is 2 + 9."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 13,
+  "source": null
+}

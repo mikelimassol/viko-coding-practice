@@ -33,7 +33,10 @@ ORIGINALS: dict[Pattern, int] = {
     "backtracking": 3,
     "graphs": 4,
     "advanced-graphs": 3,
-    "intervals": 2,
+    "dp-1d": 4,
+    "dp-2d": 4,
+    "greedy": 2,
+    "intervals": 3,
     "bit-manipulation": 1,
 }
 

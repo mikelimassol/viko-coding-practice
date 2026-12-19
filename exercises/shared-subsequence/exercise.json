@@ -1,0 +1,33 @@
+{
+  "slug": "shared-subsequence",
+  "title": "Shared Subsequence",
+  "difficulty": "medium",
+  "topics": [
+    "dynamic-programming"
+  ],
+  "pattern": "dp-2d",
+  "entrypoint": "shared_subsequence",
+  "exports": [
+    "shared_subsequence"
+  ],
+  "constraints": [
+    "0 to 200 songs on each list, with names of lowercase letters",
+    "Every song on a list has a length from 1 to 60 minutes"
+  ],
+  "examples": [
+    {
+      "input": "shared_subsequence(['sun', 'rain', 'moon'], ['rain', 'moon', 'sun'], {'sun': 9, 'rain': 3, 'moon': 4})",
+      "output": "9",
+      "explanation": "Both could keep rain and moon, which is 7 minutes, or only sun, which is 9."
+    },
+    {
+      "input": "shared_subsequence(['sun', 'sun'], ['sun', 'moon', 'sun'], {'sun': 9, 'moon': 4})",
+      "output": "18",
+      "explanation": "Each list has the song twice."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 300,
+  "order": 14,
+  "source": null
+}

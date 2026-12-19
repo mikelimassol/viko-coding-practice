@@ -1,0 +1,33 @@
+{
+  "slug": "fuel-loop",
+  "title": "Fuel Loop",
+  "difficulty": "medium",
+  "topics": [
+    "greedy"
+  ],
+  "pattern": "greedy",
+  "entrypoint": "fuel_loop",
+  "exports": [
+    "fuel_loop"
+  ],
+  "constraints": [
+    "1 to 20,000 stations, and as many roads",
+    "Amounts of fuel are whole litres, from 0 to 20,000"
+  ],
+  "examples": [
+    {
+      "input": "fuel_loop([1, 4, 3], [3, 2, 3])",
+      "output": "1",
+      "explanation": "From station 1, the tank holds 2 litres on arrival at station 2, then 2, and 0 back at station 1."
+    },
+    {
+      "input": "fuel_loop([2, 1], [1, 3])",
+      "output": "None",
+      "explanation": "All stations together have 3 litres, but the round trip takes 4."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 15,
+  "source": null
+}
