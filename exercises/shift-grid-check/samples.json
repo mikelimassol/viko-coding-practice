@@ -1,0 +1,4 @@
+[
+  {"args": {"grid": [["ana", "ben", "", "cleo"], ["cleo", "", "ana", "ben"], ["ben", "ana", "cleo", ""], ["", "cleo", "ben", "ana"]], "height": 2, "width": 2}, "expected": []},
+  {"args": {"grid": [["ana", "", "ben", ""], ["", "ana", "", "dev"], ["cleo", "", "", "dev"], ["", "ben", "", "ben"]], "height": 2, "width": 2}, "expected": ["ana", "ben", "dev"]}
+]

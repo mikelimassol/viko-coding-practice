@@ -1,0 +1,34 @@
+{
+  "slug": "gift-card-pair",
+  "title": "Gift Card Pair",
+  "difficulty": "easy",
+  "topics": [
+    "dictionaries"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "gift_card_pair",
+  "exports": [
+    "gift_card_pair"
+  ],
+  "constraints": [
+    "0 to 20,000 items",
+    "Prices are whole, from 1 to 1,000,000",
+    "The card holds 2 to 2,000,000"
+  ],
+  "examples": [
+    {
+      "input": "gift_card_pair([30, 80, 45, 20, 70, 55], 100)",
+      "output": "[1, 3]",
+      "explanation": "80 + 20 uses up the card, and so does 30 + 70. The item at position 3 comes before the one at position 4."
+    },
+    {
+      "input": "gift_card_pair([50, 60, 20], 100)",
+      "output": "None",
+      "explanation": "There is only one item for 50."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 1,
+  "source": null
+}

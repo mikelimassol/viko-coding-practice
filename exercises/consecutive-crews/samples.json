@@ -1,0 +1,4 @@
+[
+  {"args": {"levels": [4, 2, 3, 3, 5, 4], "size": 3}, "expected": [2, 3]},
+  {"args": {"levels": [1, 2, 3, 5], "size": 2}, "expected": null}
+]
