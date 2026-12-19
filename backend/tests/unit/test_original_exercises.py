@@ -24,9 +24,12 @@ ORIGINALS: dict[Pattern, int] = {
     "arrays-hashing": 2,
     "two-pointers": 4,
     "sliding-window": 3,
+    "stack": 3,
+    "binary-search": 4,
     "heaps": 2,
     "graphs": 2,
     "intervals": 2,
+    "bit-manipulation": 1,
 }
 
 
@@ -122,15 +125,13 @@ def test_examples_are_the_samples(originals: list[Exercise]) -> None:
             )
             for case in exercise.samples
         ]
-        # The examples may use either quote.
         examples = [
-            (
-                example.input.replace('"', "'"),
-                example.output.replace('"', "'"),
-            )
-            for example in exercise.meta.examples
+            (example.input, example.output) for example in exercise.meta.examples
         ]
-        assert examples == samples, exercise.meta.slug
+        # Either quote will do, in the examples and in script lines.
+        assert str(examples).replace('"', "'") == str(samples).replace('"', "'"), (
+            exercise.meta.slug
+        )
 
 
 def test_starters_show_the_support_classes(originals: list[Exercise]) -> None:

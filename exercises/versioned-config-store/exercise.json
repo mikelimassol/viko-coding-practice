@@ -1,0 +1,36 @@
+{
+  "slug": "versioned-config-store",
+  "title": "Versioned Config Store",
+  "difficulty": "medium",
+  "topics": [
+    "binary-search",
+    "dictionaries",
+    "design"
+  ],
+  "pattern": "binary-search",
+  "entrypoint": "VersionedConfigStore",
+  "exports": [
+    "VersionedConfigStore"
+  ],
+  "constraints": [
+    "Up to 40,000 calls",
+    "Keys are non-empty strings, and values are strings or whole numbers, never None",
+    "Times are whole seconds, from 0 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "store = VersionedConfigStore()\nstore.set(\"colour\", \"red\", 10)\nstore.set(\"colour\", \"blue\", 20)\nstore.get(\"colour\", 15)\nstore.get(\"colour\", 20)",
+      "output": "'blue'",
+      "explanation": "At second 15 the colour was still red. From second 20 on, it is blue."
+    },
+    {
+      "input": "store = VersionedConfigStore()\nstore.set(\"limit\", 5, 1)\nstore.delete(\"limit\", 3)\nstore.get(\"limit\", 2)\nstore.get(\"limit\", 3)",
+      "output": "None",
+      "explanation": "The limit was 5 at second 2, and was deleted at second 3."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 5,
+  "source": null
+}

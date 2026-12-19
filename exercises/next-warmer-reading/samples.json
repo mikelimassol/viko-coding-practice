@@ -1,0 +1,4 @@
+[
+  {"args": {"readings": [180, 175, null, 180, 191]}, "expected": [4, 2, null, 1, null]},
+  {"args": {"readings": [50, 40, 30]}, "expected": [null, null, null]}
+]

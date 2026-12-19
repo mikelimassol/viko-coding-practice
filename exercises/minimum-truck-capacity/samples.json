@@ -1,0 +1,4 @@
+[
+  {"args": {"weights": [1, 1, 1, 1, 8, 2], "trips": 2, "slots": 3}, "expected": 11},
+  {"args": {"weights": [5, 5, 5], "trips": 1, "slots": 2}, "expected": null}
+]

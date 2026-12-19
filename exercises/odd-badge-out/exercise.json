@@ -1,0 +1,34 @@
+{
+  "slug": "odd-badge-out",
+  "title": "Odd Badge Out",
+  "difficulty": "easy",
+  "topics": [
+    "bit-manipulation"
+  ],
+  "pattern": "bit-manipulation",
+  "entrypoint": "odd_badge_out",
+  "exports": [
+    "odd_badge_out"
+  ],
+  "constraints": [
+    "0 to 20,000 scans",
+    "Badge numbers are whole, from 1 to 1,000,000",
+    "At most one badge was scanned an odd number of times"
+  ],
+  "examples": [
+    {
+      "input": "odd_badge_out([7, 3, 7, 5, 3])",
+      "output": "5",
+      "explanation": "Badges 7 and 3 came in and went out again."
+    },
+    {
+      "input": "odd_badge_out([4, 4, 4, 4])",
+      "output": "None",
+      "explanation": "Badge 4 came and went twice, so nobody is left."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 18,
+  "source": null
+}
