@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "field = SquarePlotCounter()"}, {"run": "field.add_post(0, 0)"}, {"run": "field.add_post(0, 2)"}, {"run": "field.add_post(2, 0)"}, {"run": "field.add_post(2, 2)"}, {"run": "field.count_plots(0, 0)", "expected": 1}]},
+  {"script": [{"run": "field = SquarePlotCounter()"}, {"run": "field.add_post(1, 4)"}, {"run": "field.add_post(4, 1)"}, {"run": "field.add_post(4, 4)"}, {"run": "field.add_post(1, 7)"}, {"run": "field.add_post(4, 7)"}, {"run": "field.count_plots(1, 1)", "expected": 1}, {"run": "field.remove_post(4, 4)"}, {"run": "field.count_plots(1, 4)", "expected": 0}]}
+]

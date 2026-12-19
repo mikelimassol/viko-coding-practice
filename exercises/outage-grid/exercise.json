@@ -1,0 +1,33 @@
+{
+  "slug": "outage-grid",
+  "title": "Outage Grid",
+  "difficulty": "medium",
+  "topics": [
+    "matrix",
+    "simulation"
+  ],
+  "pattern": "math-geometry",
+  "entrypoint": "outage_grid",
+  "exports": [
+    "outage_grid"
+  ],
+  "constraints": [
+    "1 to 250 rows of 1 to 250 squares, all of the same length"
+  ],
+  "examples": [
+    {
+      "input": "outage_grid([\"..#..\", \"x.#..\", \".....\"])",
+      "output": "['x.#..', 'xx#..', 'x....']",
+      "explanation": "The power cut goes up, down and to the right. The wall stops it there."
+    },
+    {
+      "input": "outage_grid([\"x.\", \"..\"])",
+      "output": "['xx', 'x.']",
+      "explanation": "The square at the bottom right keeps its power. Only the x that was there from the start cuts the power off."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 50,
+  "order": 17,
+  "source": null
+}

@@ -1,0 +1,35 @@
+{
+  "slug": "long-multiplication",
+  "title": "Long Multiplication",
+  "difficulty": "medium",
+  "topics": [
+    "math",
+    "strings",
+    "simulation"
+  ],
+  "pattern": "math-geometry",
+  "entrypoint": "long_multiplication",
+  "exports": [
+    "long_multiplication"
+  ],
+  "constraints": [
+    "Each number has 1 to 300 digits and no zeros at the front, except for zero itself",
+    "digits has 2 to 60 different letters and numerals"
+  ],
+  "examples": [
+    {
+      "input": "long_multiplication(\"12\", \"34\", \"0123456789\")",
+      "output": "'408'",
+      "explanation": "With our own digits, this is 12 * 34."
+    },
+    {
+      "input": "long_multiplication(\"ba\", \"bb\", \"ab\")",
+      "output": "'bba'",
+      "explanation": "a is 0 and b is 1, and they count in twos. ba is 2 and bb is 3, and bba is 6."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 17,
+  "source": null
+}

@@ -1,0 +1,4 @@
+[
+  {"args": {"first": "12", "second": "34", "digits": "0123456789"}, "expected": "408"},
+  {"args": {"first": "ba", "second": "bb", "digits": "ab"}, "expected": "bba"}
+]

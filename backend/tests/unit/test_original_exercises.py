@@ -37,7 +37,8 @@ ORIGINALS: dict[Pattern, int] = {
     "dp-2d": 8,
     "greedy": 7,
     "intervals": 4,
-    "bit-manipulation": 1,
+    "math-geometry": 4,
+    "bit-manipulation": 4,
 }
 
 

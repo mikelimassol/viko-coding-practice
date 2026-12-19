@@ -24,7 +24,7 @@
     {
       "input": "split_hashtag(\"summertimes\", [\"summer\", \"time\", \"times\", \"sum\"])",
       "output": "['summer', 'times']",
-      "explanation": ""
+      "explanation": null
     }
   ],
   "compare": "exact",
