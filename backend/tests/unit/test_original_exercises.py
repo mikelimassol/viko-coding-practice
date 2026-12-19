@@ -27,6 +27,8 @@ ORIGINALS: dict[Pattern, int] = {
     "stack": 3,
     "binary-search": 4,
     "linked-lists": 5,
+    "trees": 7,
+    "tries": 3,
     "heaps": 5,
     "graphs": 2,
     "intervals": 2,

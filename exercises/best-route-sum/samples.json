@@ -1,0 +1,4 @@
+[
+  {"args": {"centre": {"$tree": [4, 9, -2, null, 5, 8, 3]}}, "expected": 24},
+  {"args": {"centre": {"$tree": [-3, 10, -4]}}, "expected": 7}
+]

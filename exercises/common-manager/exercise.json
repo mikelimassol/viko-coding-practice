@@ -1,0 +1,39 @@
+{
+  "slug": "common-manager",
+  "title": "Common Manager",
+  "difficulty": "medium",
+  "topics": [
+    "trees",
+    "recursion"
+  ],
+  "pattern": "trees",
+  "entrypoint": "common_manager",
+  "exports": [
+    "common_manager"
+  ],
+  "support": [
+    "tree"
+  ],
+  "constraints": [
+    "1 to 20,000 people",
+    "The tree is at most 400 levels deep",
+    "Employee numbers are whole, from 1 to 1,000,000, and all different",
+    "`first` and `second` are from 1 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "common_manager(tree [1, 2, 3, 4, 5], 4, 5)",
+      "output": "2",
+      "explanation": "Both 4 and 5 work for 2."
+    },
+    {
+      "input": "common_manager(tree [1, 2, 3, 4, 5], 2, 5)",
+      "output": "1",
+      "explanation": "5 works for 2, but 2 can't approve their own holiday, so it has to be 1."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 7,
+  "source": null
+}

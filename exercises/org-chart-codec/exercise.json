@@ -1,0 +1,39 @@
+{
+  "slug": "org-chart-codec",
+  "title": "Org Chart Codec",
+  "difficulty": "hard",
+  "topics": [
+    "trees",
+    "design",
+    "parsing"
+  ],
+  "pattern": "trees",
+  "entrypoint": "OrgChartCodec",
+  "exports": [
+    "OrgChartCodec"
+  ],
+  "support": [
+    "tree"
+  ],
+  "constraints": [
+    "0 to 20,000 people",
+    "The tree is at most 400 levels deep",
+    "Names are strings of up to 100 characters, and may be empty"
+  ],
+  "examples": [
+    {
+      "input": "chart = TreeNode('Ann', None, TreeNode('Bob, Jr.'))\nOrgChartCodec().decode(OrgChartCodec().encode(chart))",
+      "output": "tree ['Ann', None, 'Bob, Jr.']",
+      "explanation": "Bob is on the right again, and the comma is still part of his name."
+    },
+    {
+      "input": "OrgChartCodec().decode(OrgChartCodec().encode(None))",
+      "output": "None",
+      "explanation": "An empty chart can be sent too."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 500,
+  "order": 7,
+  "source": null
+}

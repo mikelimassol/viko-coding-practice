@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "words = WildcardDictionary()"}, {"run": "words.add('cat')"}, {"run": "words.add('cot')"}, {"run": "words.add('coat')"}, {"run": "words.count('c.t')", "expected": 2}]},
+  {"script": [{"run": "words = WildcardDictionary()"}, {"run": "words.add('sun')"}, {"run": "words.add('sun')"}, {"run": "words.count('su')", "expected": 0}, {"run": "words.count('..n')", "expected": 1}]}
+]

@@ -1,0 +1,39 @@
+{
+  "slug": "best-route-sum",
+  "title": "Best Route Sum",
+  "difficulty": "hard",
+  "topics": [
+    "trees",
+    "recursion",
+    "dynamic-programming"
+  ],
+  "pattern": "trees",
+  "entrypoint": "best_route_sum",
+  "exports": [
+    "best_route_sum"
+  ],
+  "support": [
+    "tree"
+  ],
+  "constraints": [
+    "0 to 20,000 stations",
+    "The tree is at most 400 levels deep",
+    "Profits are whole, from -1,000 to 1,000"
+  ],
+  "examples": [
+    {
+      "input": "best_route_sum(tree [4, 9, -2, None, 5, 8, 3])",
+      "output": "24",
+      "explanation": "The best route is 5, 9, 4, -2, 8. It crosses a station with a loss to reach the 8."
+    },
+    {
+      "input": "best_route_sum(tree [-3, 10, -4])",
+      "output": "7",
+      "explanation": "10 on its own would be more, but a route needs two stations."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 7,
+  "source": null
+}

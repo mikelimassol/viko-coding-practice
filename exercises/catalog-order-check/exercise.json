@@ -1,0 +1,38 @@
+{
+  "slug": "catalog-order-check",
+  "title": "Catalog Order Check",
+  "difficulty": "medium",
+  "topics": [
+    "trees",
+    "recursion"
+  ],
+  "pattern": "trees",
+  "entrypoint": "catalog_order_check",
+  "exports": [
+    "catalog_order_check"
+  ],
+  "support": [
+    "tree"
+  ],
+  "constraints": [
+    "0 to 20,000 products",
+    "The tree is at most 400 levels deep",
+    "Product numbers are whole, from 1 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "catalog_order_check(tree [50, 30, 70, None, 60])",
+      "output": "False",
+      "explanation": "Product 60 is in the left part of 50, but it is higher than 50."
+    },
+    {
+      "input": "catalog_order_check(tree [50, 30, 50])",
+      "output": "True",
+      "explanation": "An equal number may be on the right."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 7,
+  "source": null
+}
