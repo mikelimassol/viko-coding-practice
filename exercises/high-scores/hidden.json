@@ -1,6 +1,5 @@
 [
-  {"script": [{"run": "scores = [40, 100, 70]"}, {"run": "HighScores(scores).personal_best()", "expected": 100}]},
-  {"script": [{"run": "scores = [10, 30, 90, 30, 100, 20, 10, 0, 30, 40, 40, 70, 70]"}, {"run": "HighScores(scores).personal_top_three()", "expected": [100, 90, 70]}]},
+  {"script": [{"run": "scores = [30, 50, 20, 70]"}, {"run": "HighScores(scores).scores", "expected": [30, 50, 20, 70]}]},
   {"script": [{"run": "scores = [20, 10, 30]"}, {"run": "HighScores(scores).personal_top_three()", "expected": [30, 20, 10]}]},
   {"script": [{"run": "scores = [40, 20, 40, 30]"}, {"run": "HighScores(scores).personal_top_three()", "expected": [40, 40, 30]}]},
   {"script": [{"run": "scores = [30, 70]"}, {"run": "HighScores(scores).personal_top_three()", "expected": [70, 30]}]},

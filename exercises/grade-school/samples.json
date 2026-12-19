@@ -1,4 +1,5 @@
 [
-  {"script": [{"run": "school = School()"}, {"run": "school.roster()", "expected": []}]},
-  {"script": [{"run": "school = School()"}, {"run": "school.add_student(name='Aimee', grade=2)"}, {"run": "school.added()", "expected": [true]}]}
+  {"script": [{"run": "school = School()"}, {"run": "school.add_student(name='Blair', grade=2)"}, {"run": "school.add_student(name='James', grade=2)"}, {"run": "school.add_student(name='James', grade=2)"}, {"run": "school.add_student(name='Paul', grade=2)"}, {"run": "school.added()", "expected": [true, true, false, true]}]},
+  {"script": [{"run": "school = School()"}, {"run": "school.add_student(name='Chelsea', grade=3)"}, {"run": "school.add_student(name='Logan', grade=7)"}, {"run": "school.roster()", "expected": ["Chelsea", "Logan"]}]},
+  {"script": [{"run": "school = School()"}, {"run": "school.add_student(name='Franklin', grade=5)"}, {"run": "school.add_student(name='Bradley', grade=5)"}, {"run": "school.add_student(name='Jeff', grade=1)"}, {"run": "school.grade(5)", "expected": ["Bradley", "Franklin"]}]}
 ]

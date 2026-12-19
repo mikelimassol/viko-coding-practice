@@ -14,13 +14,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "sut = LinkedList()\nlen(sut)",
-      "output": "0",
+      "input": "sut = LinkedList([1])\nsut.head().value()",
+      "output": "1",
       "explanation": null
     },
     {
-      "input": "sut = LinkedList([1])\nlen(sut)",
-      "output": "1",
+      "input": "sut = LinkedList()\nsut.push(5)\nlen(sut)\nsut.head().value()",
+      "output": "5",
       "explanation": null
     }
   ],

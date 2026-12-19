@@ -15,13 +15,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "school = School()\nschool.roster()",
-      "output": "[]",
+      "input": "school = School()\nschool.add_student(name='Blair', grade=2)\nschool.add_student(name='James', grade=2)\nschool.add_student(name='James', grade=2)\nschool.add_student(name='Paul', grade=2)\nschool.added()",
+      "output": "[True, True, False, True]",
       "explanation": null
     },
     {
-      "input": "school = School()\nschool.add_student(name='Aimee', grade=2)\nschool.added()",
-      "output": "[True]",
+      "input": "school = School()\nschool.add_student(name='Chelsea', grade=3)\nschool.add_student(name='Logan', grade=7)\nschool.roster()",
+      "output": "['Chelsea', 'Logan']",
       "explanation": null
     }
   ],

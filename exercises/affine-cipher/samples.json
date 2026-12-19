@@ -1,4 +1,5 @@
 [
   {"function": "encode", "args": {"plain_text": "yes", "a": 5, "b": 7}, "expected": "xbt"},
-  {"function": "encode", "args": {"plain_text": "no", "a": 15, "b": 18}, "expected": "fu"}
+  {"function": "encode", "args": {"plain_text": "no", "a": 15, "b": 18}, "expected": "fu"},
+  {"function": "decode", "args": {"ciphered_text": "tytgn fjr", "a": 3, "b": 7}, "expected": "exercism"}
 ]

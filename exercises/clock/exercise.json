@@ -19,8 +19,8 @@
       "explanation": null
     },
     {
-      "input": "repr(Clock(6, 45))",
-      "output": "'Clock(6, 45)'",
+      "input": "str(Clock(25, 0))",
+      "output": "'01:00'",
       "explanation": null
     }
   ],

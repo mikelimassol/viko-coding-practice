@@ -1,5 +1,4 @@
 [
-  {"script": [{"run": "Scale('C').interval('MMmMMMm')", "expected": ["C", "D", "E", "F", "G", "A", "B", "C"]}]},
   {"script": [{"run": "Scale('G').interval('MMmMMMm')", "expected": ["G", "A", "B", "C", "D", "E", "F#", "G"]}]},
   {"script": [{"run": "Scale('F').interval('MMmMMMm')", "expected": ["F", "G", "A", "Bb", "C", "D", "E", "F"]}]},
   {"script": [{"run": "Scale('f#').interval('MmMMmMM')", "expected": ["F#", "G#", "A", "B", "C#", "D", "E", "F#"]}]},

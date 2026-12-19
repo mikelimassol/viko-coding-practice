@@ -1,4 +1,5 @@
 [
-  {"function": "encode", "args": {"string": ""}, "expected": ""},
-  {"function": "encode", "args": {"string": "XYZ"}, "expected": "XYZ"}
+  {"function": "encode", "args": {"string": "XYZ"}, "expected": "XYZ"},
+  {"function": "encode", "args": {"string": "AABBBCCCC"}, "expected": "2A3B4C"},
+  {"function": "decode", "args": {"string": "2A3B4C"}, "expected": "AABBBCCCC"}
 ]

@@ -16,5 +16,11 @@
   {"args": {"number": 987654321123}, "expected": "nine hundred eighty-seven billion six hundred fifty-four million three hundred twenty-one thousand one hundred twenty-three"},
   {"args": {"number": -1}, "error": {"type": "ValueError", "message": "input out of range"}},
   {"args": {"number": 1000000000000}, "error": {"type": "ValueError", "message": "input out of range"}},
-  {"args": {"number": 170}, "expected": "one hundred seventy"}
+  {"args": {"number": 170}, "expected": "one hundred seventy"},
+  {"args": {"number": 40}, "expected": "forty"},
+  {"args": {"number": 51}, "expected": "fifty-one"},
+  {"args": {"number": 62}, "expected": "sixty-two"},
+  {"args": {"number": 73}, "expected": "seventy-three"},
+  {"args": {"number": 80}, "expected": "eighty"},
+  {"args": {"number": 805}, "expected": "eight hundred five"}
 ]

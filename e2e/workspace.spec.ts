@@ -31,7 +31,7 @@ test("a problem goes from the starter to solved, and the draft survives a reload
 
 test("a class-based problem marks the step that failed, then is accepted", async ({ page }) => {
   await page.goto("/problem/?slug=linked-list");
-  await expect(results(page).getByText("lst.pop() # expected 7")).toBeVisible();
+  await expect(results(page).getByText("lst.pop() # expected 7", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Run", exact: true }).click();
   const failed = results(page).locator("[aria-current=step]").first();

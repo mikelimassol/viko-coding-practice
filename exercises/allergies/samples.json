@@ -1,4 +1,5 @@
 [
   {"script": [{"run": "Allergies(0).allergic_to('eggs')", "expected": false}]},
-  {"script": [{"run": "Allergies(1).allergic_to('eggs')", "expected": true}]}
+  {"script": [{"run": "Allergies(1).allergic_to('eggs')", "expected": true}]},
+  {"script": [{"run": "sorted(Allergies(3).lst)", "expected": ["eggs", "peanuts"]}]}
 ]

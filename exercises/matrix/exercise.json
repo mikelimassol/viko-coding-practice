@@ -14,13 +14,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "matrix = Matrix('1')\nmatrix.row(1)",
-      "output": "[1]",
+      "input": "matrix = Matrix('1 2\\n3 4')\nmatrix.row(2)",
+      "output": "[3, 4]",
       "explanation": null
     },
     {
-      "input": "matrix = Matrix('1 2\\n3 4')\nmatrix.row(2)",
-      "output": "[3, 4]",
+      "input": "matrix = Matrix('1 2 3\\n4 5 6\\n7 8 9')\nmatrix.column(3)",
+      "output": "[3, 6, 9]",
       "explanation": null
     }
   ],

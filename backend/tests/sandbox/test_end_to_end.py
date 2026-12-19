@@ -50,8 +50,8 @@ def test_binary_search_through_the_api(client: TestClient) -> None:
     ).json()
     assert solved["verdict"] == "accepted"
     assert solved["hiddenSummary"] == {
-        "total": 9,
-        "passed": 9,
+        "total": 13,
+        "passed": 13,
         "failed": 0,
         "errors": 0,
         "timeouts": 0,

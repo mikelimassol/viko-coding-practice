@@ -113,7 +113,7 @@ exercises/<slug>/
 | `compare` | `exact` (deep equality after a JSON round trip, so a tuple equals a list) or `unordered` (the top-level list is compared as a multiset) |
 | `source` | `null` for original exercises. For imported ones: `{name, url, license, originalSource, originalSourceUrl}`, shown as an attribution line under the prompt. |
 
-**Cases.** `samples.json` and `hidden.json` are JSON arrays with one case per line. There are at least 2 samples, all value cases, and at least 3 hidden cases (8 for original exercises).
+**Cases.** `samples.json` and `hidden.json` are JSON arrays with one case per line. The samples call every function that the starter leaves empty, so Run notices a missing one. There are at least 2 samples, all value cases, and at least 3 hidden cases (8 for original exercises).
 
 | Case | Shape |
 |---|---|
@@ -380,7 +380,8 @@ The target is about 190 exercises across 18 pattern categories:
   - A stub call with literal arguments becomes a case: `assertEqual` and its variants become `expected`, `assertCountEqual` becomes `unordered`, and `assertRaises` becomes `error`.
   - The track's introduction, instructions and Python notes become `prompt.md`, with Exercism-specific fences turned into blockquotes.
   - The stub becomes `starter.py` and `.meta/example.py` becomes `solution.py`.
-  - The first 2 value cases are the samples.
+  - The first 2 tests that expect a value are the samples, unless `scripts/exercism_samples.py` lists others. It does so where the first 2 would leave a function untested.
+  - `scripts/exercism_extra_cases.py` adds our own hidden cases, for mistakes that Exercism's tests accept.
   - The track's 1–10 difficulty maps to easy (1–3), medium (4–6) and hard (7–10).
   - Patterns, topics and time-limit overrides come from the `CURATED` and `TIME_LIMITS_MS` tables in the script.
 - **Re-runs:** re-running rewrites only the curated slugs.
@@ -517,7 +518,7 @@ uv run --locked pytest tests/unit/test_judge.py::test_unordered_compare
 | `tests/unit/` | Catalog validation, comparison modes, exception and script judging, verdict precedence, the hidden summary, serialisation and support types, tutor messages (the sentinel leak test), the syntax pre-check, container settings (against a fake Docker client), auth helpers and the limiter, and pattern coverage |
 | `tests/api/` | Every route's contract with stubbed services. No hidden data in any response. 503 when unavailable, and 401 without a session. Every OpenAPI property is camelCase. Accounts: the sign-up gate, the same 401 for a wrong password and an unknown email, and 429 with `Retry-After`. |
 | `tests/integration/` | Real migrated PostgreSQL: sessions (expiry, revocation, cascade), concurrent first sign-up, drafts, attempts, history paging and filters, status and progress (a streak across time zones), the tutor thread, and per-user isolation. The migration round trip (`upgrade head`, `downgrade base`, `upgrade head`) and a clean `alembic check`. |
-| `tests/sandbox/` | The real runner image: every `solution.py` is accepted and every `starter.py` rejected. Timeouts with cleanup, a memory bomb, a fork bomb, no network, non-root, no secrets in the environment, no socket and no exercise files, a read-only root, output truncation, results that can't be forged on stdout, and script state, mid-script raises and script timeouts. |
+| `tests/sandbox/` | The real runner image: every `solution.py` is accepted and every `starter.py` rejected, the samples call every function the user has to write, and Run fails when one is emptied in `solution.py`. Timeouts with cleanup, a memory bomb, a fork bomb, no network, non-root, no secrets in the environment, no socket and no exercise files, a read-only root, output truncation, results that can't be forged on stdout, and script state, mid-script raises and script timeouts. |
 
 **Frontend:** `npm run lint`, `npm run test` (vitest) and `npm run build`.
 
@@ -711,6 +712,11 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 - [x] Run the exercise page check in CI on every PR that touches `exercises/`, `runner/`, `backend/` or `frontend/` (moved here from Phase 9, to cover the exercises still to come).
 - [x] Claude browser check of the first script-case exercise, and of any exercise the page check flags (§15).
 - [x] Tests: script validation, judge steps, state across steps, a mid-script raise, a script timeout, and tampering with the serialiser.
+
+### Exercise tests cover every function (§4, §12) · VCP-25
+- [x] Samples that reach every function the user has to write (`scripts/exercism_samples.py`).
+- [x] Our own hidden cases for mistakes that Exercism's tests accept (`scripts/exercism_extra_cases.py`).
+- [x] A sandbox test that the samples call each function, and that Run fails when it is empty. It covers new exercises too.
 
 ## v3: original pattern exercises
 

@@ -10,5 +10,7 @@
   {"script": [{"run": "Queen(2, 2).can_attack(Queen(1, 1))", "expected": true}]},
   {"script": [{"run": "Queen(1, 7).can_attack(Queen(0, 6))", "expected": true}]},
   {"script": [{"run": "Queen(4, 1).can_attack(Queen(2, 5))", "expected": false}]},
-  {"script": [{"run": "Queen(2, 2).can_attack(Queen(2, 2))", "error": {"type": "ValueError", "message": "Invalid queen position: both queens in the same square"}}]}
+  {"script": [{"run": "Queen(2, 2).can_attack(Queen(2, 2))", "error": {"type": "ValueError", "message": "Invalid queen position: both queens in the same square"}}]},
+  {"script": [{"run": "Queen(0, 0).can_attack(Queen(7, 7))", "expected": true}]},
+  {"script": [{"run": "Queen(0, 7).can_attack(Queen(7, 1))", "expected": false}]}
 ]

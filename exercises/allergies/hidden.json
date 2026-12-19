@@ -41,7 +41,6 @@
   {"script": [{"run": "Allergies(1).lst", "expected": ["eggs"]}]},
   {"script": [{"run": "Allergies(2).lst", "expected": ["peanuts"]}]},
   {"script": [{"run": "Allergies(8).lst", "expected": ["strawberries"]}]},
-  {"script": [{"run": "sorted(Allergies(3).lst)", "expected": ["eggs", "peanuts"]}]},
   {"script": [{"run": "sorted(Allergies(5).lst)", "expected": ["eggs", "shellfish"]}]},
   {"script": [{"run": "sorted(Allergies(248).lst)", "expected": ["cats", "chocolate", "pollen", "strawberries", "tomatoes"]}]},
   {"script": [{"run": "sorted(Allergies(255).lst)", "expected": ["cats", "chocolate", "eggs", "peanuts", "pollen", "shellfish", "strawberries", "tomatoes"]}]},

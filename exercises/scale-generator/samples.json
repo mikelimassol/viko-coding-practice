@@ -1,4 +1,5 @@
 [
   {"script": [{"run": "Scale('C').chromatic()", "expected": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]}]},
-  {"script": [{"run": "Scale('F').chromatic()", "expected": ["F", "Gb", "G", "Ab", "A", "Bb", "B", "C", "Db", "D", "Eb", "E"]}]}
+  {"script": [{"run": "Scale('F').chromatic()", "expected": ["F", "Gb", "G", "Ab", "A", "Bb", "B", "C", "Db", "D", "Eb", "E"]}]},
+  {"script": [{"run": "Scale('C').interval('MMmMMMm')", "expected": ["C", "D", "E", "F", "G", "A", "B", "C"]}]}
 ]

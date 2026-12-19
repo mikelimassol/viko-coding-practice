@@ -33,5 +33,6 @@
   {"args": {"hands": ["KS AH AS AD AC", "4H AH 3H 2H 5H"]}, "expected": ["4H AH 3H 2H 5H"]},
   {"args": {"hands": ["2C AC QC 10C KC", "QH KH AH 2H 3H"]}, "expected": ["2C AC QC 10C KC"]},
   {"args": {"hands": ["4H 6H 7H 8H 5H", "5S 7S 8S 9S 6S"]}, "expected": ["5S 7S 8S 9S 6S"]},
-  {"args": {"hands": ["2H 3H 4H 5H 6H", "4D AD 3D 2D 5D"]}, "expected": ["2H 3H 4H 5H 6H"]}
+  {"args": {"hands": ["2H 3H 4H 5H 6H", "4D AD 3D 2D 5D"]}, "expected": ["2H 3H 4H 5H 6H"]},
+  {"args": {"hands": ["AS AH AC 8D 4H", "3S 4D 2S 6D 5C"]}, "expected": ["3S 4D 2S 6D 5C"]}
 ]

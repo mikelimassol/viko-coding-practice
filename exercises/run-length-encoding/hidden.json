@@ -1,11 +1,10 @@
 [
-  {"function": "encode", "args": {"string": "AABBBCCCC"}, "expected": "2A3B4C"},
+  {"function": "encode", "args": {"string": ""}, "expected": ""},
   {"function": "encode", "args": {"string": "WWWWWWWWWWWWBWWWWWWWWWWWWBBBWWWWWWWWWWWWWWWWWWWWWWWWB"}, "expected": "12WB12W3B24WB"},
   {"function": "encode", "args": {"string": "  hsqq qww  "}, "expected": "2 hs2q q2w2 "},
   {"function": "encode", "args": {"string": "aabbbcccc"}, "expected": "2a3b4c"},
   {"function": "decode", "args": {"string": ""}, "expected": ""},
   {"function": "decode", "args": {"string": "XYZ"}, "expected": "XYZ"},
-  {"function": "decode", "args": {"string": "2A3B4C"}, "expected": "AABBBCCCC"},
   {"function": "decode", "args": {"string": "12WB12W3B24WB"}, "expected": "WWWWWWWWWWWWBWWWWWWWWWWWWBBBWWWWWWWWWWWWWWWWWWWWWWWWB"},
   {"function": "decode", "args": {"string": "2 hs2q q2w2 "}, "expected": "  hsqq qww  "},
   {"function": "decode", "args": {"string": "2a3b4c"}, "expected": "aabbbcccc"}

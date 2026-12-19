@@ -15,12 +15,12 @@
   "constraints": [],
   "examples": [
     {
-      "input": "expected = TreeNode('4', None, None)\nstr(BinarySearchTree(['4']).data()) == str(expected)",
+      "input": "expected = TreeNode('4', TreeNode('2', None, None), None)\nstr(BinarySearchTree(['4', '2']).data()) == str(expected)",
       "output": "True",
       "explanation": null
     },
     {
-      "input": "expected = TreeNode('4', TreeNode('2', None, None), None)\nstr(BinarySearchTree(['4', '2']).data()) == str(expected)",
+      "input": "expected = TreeNode('4', None, TreeNode('5', None, None))\nstr(BinarySearchTree(['4', '5']).data()) == str(expected)",
       "output": "True",
       "explanation": null
     }

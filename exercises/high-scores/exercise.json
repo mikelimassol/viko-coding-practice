@@ -13,13 +13,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "scores = [30, 50, 20, 70]\nHighScores(scores).scores",
-      "output": "[30, 50, 20, 70]",
+      "input": "scores = [100, 0, 90, 30]\nHighScores(scores).latest()",
+      "output": "30",
       "explanation": null
     },
     {
-      "input": "scores = [100, 0, 90, 30]\nHighScores(scores).latest()",
-      "output": "30",
+      "input": "scores = [40, 100, 70]\nHighScores(scores).personal_best()",
+      "output": "100",
       "explanation": null
     }
   ],

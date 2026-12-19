@@ -17,5 +17,6 @@
   {"args": {"isbn": "134456729"}, "expected": false},
   {"args": {"isbn": "3132P34035"}, "expected": false},
   {"args": {"isbn": "3598P215088"}, "expected": false},
-  {"args": {"isbn": "98245726788"}, "expected": false}
+  {"args": {"isbn": "98245726788"}, "expected": false},
+  {"args": {"isbn": "0-13-110362-8"}, "expected": true}
 ]

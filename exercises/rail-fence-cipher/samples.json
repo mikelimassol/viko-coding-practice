@@ -1,4 +1,5 @@
 [
   {"function": "encode", "args": {"message": "XOXOXOXOXOXOXOXOXO", "rails": 2}, "expected": "XXXXXXXXXOOOOOOOOO"},
-  {"function": "encode", "args": {"message": "WEAREDISCOVEREDFLEEATONCE", "rails": 3}, "expected": "WECRLTEERDSOEEFEAOCAIVDEN"}
+  {"function": "encode", "args": {"message": "WEAREDISCOVEREDFLEEATONCE", "rails": 3}, "expected": "WECRLTEERDSOEEFEAOCAIVDEN"},
+  {"function": "decode", "args": {"encoded_message": "EIEXMSMESAORIWSCE", "rails": 5}, "expected": "EXERCISMISAWESOME"}
 ]

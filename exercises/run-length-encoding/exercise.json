@@ -14,13 +14,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "encode('')",
-      "output": "''",
+      "input": "encode('XYZ')",
+      "output": "'XYZ'",
       "explanation": null
     },
     {
-      "input": "encode('XYZ')",
-      "output": "'XYZ'",
+      "input": "encode('AABBBCCCC')",
+      "output": "'2A3B4C'",
       "explanation": null
     }
   ],

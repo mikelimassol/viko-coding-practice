@@ -6,6 +6,5 @@
   {"script": [{"run": "board = Board(['  B  ', ' B B ', 'B W B', ' W W ', '  W  '])"}, {"run": "board.territory(x=1, y=-1)", "error": {"type": "ValueError", "message": "Invalid coordinate"}}]},
   {"script": [{"run": "board = Board(['  B  ', ' B B ', 'B W B', ' W W ', '  W  '])"}, {"run": "board.territory(x=1, y=5)", "error": {"type": "ValueError", "message": "Invalid coordinate"}}]},
   {"script": [{"run": "board = Board([' '])"}, {"run": "territories = board.territories()"}, {"run": "territories[BLACK]", "expected": []}, {"run": "territories[WHITE]", "expected": []}, {"run": "territories[NONE]", "expected": [[0, 0]]}]},
-  {"script": [{"run": "board = Board([' BW ', ' BW '])"}, {"run": "territories = board.territories()"}, {"run": "territories[BLACK]", "expected": [[0, 0], [0, 1]]}, {"run": "territories[WHITE]", "expected": [[3, 0], [3, 1]]}, {"run": "territories[NONE]", "expected": []}]},
   {"script": [{"run": "board = Board([' B '])"}, {"run": "territories = board.territories()"}, {"run": "territories[BLACK]", "expected": [[0, 0], [2, 0]]}, {"run": "territories[WHITE]", "expected": []}, {"run": "territories[NONE]", "expected": []}]}
 ]

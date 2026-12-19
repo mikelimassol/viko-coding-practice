@@ -14,13 +14,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "sut = CustomSet()\nsut.isempty()",
-      "output": "True",
+      "input": "sut = CustomSet([1])\nsut.isempty()",
+      "output": "False",
       "explanation": null
     },
     {
-      "input": "sut = CustomSet([1])\nsut.isempty()",
-      "output": "False",
+      "input": "sut = CustomSet([1, 2, 3])\n1 in sut",
+      "output": "True",
       "explanation": null
     }
   ],

@@ -29,7 +29,7 @@ Needs Docker, [uv](https://docs.astral.sh/uv/) and the runner image, which the s
    uv run --locked --project backend python scripts/build_cases.py top-k-tags
    ```
 
-   Keep each large case well under 512 KB, inputs and results included. The script checks that both solutions agree on the samples and small cases, that `brute.py` times out on every large case, and that `solution.py` takes at most a fifth of the time limit.
+   Keep each large case well under 512 KB, inputs and results included. The script checks that both solutions agree on the samples and small cases, that `brute.py` times out on every large case, and that `solution.py` takes at most a fifth of the time limit. The samples must call every function you ask for, which the next step checks.
 
 4. Test it in the sandbox and in the browser:
 

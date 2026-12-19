@@ -14,13 +14,13 @@
   "constraints": [],
   "examples": [
     {
-      "input": "encode([0])",
-      "output": "[0]",
+      "input": "encode([64])",
+      "output": "[64]",
       "explanation": null
     },
     {
-      "input": "encode([64])",
-      "output": "[64]",
+      "input": "encode([8192])",
+      "output": "[192, 0]",
       "explanation": null
     }
   ],

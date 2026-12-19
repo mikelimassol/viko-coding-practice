@@ -1,4 +1,5 @@
 [
   {"function": "encode", "args": {"plain_text": "yes"}, "expected": "bvh"},
-  {"function": "encode", "args": {"plain_text": "no"}, "expected": "ml"}
+  {"function": "encode", "args": {"plain_text": "no"}, "expected": "ml"},
+  {"function": "decode", "args": {"ciphered_text": "vcvix rhn"}, "expected": "exercism"}
 ]
