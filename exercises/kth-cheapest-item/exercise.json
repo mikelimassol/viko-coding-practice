@@ -1,0 +1,38 @@
+{
+  "slug": "kth-cheapest-item",
+  "title": "Kth Cheapest Item",
+  "difficulty": "easy",
+  "topics": [
+    "trees"
+  ],
+  "pattern": "trees",
+  "entrypoint": "kth_cheapest_item",
+  "exports": [
+    "kth_cheapest_item"
+  ],
+  "support": [
+    "tree"
+  ],
+  "constraints": [
+    "0 to 20,000 items",
+    "The tree is at most 400 levels deep",
+    "Prices are whole cents, from 1 to 1,000,000",
+    "0 to 1,000 ranks, each from 1 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "kth_cheapest_item(tree [40, 20, 60, 10, 30], [1, 4, 6])",
+      "output": "[10, 40, None]",
+      "explanation": "In order, the prices are 10, 20, 30, 40 and 60. There is no sixth item."
+    },
+    {
+      "input": "kth_cheapest_item(tree [5, 3, 5], [3, 2])",
+      "output": "[5, 5]",
+      "explanation": "Two items cost 5 cents, and each has its own rank."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 300,
+  "order": 7,
+  "source": null
+}

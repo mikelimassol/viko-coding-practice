@@ -1,0 +1,38 @@
+{
+  "slug": "org-chart-levels",
+  "title": "Org Chart Levels",
+  "difficulty": "easy",
+  "topics": [
+    "trees",
+    "queues"
+  ],
+  "pattern": "trees",
+  "entrypoint": "org_chart_levels",
+  "exports": [
+    "org_chart_levels"
+  ],
+  "support": [
+    "tree"
+  ],
+  "constraints": [
+    "0 to 20,000 positions",
+    "The tree is at most 400 levels deep",
+    "Employee numbers are whole, from 1 to 1,000,000, and 0 marks a vacant position"
+  ],
+  "examples": [
+    {
+      "input": "org_chart_levels(tree [10, 20, 0, None, 40, 50])",
+      "output": "[[10], [20], [40, 50]]",
+      "explanation": "The right position on level 2 is vacant, but the person below it, 50, is on the chart."
+    },
+    {
+      "input": "org_chart_levels(tree [7, 0, None, 9])",
+      "output": "[[7], [], [9]]",
+      "explanation": "Nobody works on level 2 at the moment."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 120,
+  "order": 7,
+  "source": null
+}

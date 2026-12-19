@@ -1,0 +1,4 @@
+[
+  {"args": {"grid": ["cat", "xro", "dew"], "words": ["crew", "cod", "tore", "two"]}, "expected": ["crew", "tore"]},
+  {"args": {"grid": ["ab"], "words": ["aba", "ba"]}, "expected": ["ba"]}
+]

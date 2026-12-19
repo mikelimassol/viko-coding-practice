@@ -1,0 +1,36 @@
+{
+  "slug": "autocomplete-index",
+  "title": "Autocomplete Index",
+  "difficulty": "hard",
+  "topics": [
+    "tries",
+    "design",
+    "strings"
+  ],
+  "pattern": "tries",
+  "entrypoint": "AutocompleteIndex",
+  "exports": [
+    "AutocompleteIndex"
+  ],
+  "constraints": [
+    "Up to 20,000 calls of each method",
+    "Searches have 1 to 30 characters, lowercase letters and spaces",
+    "A prefix has 0 to 30 of these characters"
+  ],
+  "examples": [
+    {
+      "input": "index = AutocompleteIndex()\nindex.record('paris')\nindex.record('park')\nindex.record('park')\nindex.suggest('pa')",
+      "output": "['park', 'paris']",
+      "explanation": "People searched for park twice."
+    },
+    {
+      "input": "index = AutocompleteIndex()\nindex.record('tea')\nindex.record('ten')\nindex.record('tent')\nindex.record('team')\nindex.suggest('te')",
+      "output": "['tea', 'team', 'ten']",
+      "explanation": "All four were searched once, so the alphabet decides, and only three are shown."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 1000,
+  "order": 8,
+  "source": null
+}

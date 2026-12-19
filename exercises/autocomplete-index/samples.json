@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "index = AutocompleteIndex()"}, {"run": "index.record('paris')"}, {"run": "index.record('park')"}, {"run": "index.record('park')"}, {"run": "index.suggest('pa')", "expected": ["park", "paris"]}]},
+  {"script": [{"run": "index = AutocompleteIndex()"}, {"run": "index.record('tea')"}, {"run": "index.record('ten')"}, {"run": "index.record('tent')"}, {"run": "index.record('team')"}, {"run": "index.suggest('te')", "expected": ["tea", "team", "ten"]}]}
+]

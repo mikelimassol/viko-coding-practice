@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "chart = TreeNode('Ann', None, TreeNode('Bob, Jr.'))"}, {"run": "OrgChartCodec().decode(OrgChartCodec().encode(chart))", "expected": {"$tree": ["Ann", null, "Bob, Jr."]}}]},
+  {"script": [{"run": "OrgChartCodec().decode(OrgChartCodec().encode(None))", "expected": null}]}
+]

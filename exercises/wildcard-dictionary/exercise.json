@@ -1,0 +1,36 @@
+{
+  "slug": "wildcard-dictionary",
+  "title": "Wildcard Dictionary",
+  "difficulty": "medium",
+  "topics": [
+    "tries",
+    "design",
+    "backtracking"
+  ],
+  "pattern": "tries",
+  "entrypoint": "WildcardDictionary",
+  "exports": [
+    "WildcardDictionary"
+  ],
+  "constraints": [
+    "Up to 20,000 calls of each method",
+    "Words have 1 to 12 lowercase letters",
+    "A pattern has 1 to 12 lowercase letters and dots, with at most 2 dots"
+  ],
+  "examples": [
+    {
+      "input": "words = WildcardDictionary()\nwords.add('cat')\nwords.add('cot')\nwords.add('coat')\nwords.count('c.t')",
+      "output": "2",
+      "explanation": "A dot stands for exactly one letter, so coat does not fit."
+    },
+    {
+      "input": "words = WildcardDictionary()\nwords.add('sun')\nwords.add('sun')\nwords.count('su')\nwords.count('..n')",
+      "output": "1",
+      "explanation": "The word sun was added twice, but it is one word."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 750,
+  "order": 8,
+  "source": null
+}

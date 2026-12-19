@@ -1,0 +1,4 @@
+[
+  {"args": {"catalog": {"$tree": [50, 30, 70, null, 60]}}, "expected": false},
+  {"args": {"catalog": {"$tree": [50, 30, 50]}}, "expected": true}
+]
