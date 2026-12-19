@@ -1,0 +1,33 @@
+{
+  "slug": "relay-reachability",
+  "title": "Relay Reachability",
+  "difficulty": "medium",
+  "topics": [
+    "greedy"
+  ],
+  "pattern": "greedy",
+  "entrypoint": "relay_reachability",
+  "exports": [
+    "relay_reachability"
+  ],
+  "constraints": [
+    "1 to 20,000 relays",
+    "Ranges are whole, from 0 to 20,000"
+  ],
+  "examples": [
+    {
+      "input": "relay_reachability([2, 3, 1, 1, 4])",
+      "output": "[4, 2]",
+      "explanation": "The signal goes from relay 0 to 1, and from there straight to the last one."
+    },
+    {
+      "input": "relay_reachability([1, 2, 0, 0, 5])",
+      "output": "[3, 2]",
+      "explanation": "The signal gets to relay 3 through relay 1. Relay 4 is out of reach."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 15,
+  "source": null
+}

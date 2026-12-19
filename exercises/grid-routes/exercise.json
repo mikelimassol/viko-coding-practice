@@ -1,0 +1,34 @@
+{
+  "slug": "grid-routes",
+  "title": "Grid Routes",
+  "difficulty": "medium",
+  "topics": [
+    "dynamic-programming",
+    "matrix"
+  ],
+  "pattern": "dp-2d",
+  "entrypoint": "grid_routes",
+  "exports": [
+    "grid_routes"
+  ],
+  "constraints": [
+    "1 to 100 rows of 1 to 100 squares, all of the same length",
+    "Every square is . or #"
+  ],
+  "examples": [
+    {
+      "input": "grid_routes(['...', '.#.', '...'])",
+      "output": "2",
+      "explanation": "One route leads around the closed square to the north, and one to the east."
+    },
+    {
+      "input": "grid_routes(['..', '..', '#.'])",
+      "output": "0",
+      "explanation": "The car would have to start on a closed square."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 14,
+  "source": null
+}

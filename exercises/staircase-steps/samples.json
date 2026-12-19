@@ -1,0 +1,4 @@
+[
+  {"args": {"stairs": 4, "sizes": [1, 2], "broken": []}, "expected": 5},
+  {"args": {"stairs": 4, "sizes": [1, 2], "broken": [2]}, "expected": 1}
+]

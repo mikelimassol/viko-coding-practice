@@ -1,0 +1,4 @@
+[
+  {"args": {"amounts": [6, 1, 2, 9, 4], "circle": false}, "expected": 15},
+  {"args": {"amounts": [6, 1, 2, 4, 9], "circle": true}, "expected": 11}
+]

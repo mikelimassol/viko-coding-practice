@@ -1,0 +1,36 @@
+{
+  "slug": "cancel-fewest-bookings",
+  "title": "Cancel Fewest Bookings",
+  "difficulty": "medium",
+  "topics": [
+    "intervals",
+    "greedy",
+    "sorting"
+  ],
+  "pattern": "intervals",
+  "entrypoint": "cancel_fewest_bookings",
+  "exports": [
+    "cancel_fewest_bookings"
+  ],
+  "constraints": [
+    "0 to 12,000 bookings",
+    "Times are whole minutes, from 0 to 1,000,000, and every booking starts before it ends",
+    "The cleaning takes from 0 to 1,000 minutes"
+  ],
+  "examples": [
+    {
+      "input": "cancel_fewest_bookings([[0, 60], [60, 90], [50, 70]], 0)",
+      "output": "1",
+      "explanation": "Without the last booking, the other two fit, because one can start when the other ends."
+    },
+    {
+      "input": "cancel_fewest_bookings([[0, 60], [60, 90], [100, 120]], 10)",
+      "output": "1",
+      "explanation": "The hall has to be cleaned from 60 to 70, so the first two bookings don't fit together. The third one does."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 150,
+  "order": 16,
+  "source": null
+}

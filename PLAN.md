@@ -736,8 +736,8 @@ Moved ahead of Phase 5, because v1 had no heap or interval exercises.
 - [x] **C. Linked lists, heaps (8) · VCP-15:** `reverse-playlist`, `loop-detector`, `drop-nth-from-end`, `merge-sorted-feeds`, `lru-session-cache`, `kth-highest-score`, `cooldown-scheduler`, `streaming-lower-median`
 - [x] **D. Trees, tries (10) · VCP-16:** `org-chart-levels`, `catalog-order-check`, `kth-cheapest-item`, `common-manager`, `longest-reporting-chain`, `best-route-sum`, `org-chart-codec`, `autocomplete-index`, `wildcard-dictionary`, `grid-word-hunt`
 - [x] **E. Backtracking, graphs (8) · VCP-17:** `budget-combinations`, `team-seating`, `n-guards`, `spreading-outage`, `redundant-cable`, `network-latency`, `cheapest-wiring`, `budget-flights`
-- [ ] **F. DP, greedy, intervals (11) · VCP-18:** `staircase-steps`, `house-heist-planner`, `message-decodings`, `longest-rising-trend`, `grid-routes`, `shared-subsequence`, `weighted-edit-cost`, `change-combinations`, `relay-reachability`, `fuel-loop`, `cancel-fewest-bookings`
-- [ ] The coverage test passes for all 18 patterns.
+- [x] **F. DP, greedy, intervals (11) · VCP-18:** `staircase-steps`, `house-heist-planner`, `message-decodings`, `longest-rising-trend`, `grid-routes`, `shared-subsequence`, `weighted-edit-cost`, `change-combinations`, `relay-reachability`, `fuel-loop`, `cancel-fewest-bookings`
+- [x] The coverage test passes for all 18 patterns.
 
 ### Phase 13: Missing NeetCode 150 techniques (§12) · VCP-22
 Needs the authoring scripts (Phase 10), script cases (Phase 11) and the list and tree types (Phase 12). Each group is one PR, and every exercise passes `build_cases.py`, the sandbox suite and the exercise page check. The ticket matches each slug to its NeetCode problem.

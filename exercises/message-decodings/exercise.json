@@ -1,0 +1,33 @@
+{
+  "slug": "message-decodings",
+  "title": "Message Decodings",
+  "difficulty": "medium",
+  "topics": [
+    "dynamic-programming",
+    "strings"
+  ],
+  "pattern": "dp-1d",
+  "entrypoint": "message_decodings",
+  "exports": [
+    "message_decodings"
+  ],
+  "constraints": [
+    "1 to 300 digits"
+  ],
+  "examples": [
+    {
+      "input": "message_decodings('1025')",
+      "output": "4",
+      "explanation": "It can be read as 1 0 2 5 (BACF), 10 2 5 (KCF), 1 0 25 (BAZ) or 10 25 (KZ)."
+    },
+    {
+      "input": "message_decodings('305')",
+      "output": "1",
+      "explanation": "30 is too high for a letter, and no letter is written as 05. That leaves 3 0 5 (DAF)."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 13,
+  "source": null
+}
