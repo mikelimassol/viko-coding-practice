@@ -1,0 +1,35 @@
+{
+  "slug": "tightest-booking-slot",
+  "title": "Tightest Booking Slot",
+  "difficulty": "hard",
+  "topics": [
+    "intervals",
+    "heaps",
+    "sorting"
+  ],
+  "pattern": "intervals",
+  "entrypoint": "tightest_booking_slot",
+  "exports": [
+    "tightest_booking_slot"
+  ],
+  "constraints": [
+    "0 to 10,000 slots, with 0 <= start < end <= 1,000,000",
+    "0 to 10,000 guests, with times from 0 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "tightest_booking_slot([[540, 660], [600, 630], [600, 720]], [610, 630, 660, 500])",
+      "output": "[1, 0, 2, None]",
+      "explanation": "Slot 1 is already over at 630, and slot 0 at 660. At 500, no slot has started."
+    },
+    {
+      "input": "tightest_booking_slot([[0, 30], [10, 40], [20, 25]], [15, 15, 22])",
+      "output": "[0, 0, 2]",
+      "explanation": "At 15, slots 0 and 1 are equally long, so the first one in the list is returned."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 150,
+  "order": 16,
+  "source": null
+}

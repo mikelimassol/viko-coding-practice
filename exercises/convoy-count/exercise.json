@@ -1,0 +1,36 @@
+{
+  "slug": "convoy-count",
+  "title": "Convoy Count",
+  "difficulty": "medium",
+  "topics": [
+    "stack",
+    "sorting"
+  ],
+  "pattern": "stack",
+  "entrypoint": "convoy_count",
+  "exports": [
+    "convoy_count"
+  ],
+  "constraints": [
+    "0 to 12,000 boats, all at different positions",
+    "The canal is 1 to 1,000,000 metres long",
+    "Positions are whole, from 0 to length - 1",
+    "Speeds are whole, from 1 to 100 metres per minute"
+  ],
+  "examples": [
+    {
+      "input": "convoy_count(120, [[0, 20], [90, 5], [60, 15], [40, 10]])",
+      "output": "[2, 2]",
+      "explanation": "The boats at 90 and 60 need 6 and 4 minutes, so the second one catches up. The boats at 40 and 0 need 8 and 6 minutes, and form the next convoy."
+    },
+    {
+      "input": "convoy_count(100, [[50, 10], [0, 20], [20, 10]])",
+      "output": "[1, 2]",
+      "explanation": "The last boat catches up with the one at 20, but neither reaches the first one."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 120,
+  "order": 4,
+  "source": null
+}

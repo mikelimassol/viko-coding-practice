@@ -1,0 +1,4 @@
+[
+  {"args": {"beads": "rrgrr", "shortest": 1}, "expected": [["r", "r", "g", "r", "r"], ["r", "r", "g", "rr"], ["r", "rgr", "r"], ["rr", "g", "r", "r"], ["rr", "g", "rr"], ["rrgrr"]]},
+  {"args": {"beads": "rrgrr", "shortest": 2}, "expected": [["rrgrr"]]}
+]
