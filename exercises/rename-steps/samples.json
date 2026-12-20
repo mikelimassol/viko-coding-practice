@@ -1,0 +1,4 @@
+[
+  {"args": {"start": "cat", "target": "dog", "allowed": ["cot", "cog", "dog", "car", "dot"]}, "expected": 3},
+  {"args": {"start": "salt", "target": "last", "allowed": ["slat", "last", "lsat"]}, "expected": 3}
+]

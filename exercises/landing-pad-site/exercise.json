@@ -1,0 +1,33 @@
+{
+  "slug": "landing-pad-site",
+  "title": "Landing Pad Site",
+  "difficulty": "medium",
+  "topics": [
+    "dynamic-programming",
+    "matrix"
+  ],
+  "pattern": "dp-2d",
+  "entrypoint": "landing_pad_site",
+  "exports": [
+    "landing_pad_site"
+  ],
+  "constraints": [
+    "1 to 250 rows of 1 to 250 spots, all of the same length"
+  ],
+  "examples": [
+    {
+      "input": "landing_pad_site([\"#.#..\", \".....\", \"...#.\"])",
+      "output": "[0, 3, 2]",
+      "explanation": "The largest free areas are 2 by 2. Two others are further to the left, but they start in a lower row."
+    },
+    {
+      "input": "landing_pad_site([\"##\", \"##\"])",
+      "output": "None",
+      "explanation": "No spot is free."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 200,
+  "order": 14,
+  "source": null
+}

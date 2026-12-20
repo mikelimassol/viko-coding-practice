@@ -11,7 +11,7 @@ Each problem has the closest exercise we have. It covers the technique and often
 | Contains Duplicate | `isogram` |
 | Valid Anagram | `anagram` |
 | Two Sum | `gift-card-pair` |
-| Group Anagrams | `anagram` |
+| Group Anagrams | `same-mix-drinks` |
 | Top K Frequent Elements | `top-k-tags` |
 | Encode and Decode Strings | `run-length-encoding` |
 | Product of Array Except Self | `output-without-one` |
@@ -149,7 +149,7 @@ Each problem has the closest exercise we have. It covers the technique and often
 | Graph Valid Tree | `redundant-cable` |
 | Number of Connected Components in an Undirected Graph | `redundant-cable` |
 | Redundant Connection | `redundant-cable` |
-| Word Ladder | `two-bucket` |
+| Word Ladder | `rename-steps` |
 
 ## Advanced Graphs
 
@@ -213,7 +213,7 @@ Each problem has the closest exercise we have. It covers the technique and often
 | Problem | Our exercise |
 |---|---|
 | Insert Interval | `insert-maintenance-window` |
-| Merge Intervals | `insert-maintenance-window` |
+| Merge Intervals | `join-recordings` |
 | Non-overlapping Intervals | `cancel-fewest-bookings` |
 | Meeting Rooms | `rooms-needed` |
 | Meeting Rooms II | `rooms-needed` |

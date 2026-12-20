@@ -1,0 +1,4 @@
+[
+  {"args": {"menu": [["Flat White", ["espresso", "milk", "espresso"]], ["Latte", ["milk", "espresso", "milk"]], ["Doppio Latte", ["espresso", "espresso", "milk"]]]}, "expected": [["Flat White", "Doppio Latte"]]},
+  {"args": {"menu": [["Sunrise", ["orange", "lime"]], ["Cola", ["cola"]], ["Dawn", ["lime", "orange"]], ["Cuba", ["cola"]], ["Water", ["water"]]]}, "expected": [["Sunrise", "Dawn"], ["Cola", "Cuba"]]}
+]

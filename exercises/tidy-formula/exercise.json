@@ -1,0 +1,36 @@
+{
+  "slug": "tidy-formula",
+  "title": "Tidy Formula",
+  "difficulty": "medium",
+  "topics": [
+    "stack",
+    "strings",
+    "parsing"
+  ],
+  "pattern": "stack",
+  "entrypoint": "tidy_formula",
+  "exports": [
+    "tidy_formula"
+  ],
+  "constraints": [
+    "0 to 150,000 characters",
+    "Only printable ASCII characters",
+    "The number of double quotes is even"
+  ],
+  "examples": [
+    {
+      "input": "tidy_formula(\"SUM(A1) + B2) * (C3\")",
+      "output": "'SUM(A1) + B2 * C3'",
+      "explanation": "The second closing bracket closes nothing, and the last opening bracket is never closed."
+    },
+    {
+      "input": "tidy_formula('((A1 & \":(\" & B2)')",
+      "output": "'(A1 & \":(\" & B2)'",
+      "explanation": "The bracket in the quotes is text. The closing bracket closes the second opening one, so the first has to go."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 150,
+  "order": 4,
+  "source": null
+}

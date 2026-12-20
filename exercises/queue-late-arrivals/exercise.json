@@ -1,0 +1,35 @@
+{
+  "slug": "queue-late-arrivals",
+  "title": "Queue Late Arrivals",
+  "difficulty": "easy",
+  "topics": [
+    "two-pointers",
+    "sorting"
+  ],
+  "pattern": "two-pointers",
+  "entrypoint": "queue_late_arrivals",
+  "exports": [
+    "queue_late_arrivals"
+  ],
+  "constraints": [
+    "0 to 20,000 people in the queue, and 0 to 20,000 late arrivals",
+    "Boarding groups are whole numbers from 1 to 1,000,000",
+    "queue has exactly one None at the end for each late arrival"
+  ],
+  "examples": [
+    {
+      "input": "queue = [[1, \"Ann\"], [2, \"Bob\"], [4, \"Cem\"], None, None]\nqueue_late_arrivals(queue, [[2, \"Dee\"], [3, \"Eli\"]])\nqueue",
+      "output": "[[1, 'Ann'], [2, 'Bob'], [2, 'Dee'], [3, 'Eli'], [4, 'Cem']]",
+      "explanation": "Bob and Dee are both in group 2. Bob was there first and stays in front."
+    },
+    {
+      "input": "queue = [[5, \"Fay\"], None, None]\nqueue_late_arrivals(queue, [[1, \"Gus\"], [5, \"Hal\"]])\nqueue",
+      "output": "[[1, 'Gus'], [5, 'Fay'], [5, 'Hal']]",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 250,
+  "order": 2,
+  "source": null
+}

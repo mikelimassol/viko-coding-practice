@@ -1,0 +1,35 @@
+{
+  "slug": "shared-folder",
+  "title": "Shared Folder",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "parsing"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "shared_folder",
+  "exports": [
+    "shared_folder"
+  ],
+  "constraints": [
+    "1 to 100 paths of 2 to 3,000 characters",
+    "Every path starts with / and ends with the name of a file",
+    "The names between the slashes are never empty"
+  ],
+  "examples": [
+    {
+      "input": "shared_folder([\"/home/ann/notes.txt\", \"/home/anna/todo.txt\"])",
+      "output": "'/home'",
+      "explanation": "ann and anna are two different folders."
+    },
+    {
+      "input": "shared_folder([\"/srv/app/logs/a.log\", \"/srv/app/logs/old/b.log\", \"/srv/app/logs/c.log\"])",
+      "output": "'/srv/app/logs'",
+      "explanation": null
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 60,
+  "order": 1,
+  "source": null
+}

@@ -1,0 +1,4 @@
+[
+  {"args": {"paths": ["/home/ann/notes.txt", "/home/anna/todo.txt"]}, "expected": "/home"},
+  {"args": {"paths": ["/srv/app/logs/a.log", "/srv/app/logs/old/b.log", "/srv/app/logs/c.log"]}, "expected": "/srv/app/logs"}
+]

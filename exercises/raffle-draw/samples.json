@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "raffle = RaffleDraw([[\"Ann\", 3], [\"Bob\", 0], [\"Cem\", 2]])"}, {"run": "raffle.winner(3)", "expected": "Ann"}, {"run": "raffle.winner(4)", "expected": "Cem"}]},
+  {"script": [{"run": "raffle = RaffleDraw([[\"Dee\", 1], [\"Eli\", 1_000_000_000]])"}, {"run": "raffle.winner(1)", "expected": "Dee"}, {"run": "raffle.winner(2)", "expected": "Eli"}, {"run": "raffle.winner(1_000_000_001)", "expected": "Eli"}]}
+]

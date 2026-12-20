@@ -1,0 +1,36 @@
+{
+  "slug": "same-mix-drinks",
+  "title": "Same Mix Drinks",
+  "difficulty": "medium",
+  "topics": [
+    "dictionaries",
+    "grouping",
+    "sorting"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "same_mix_drinks",
+  "exports": [
+    "same_mix_drinks"
+  ],
+  "constraints": [
+    "0 to 6,000 drinks, with names that are all different",
+    "1 to 8 portions in a drink",
+    "Names and ingredients have 1 to 20 characters"
+  ],
+  "examples": [
+    {
+      "input": "same_mix_drinks([[\"Flat White\", [\"espresso\", \"milk\", \"espresso\"]], [\"Latte\", [\"milk\", \"espresso\", \"milk\"]], [\"Doppio Latte\", [\"espresso\", \"espresso\", \"milk\"]]])",
+      "output": "[['Flat White', 'Doppio Latte']]",
+      "explanation": "The Latte has the same ingredients, but with two portions of milk instead of two of espresso."
+    },
+    {
+      "input": "same_mix_drinks([[\"Sunrise\", [\"orange\", \"lime\"]], [\"Cola\", [\"cola\"]], [\"Dawn\", [\"lime\", \"orange\"]], [\"Cuba\", [\"cola\"]], [\"Water\", [\"water\"]]])",
+      "output": "[['Sunrise', 'Dawn'], ['Cola', 'Cuba']]",
+      "explanation": "No other drink is the same as Water, so it is left out."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 1,
+  "source": null
+}

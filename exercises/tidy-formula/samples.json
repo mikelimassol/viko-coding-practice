@@ -1,0 +1,4 @@
+[
+  {"args": {"formula": "SUM(A1) + B2) * (C3"}, "expected": "SUM(A1) + B2 * C3"},
+  {"args": {"formula": "((A1 & \":(\" & B2)"}, "expected": "(A1 & \":(\" & B2)"}
+]

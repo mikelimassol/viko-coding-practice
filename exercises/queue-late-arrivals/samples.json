@@ -1,0 +1,4 @@
+[
+  {"script": [{"run": "queue = [[1, \"Ann\"], [2, \"Bob\"], [4, \"Cem\"], None, None]"}, {"run": "queue_late_arrivals(queue, [[2, \"Dee\"], [3, \"Eli\"]])"}, {"run": "queue", "expected": [[1, "Ann"], [2, "Bob"], [2, "Dee"], [3, "Eli"], [4, "Cem"]]}]},
+  {"script": [{"run": "queue = [[5, \"Fay\"], None, None]"}, {"run": "queue_late_arrivals(queue, [[1, \"Gus\"], [5, \"Hal\"]])"}, {"run": "queue", "expected": [[1, "Gus"], [5, "Fay"], [5, "Hal"]]}]}
+]

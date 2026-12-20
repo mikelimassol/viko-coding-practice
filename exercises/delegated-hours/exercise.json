@@ -1,0 +1,35 @@
+{
+  "slug": "delegated-hours",
+  "title": "Delegated Hours",
+  "difficulty": "medium",
+  "topics": [
+    "recursion",
+    "trees"
+  ],
+  "pattern": "trees",
+  "entrypoint": "delegated_hours",
+  "exports": [
+    "delegated_hours"
+  ],
+  "constraints": [
+    "0 to 40,000 tasks and groups in total",
+    "Groups are at most 90 levels deep",
+    "Hours are whole, from 0 to 1,000"
+  ],
+  "examples": [
+    {
+      "input": "delegated_hours([4, [1, 2], 3])",
+      "output": "13",
+      "explanation": "The group of two tasks is counted once more: 4 + 2 * (1 + 2) + 3 = 13."
+    },
+    {
+      "input": "delegated_hours([[[5]], [2, [1, 1]]])",
+      "output": "15",
+      "explanation": "The groups around the 5 have only one thing in them. The 2 counts twice, and each 1 three times: 5 + 2 * 2 + 3 * (1 + 1) = 15."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 50,
+  "order": 7,
+  "source": null
+}
