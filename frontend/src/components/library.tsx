@@ -6,11 +6,18 @@ import { useState } from "react";
 import { DIFFICULTIES, PATTERNS, topicLabel } from "@/lib/labels";
 import type { ExerciseSummary } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
-import { Button, ErrorMessage, StatusBadge } from "./ui";
+import { Button, ErrorMessage, FavouriteBadge, StatusBadge } from "./ui";
 
-type Filters = { difficulty: string; topic: string; pattern: string; q: string; grouped: boolean };
+type Filters = {
+  difficulty: string;
+  topic: string;
+  pattern: string;
+  q: string;
+  favourites: boolean;
+  grouped: boolean;
+};
 
-const NO_FILTERS: Filters = { difficulty: "", topic: "", pattern: "", q: "", grouped: false };
+const NO_FILTERS: Filters = { difficulty: "", topic: "", pattern: "", q: "", favourites: false, grouped: false };
 
 function parse(search: string): Filters {
   const params = new URLSearchParams(search);
@@ -23,12 +30,14 @@ function parse(search: string): Filters {
     topic: params.get("topic") ?? "",
     pattern: known("pattern", PATTERNS),
     q: params.get("q") ?? "",
+    favourites: params.get("favourites") === "true",
     grouped: params.get("group") === "pattern",
   };
 }
 
-function serialise({ grouped, ...filters }: Filters): string {
+function serialise({ favourites, grouped, ...filters }: Filters): string {
   const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  if (favourites) params.set("favourites", "true");
   if (grouped) params.set("group", "pattern");
   return params.toString();
 }
@@ -67,6 +76,7 @@ export function Library() {
       (!filters.difficulty || item.difficulty === filters.difficulty) &&
       (!topic || item.topics.includes(topic)) &&
       (!filters.pattern || item.pattern === filters.pattern) &&
+      (!filters.favourites || item.favourite) &&
       item.title.toLowerCase().includes(filters.q.trim().toLowerCase()),
   );
 
@@ -104,15 +114,14 @@ export function Library() {
           options={patterns.map((pattern) => [pattern, PATTERNS[pattern]])}
           onChange={(pattern) => change({ pattern })}
         />
-        <label className="flex items-center gap-2 py-2 text-sm font-semibold">
-          <input
-            type="checkbox"
-            checked={filters.grouped}
-            onChange={(event) => change({ grouped: event.target.checked })}
-            className="size-4 accent-accent"
+        <div className="flex flex-wrap gap-x-4">
+          <Checkbox
+            label="Interview favourites"
+            checked={filters.favourites}
+            onChange={(favourites) => change({ favourites })}
           />
-          Group by pattern
-        </label>
+          <Checkbox label="Group by pattern" checked={filters.grouped} onChange={(grouped) => change({ grouped })} />
+        </div>
       </div>
       <p aria-live="polite" className="mt-4 text-sm text-muted">
         {shown.length === items.length ? `${items.length} problems` : `${shown.length} of ${items.length} problems`}
@@ -157,6 +166,22 @@ function Select({ label, value, options, onChange }: SelectProps) {
   );
 }
 
+type CheckboxProps = { label: string; checked: boolean; onChange: (checked: boolean) => void };
+
+function Checkbox({ label, checked, onChange }: CheckboxProps) {
+  return (
+    <label className="flex items-center gap-2 py-2 text-sm font-semibold">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="size-4 accent-accent"
+      />
+      {label}
+    </label>
+  );
+}
+
 /** One table per pattern. The solved count covers the whole pattern, whatever the filters hide. */
 function Groups({ shown, all }: { shown: ExerciseSummary[]; all: ExerciseSummary[] }) {
   return Object.entries(PATTERNS).map(([pattern, label]) => {
@@ -193,6 +218,12 @@ function ProblemTable({ items }: { items: ExerciseSummary[] }) {
                 <Link href={`/problem/?slug=${item.slug}`} className="font-semibold text-accent hover:underline">
                   {item.title}
                 </Link>
+                {item.favourite && (
+                  <>
+                    {" "}
+                    <FavouriteBadge />
+                  </>
+                )}
               </td>
               <td className="px-4 py-2.5">
                 <StatusBadge status={item.status} />

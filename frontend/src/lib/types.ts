@@ -19,6 +19,7 @@ export type ExerciseSummary = {
   difficulty: Difficulty;
   topics: string[];
   pattern: string;
+  favourite: boolean;
   status: ExerciseStatus;
 };
 

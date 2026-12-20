@@ -13,13 +13,14 @@ const exercise = (slug: string, rest: object) => ({
   difficulty: "easy",
   topics: ["strings"],
   pattern: "arrays-hashing",
+  favourite: false,
   status: "not_started",
   ...rest,
 });
 const ITEMS = [
   exercise("Anagram", { status: "solved" }),
   exercise("Change", { difficulty: "medium", topics: ["dynamic-programming"], pattern: "dp-1d", status: "attempted" }),
-  exercise("Pangram", {}),
+  exercise("Pangram", { favourite: true }),
 ];
 
 beforeEach(() => {
@@ -62,6 +63,28 @@ test("starts from the filters in the URL and ignores unknown ones", async () => 
   render(<Library />);
   await screen.findByRole("link", { name: "Anagram" });
   expect(titles()).toEqual(["Anagram", "Pangram"]);
+});
+
+test("shows only the favourites, together with the other filters, and keeps it in the URL", async () => {
+  render(<Library />);
+  const favourite = (await screen.findByRole("link", { name: "Pangram" })).closest("tr")!;
+  expect(within(favourite).getByText("Favourite")).toBeTruthy();
+  expect(screen.getAllByText("Favourite")).toHaveLength(1);
+  fireEvent.click(screen.getByLabelText("Interview favourites"));
+  expect(titles()).toEqual(["Pangram"]);
+  expect(window.location.search).toBe("?favourites=true");
+  choose("Difficulty", "medium");
+  expect(titles()).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(titles()).toEqual(["Anagram", "Change", "Pangram"]);
+  expect(window.location.search).toBe("");
+});
+
+test("starts with only the favourites when the URL says so", async () => {
+  navigation.search = "favourites=true";
+  render(<Library />);
+  await screen.findByRole("link", { name: "Pangram" });
+  expect(titles()).toEqual(["Pangram"]);
 });
 
 test("offers to clear filters that match nothing", async () => {
