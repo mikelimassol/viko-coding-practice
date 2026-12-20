@@ -1,5 +1,9 @@
 """Starting points for the files an author fills in."""
 
+from services.explanation import SECTIONS
+
+EXPLANATION = "\n".join(f"## {title}\n\nTODO\n" for title in SECTIONS)
+
 PROMPT = """\
 TODO: the story, in two or three sentences.
 

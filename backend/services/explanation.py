@@ -22,22 +22,20 @@ _HEADING = re.compile(
 )
 
 
-def read_explanation(folder: Path) -> str | None:
+def read_explanation(folder: Path) -> str:
     """Read and check ``explanation.md``.
 
     Args:
         folder: The exercise folder.
 
     Returns:
-        The explanation in Markdown, or None if there is no such file.
+        The explanation in Markdown.
 
     Raises:
         CatalogError: If the file cannot be read, its sections are not those of
             ``SECTIONS``, or one of them is empty.
     """
     path = folder / FILE_NAME
-    if not path.exists():
-        return None
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:

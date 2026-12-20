@@ -449,6 +449,7 @@ Eight problems are left out:
    - the prompt (story, task, input and output, constraints, and 2 examples);
    - the starter signature;
    - an optimal `solution.py`, with its complexity in a comment;
+   - an `explanation.md` with the six sections (§4);
    - an obviously correct `brute.py`;
    - a `generate.py` with edge cases (empty, single item, duplicates, negatives, limits), a seeded random generator, and at least one performance-sized case. For a class, each case is a script whose lines are marked `check` or `raises`, and `build_cases.py` fills in what `solution.py` gives.
 3. **Build the cases:** `scripts/build_cases.py <slug>` runs everything in the locked-down container.
@@ -762,9 +763,9 @@ Needs the authoring scripts (Phase 10), script cases (Phase 11) and the list and
 
 ### Phase 14: Solution explanations · VCP-23
 Comes once every exercise is written. Batches by pattern, one PR each.
-- [ ] An `explanation.md` in every exercise folder, loaded and validated by the catalog: the idea in plain words, the steps of the code, why it is correct, time and space complexity, edge cases and easy mistakes, and other approaches with their trade-offs. All written by us, for the imported exercises too.
-- [ ] Return it from `GET /api/exercises/{slug}/solution` and show it in the solution view only, after its confirm step, because it gives the approach away. It is never sent to the AI tutor.
-- [ ] Tests: every exercise has one, and the exercise page check covers it.
+- [x] An `explanation.md` in every exercise folder, loaded and validated by the catalog: the idea in plain words, the steps of the code, why it is correct, time and space complexity, edge cases and easy mistakes, and other approaches with their trade-offs. All written by us, for the imported exercises too.
+- [x] Return it from `GET /api/exercises/{slug}/solution` and show it in the solution view only, after its confirm step, because it gives the approach away. It is never sent to the AI tutor.
+- [x] Tests: every exercise has one, and the exercise page check covers it.
 
 ### Phase 15: Essentials course (§17) · VCP-24
 Comes after the solution explanations.
