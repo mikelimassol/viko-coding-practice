@@ -1,0 +1,35 @@
+{
+  "slug": "lift-trip-stretches",
+  "title": "Lift Trip Stretches",
+  "difficulty": "medium",
+  "topics": [
+    "dictionaries",
+    "prefix-sums"
+  ],
+  "pattern": "arrays-hashing",
+  "entrypoint": "count_stretches",
+  "exports": [
+    "count_stretches"
+  ],
+  "constraints": [
+    "0 to 40,000 trips",
+    "A trip goes 1 to 50 floors up or down, so it is never 0",
+    "target is from -1,000 to 1,000"
+  ],
+  "examples": [
+    {
+      "input": "count_stretches([2, 3, -1, 1, 5], 5)",
+      "output": "3",
+      "explanation": "The stretches are [2, 3], [2, 3, -1, 1] and [-1, 1, 5]. The last trip also goes up 5 floors, but a single trip is not a stretch."
+    },
+    {
+      "input": "count_stretches([4, -4, 4, -4], 0)",
+      "output": "4",
+      "explanation": "Three stretches of two trips, and all four trips together."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 1,
+  "source": null
+}

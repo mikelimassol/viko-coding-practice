@@ -1,0 +1,35 @@
+{
+  "slug": "rename-steps",
+  "title": "Rename Steps",
+  "difficulty": "hard",
+  "topics": [
+    "graphs",
+    "shortest-paths",
+    "strings"
+  ],
+  "pattern": "graphs",
+  "entrypoint": "rename_steps",
+  "exports": [
+    "rename_steps"
+  ],
+  "constraints": [
+    "0 to 8,000 names in allowed",
+    "All names have the same length, from 1 to 6 lowercase letters"
+  ],
+  "examples": [
+    {
+      "input": "rename_steps(\"cat\", \"dog\", [\"cot\", \"cog\", \"dog\", \"car\", \"dot\"])",
+      "output": "3",
+      "explanation": "For example cat, cot, cog, dog."
+    },
+    {
+      "input": "rename_steps(\"salt\", \"last\", [\"slat\", \"last\", \"lsat\"])",
+      "output": "3",
+      "explanation": "salt, slat, lsat, last: each step swaps two letters next to each other."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 600,
+  "order": 11,
+  "source": null
+}

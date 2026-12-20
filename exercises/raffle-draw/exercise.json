@@ -1,0 +1,37 @@
+{
+  "slug": "raffle-draw",
+  "title": "Raffle Draw",
+  "difficulty": "medium",
+  "topics": [
+    "binary-search",
+    "prefix-sums",
+    "design"
+  ],
+  "pattern": "binary-search",
+  "entrypoint": "RaffleDraw",
+  "exports": [
+    "RaffleDraw"
+  ],
+  "constraints": [
+    "1 to 10,000 players",
+    "A player has 0 to 1,000,000,000 tickets, and at least one ticket is sold",
+    "Up to 10,000 calls of winner",
+    "number is whole, and may be too low or too high"
+  ],
+  "examples": [
+    {
+      "input": "raffle = RaffleDraw([[\"Ann\", 3], [\"Bob\", 0], [\"Cem\", 2]])\nraffle.winner(3)\nraffle.winner(4)",
+      "output": "'Cem'",
+      "explanation": "Ann has tickets 1 to 3, Bob has none, and Cem has tickets 4 and 5."
+    },
+    {
+      "input": "raffle = RaffleDraw([[\"Dee\", 1], [\"Eli\", 1_000_000_000]])\nraffle.winner(1)\nraffle.winner(2)\nraffle.winner(1_000_000_001)",
+      "output": "'Eli'",
+      "explanation": "Dee has only ticket 1. All the others belong to Eli."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 100,
+  "order": 5,
+  "source": null
+}

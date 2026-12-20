@@ -1,0 +1,38 @@
+{
+  "slug": "lantern-columns",
+  "title": "Lantern Columns",
+  "difficulty": "medium",
+  "topics": [
+    "trees",
+    "queues"
+  ],
+  "pattern": "trees",
+  "entrypoint": "lantern_columns",
+  "exports": [
+    "lantern_columns"
+  ],
+  "support": [
+    "tree"
+  ],
+  "constraints": [
+    "0 to 20,000 lanterns",
+    "The tree is at most 400 levels deep",
+    "Lantern numbers are whole, from 1 to 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "lantern_columns(tree [1, 2, 3, 4, 5, 6, 7])",
+      "output": "[[4], [2], [1, 5, 6], [3], [7]]",
+      "explanation": "Lanterns 5 and 6 hang at the same place, right below lantern 1. Lantern 5 is in the left part of the tree."
+    },
+    {
+      "input": "lantern_columns(tree [1, 2, 3, None, 4, None, None, None, 5, None, 6])",
+      "output": "[[2], [1, 4], [3, 5], [6]]",
+      "explanation": "Lantern 3 is higher up than lantern 5, so it comes first."
+    }
+  ],
+  "compare": "exact",
+  "timeLimitMs": 150,
+  "order": 7,
+  "source": null
+}

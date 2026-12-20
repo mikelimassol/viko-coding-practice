@@ -24,7 +24,7 @@ The spec comes first, then the phased implementation checklist. Tick the checkbo
 |---|---|---|
 | **v1** | The complete app: library, editor and runner, sandbox, accounts, attempt history, timed test mode and end-to-end tests | The 51 imported function-style exercises |
 | **v2** | Core pattern exercises, then class-based exercises through script cases | 8 original and 33 more imported, 92 in total |
-| **v3** | Original pattern exercises with shared list and tree types, then solution explanations, the essentials course and the AI tutor | 94 more, about 190 in total |
+| **v3** | Original pattern exercises with shared list and tree types, then solution explanations, the essentials course and the AI tutor | 106 more, 198 in total |
 
 Features marked v2 or v3 in this spec are designed now, so the v1 formats don't change later, but they are built in their version.
 
@@ -366,7 +366,7 @@ Every Run and Submit is stored. Views show Submits by default, with a toggle to 
 
 ## 12. Exercise library
 
-The target is about 190 exercises across 18 pattern categories:
+The target is 198 exercises across 18 pattern categories:
 
 | Source | Count | When |
 |---|---|---|
@@ -375,6 +375,7 @@ The target is about 190 exercises across 18 pattern categories:
 | Original core pattern exercises | 8 | v2, Phase 10 |
 | Original pattern exercises | 52 | v3, Phase 12 |
 | Original exercises for the missing NeetCode 150 techniques | 42 | v3, Phase 13 |
+| Original exercises often asked in interviews | 12 | v3, Phase 17 |
 
 **Exercism import (`scripts/import_exercism.py`):**
 - **What it does:** it reads a local clone of `github.com/exercism/python` using only the standard library. It parses the generated unittest files with `ast` and never runs code from the clone.
@@ -426,7 +427,7 @@ The target is about 190 exercises across 18 pattern categories:
 | Math & geometry | prime-factors, sieve, all-your-base, perfect-numbers, spiral-matrix, game-of-life, affine-cipher and others | 0 | none |
 | Bit manipulation | secret-handshake, variable-length-quantity | 1 | `odd-badge-out` (the single unpaired id, in O(1) space) |
 
-A coverage test counts our own exercises per pattern. Each batch raises its numbers, up to the "New" targets.
+A coverage test counts our own exercises per pattern. Each batch raises its numbers, up to the "New" targets. Phases 13 and 17 raise them further.
 
 **Missing NeetCode 150 techniques (v3, Phase 13).** The [reference list](https://github.com/richard7ao/neetcode-150) is used only as a checklist of problem names and techniques. Its descriptions, examples, code and tests are never copied or reworded, because the problems come from LeetCode. Each exercise starts from the technique and gets its own story, signature, solution and tests. `docs/neetcode-coverage.md` matches all 150 names to our exercises, and the app never shows it, because it gives away the approach. The prompt and the starter don't name the technique either.
 
@@ -584,17 +585,19 @@ Each phase is one Jira ticket in project **VCP** (board: VCP board) and one PR: 
 1. Phase 11 · VCP-8: class-based exercises
 2. Phase 12 · VCP-11: original pattern exercises
 3. Phase 13 · VCP-22: missing NeetCode 150 techniques
-4. Phase 7 · VCP-7: attempt history, which then handles every kind of result from the start
-5. Phase 8 · VCP-21: timed test mode
-6. Phase 14 · VCP-23: solution explanations
-7. Phase 15 · VCP-24: essentials course
-8. Phase 16 · VCP-6: AI tutor
-9. Phase 9 · VCP-10: final checks and documentation, over the finished app
+4. Phase 17 · VCP-26: 12 more exercises often asked in interviews
+5. Phase 18 · VCP-27: the Interview favourites filter
+6. Phase 7 · VCP-7: attempt history, which then handles every kind of result from the start
+7. Phase 8 · VCP-21: timed test mode
+8. Phase 14 · VCP-23: solution explanations
+9. Phase 15 · VCP-24: essentials course
+10. Phase 16 · VCP-6: AI tutor
+11. Phase 9 · VCP-10: final checks and documentation, over the finished app
 
 ## v1: the complete app with 51 exercises
 
 ### Phase 0: Project setup · VCP-1
-- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-24, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
+- [x] Create the Jira project (VCP) with a Kanban board, and one ticket per phase (VCP-1 to VCP-11, VCP-19 to VCP-27, with the Phase 12 subtasks VCP-12 to VCP-18; VCP-9 is closed).
 - [x] Create the git repository, `.gitignore` and the GitHub repository.
 - [x] Add `.gitattributes` (`* text=auto`, `*.sh text eol=lf`) and `.dockerignore`.
 - [x] Add `.env.example` and a local `.env` (§13).
@@ -774,6 +777,18 @@ The last feature (it was Phase 6), so that it handles every kind of exercise fro
 - [ ] Show scripts, `$list` and `$tree` values as the UI does, and extend the sentinel test to scripts.
 - [ ] Timed tests: hide the AI tutor button during a test, and bring it back after Get help or Keep going.
 - [ ] The tutor-disabled e2e scenario (§15), and the README section on enabling the tutor.
+
+### Phase 17: Exercises often asked in interviews · VCP-26
+Comes before Phase 7. Third-party lists of often-asked problems name some that the library had nothing close to, or only a loose match for. As in Phase 13, only the technique is used: the story, signature, code and tests are ours. One PR, and every exercise passes `build_cases.py`, the sandbox suite and the exercise page check.
+- [x] Nothing close (9): `shared-folder` (Longest Common Prefix), `queue-late-arrivals` (Merge Sorted Array), `lift-trip-stretches` (Subarray Sum Equals K), `tidy-formula` (Minimum Remove to Make Valid Parentheses), `lantern-columns` (Binary Tree Vertical Order Traversal), `raffle-draw` (Random Pick with Weight; the random number is an argument, so there is one correct answer), `taste-match` (Dot Product of Two Sparse Vectors), `delegated-hours` (Nested List Weight Sum), `landing-pad-site` (Maximal Square)
+- [x] Too loose a match before (3): `same-mix-drinks` (Group Anagrams), `join-recordings` (Merge Intervals), `rename-steps` (Word Ladder)
+- [x] Higher per-pattern targets in the coverage test, and the better matches in `docs/neetcode-coverage.md`.
+
+### Phase 18: Interview favourites filter · VCP-27
+Comes after Phase 17.
+- [ ] Mark about 45 exercises as interview favourites: the existing ones that match the lists, and the 12 new ones. The mark is separate from the pattern, and the catalog checks it at startup.
+- [ ] Frontend: a switch that shows only the favourites, combines with the other filters and is kept in the URL, and a small badge in the list.
+- [ ] Tests: unit, API, vitest and a Playwright scenario.
 
 ### Later
 - [ ] Per-exercise notes and a spaced-repetition review queue.
