@@ -181,6 +181,15 @@ class AttemptDetailResponse(AttemptSummaryResponse):
     syntax_error: SyntaxErrorInfo | None
 
 
+class ProgressResponse(CamelModel):
+    """A summary of what the user has solved."""
+
+    solved_by_difficulty: dict[Difficulty, int]
+    total_by_difficulty: dict[Difficulty, int]
+    submits: int
+    streak_days: int
+
+
 class RunnerStatusResponse(CamelModel):
     """Whether Run and Submit can work."""
 

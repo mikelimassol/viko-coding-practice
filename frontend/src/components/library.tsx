@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
 import { DIFFICULTIES, PATTERNS, topicLabel } from "@/lib/labels";
 import type { ExerciseSummary } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
+import { useUrlFilters } from "@/lib/use-url-filters";
+import { Checkbox, Select } from "./fields";
 import { Button, ErrorMessage, FavouriteBadge, StatusBadge } from "./ui";
 
 type Filters = {
@@ -44,24 +44,8 @@ function serialise({ favourites, grouped, ...filters }: Filters): string {
 
 /** The problem list. Filtering happens here, because the whole library is one small answer. */
 export function Library() {
-  const search = useSearchParams().toString();
-  const [filters, setFilters] = useState(() => parse(search));
-  const [seenSearch, setSeenSearch] = useState(search);
+  const [filters, change] = useUrlFilters({ none: NO_FILTERS, parse, serialise });
   const { data, error } = useApi<{ items: ExerciseSummary[] }>("/api/exercises");
-
-  // The state leads and the URL follows, so typing never waits for the router. The one
-  // change that comes from outside is the header link, which opens the page without filters.
-  if (search !== seenSearch) {
-    setSeenSearch(search);
-    if (search === "") setFilters(NO_FILTERS);
-  }
-
-  function change(changes: Partial<Filters>) {
-    const next = { ...filters, ...changes };
-    setFilters(next);
-    const query = serialise(next);
-    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
-  }
 
   if (error) return <ErrorMessage>{error.message}</ErrorMessage>;
   if (!data) return <p className="text-muted">Loading problems…</p>;
@@ -71,12 +55,14 @@ export function Library() {
   // Topics come from the data, so one from an old link can only be checked here.
   const topic = topics.includes(filters.topic) ? filters.topic : "";
   const patterns = Object.keys(PATTERNS).filter((pattern) => items.some((item) => item.pattern === pattern));
-  const shown = items.filter(
+  // The favourites are a list of their own, so the solved counts follow that switch. The
+  // other filters only narrow the view.
+  const counted = filters.favourites ? items.filter((item) => item.favourite) : items;
+  const shown = counted.filter(
     (item) =>
       (!filters.difficulty || item.difficulty === filters.difficulty) &&
       (!topic || item.topics.includes(topic)) &&
       (!filters.pattern || item.pattern === filters.pattern) &&
-      (!filters.favourites || item.favourite) &&
       item.title.toLowerCase().includes(filters.q.trim().toLowerCase()),
   );
 
@@ -84,7 +70,7 @@ export function Library() {
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-semibold">Problems</h1>
-        <p className="text-muted">{solvedCount(items)}</p>
+        <p className="text-muted">{solvedCount(counted)}</p>
       </div>
       <div className="mt-6 flex flex-wrap items-end gap-4">
         <label className="min-w-48 flex-1 text-sm font-semibold">
@@ -132,7 +118,7 @@ export function Library() {
           <Button onClick={() => change({ ...NO_FILTERS, grouped: filters.grouped })}>Clear filters</Button>
         </div>
       ) : filters.grouped ? (
-        <Groups shown={shown} all={items} />
+        <Groups shown={shown} counted={counted} />
       ) : (
         <ProblemTable items={shown} />
       )}
@@ -144,46 +130,8 @@ function solvedCount(items: ExerciseSummary[]): string {
   return `${items.filter((item) => item.status === "solved").length} of ${items.length} solved`;
 }
 
-type SelectProps = { label: string; value: string; options: [string, string][]; onChange: (value: string) => void };
-
-function Select({ label, value, options, onChange }: SelectProps) {
-  return (
-    <label className="text-sm font-semibold">
-      {label}
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="mt-1 block rounded-md border border-control bg-white px-3 py-2 font-normal"
-      >
-        <option value="">All</option>
-        {options.map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-type CheckboxProps = { label: string; checked: boolean; onChange: (checked: boolean) => void };
-
-function Checkbox({ label, checked, onChange }: CheckboxProps) {
-  return (
-    <label className="flex items-center gap-2 py-2 text-sm font-semibold">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="size-4 accent-accent"
-      />
-      {label}
-    </label>
-  );
-}
-
-/** One table per pattern. The solved count covers the whole pattern, whatever the filters hide. */
-function Groups({ shown, all }: { shown: ExerciseSummary[]; all: ExerciseSummary[] }) {
+/** One table per pattern. Its solved count covers everything in `counted`, even what the filters hide. */
+function Groups({ shown, counted }: { shown: ExerciseSummary[]; counted: ExerciseSummary[] }) {
   return Object.entries(PATTERNS).map(([pattern, label]) => {
     const items = shown.filter((item) => item.pattern === pattern);
     if (items.length === 0) return null;
@@ -191,7 +139,7 @@ function Groups({ shown, all }: { shown: ExerciseSummary[]; all: ExerciseSummary
       <section key={label} aria-label={label} className="mt-8">
         <div className="flex items-baseline justify-between">
           <h2 className="text-lg font-semibold">{label}</h2>
-          <p className="text-sm text-muted">{solvedCount(all.filter((item) => item.pattern === pattern))}</p>
+          <p className="text-sm text-muted">{solvedCount(counted.filter((item) => item.pattern === pattern))}</p>
         </div>
         <ProblemTable items={items} />
       </section>

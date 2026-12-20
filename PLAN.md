@@ -324,7 +324,7 @@ Static export, so pages take query parameters instead of dynamic routes.
   - difficulty, topic and pattern filters, a title search, and a group-by-pattern view with solved counts;
   - an **Interview favourites** switch, which combines with the other filters;
   - a table showing status, title, difficulty and topics, with a small badge on each favourite;
-  - filters kept in the URL. The page loads the whole list once and filters it in the browser; solved counts cover the whole pattern, whatever the filters hide.
+  - filters kept in the URL. The page loads the whole list once and filters it in the browser; solved counts cover the whole pattern, whatever the filters hide, except that **Interview favourites** limits them to the favourites.
 - **`/problem/?slug=`, the workspace:**
   - **Left tabs:** Description (with the attribution line) and Attempts (§11).
   - **Toolbar:** Reset, Run, Submit, **Show solution** and the **AI tutor** button, which opens the chat drawer (§8).
@@ -351,7 +351,7 @@ Static export, so pages take query parameters instead of dynamic routes.
 
 ## 11. Attempt history
 
-Every Run and Submit is stored. Views show Submits by default, with a toggle to include Runs.
+Every Run and Submit is stored. Views show Submits by default, with a way to include Runs.
 
 - **`GET /api/attempts`:** returns `{items, nextBefore}`, newest first and paged by `id`, with `limit` at most 50.
   - Each item is `{id, slug, title, difficulty, kind, verdict, passedCount, totalCount, durationMs, createdAt}`.
@@ -364,7 +364,7 @@ Every Run and Submit is stored. Views show Submits by default, with a toggle to 
   - the list refreshes after each Run and Submit.
 - **`/submissions/`:**
   - a progress header (solved per difficulty, submits and the streak);
-  - problem, verdict and kind filters, kept in the URL;
+  - problem, verdict and kind filters, kept in the URL. The problem filter lists only the problems you have tried;
   - a table with **Load more**;
   - the same detail view, with **Open in workspace**.
 
@@ -675,12 +675,12 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [x] Complete the sandbox suite (§15).
 
 ### Phase 7: Attempt history (§11) · VCP-7
-- [ ] Complete `GET /api/attempts` (filters and paging) and `GET /api/attempts/{id}`.
-- [ ] `GET /api/progress?tz=`.
-- [ ] `AttemptDetail`: read-only code, the results, the hidden summary, Load into editor and Compare with current.
-- [ ] Attempts tab: badges, relative times, the Submits/All toggle, and a refresh after each Run and Submit.
-- [ ] `/submissions/`: the progress header, filters in the URL, the table, Load more and Open in workspace.
-- [ ] Tests: API (filters, paging, 404 isolation, no hidden data), integration (the streak across time zones) and vitest.
+- [x] Complete `GET /api/attempts` (filters and paging) and `GET /api/attempts/{id}`.
+- [x] `GET /api/progress?tz=`.
+- [x] `AttemptDetail`: read-only code, the results, the hidden summary, Load into editor and Compare with current.
+- [x] Attempts tab: badges, relative times, the **Include runs** toggle, and a refresh after each Run and Submit.
+- [x] `/submissions/`: the progress header, filters in the URL, the table, Load more and Open in workspace.
+- [x] Tests: API (filters, paging, 404 isolation, no hidden data), integration (the streak across time zones) and vitest.
 
 ### Phase 8: Timed test mode (§16) · VCP-21
 - [ ] The `timed_runs` table, its migration and repository, with `.claude/rules/database.md` updated in the same commit.

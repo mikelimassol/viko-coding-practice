@@ -39,6 +39,7 @@ from services.models import (
     Kind,
     RunnerStatus,
     SandboxOutput,
+    Verdict,
 )
 from tests.helpers import (
     HIDDEN_SENTINEL,
@@ -430,6 +431,8 @@ def test_list_attempts_newest_first_with_next_before(
             catalog=catalog,
             user_id=user_id,
             slug=None,
+            verdict=None,
+            kind=None,
             before=None,
             limit=2,
         )
@@ -440,6 +443,8 @@ def test_list_attempts_newest_first_with_next_before(
             catalog=catalog,
             user_id=user_id,
             slug=None,
+            verdict=None,
+            kind=None,
             before=page.next_before,
             limit=2,
         )
@@ -461,11 +466,97 @@ def test_list_attempts_filters_by_slug(
             catalog=catalog,
             user_id=user_id,
             slug="other",
+            verdict=None,
+            kind=None,
             before=None,
             limit=10,
         )
     assert [item.id for item in page.items] == [ids[1]]
     assert page.items[0].title == "Echo"
+
+
+@pytest.mark.parametrize(
+    ("verdict", "kind", "expected"),
+    [
+        (None, None, [2, 1, 0]),
+        (None, "submit", [2, 0]),
+        (None, "run", [1]),
+        ("accepted", None, [1, 0]),
+        ("syntax_error", "submit", [2]),
+        ("syntax_error", "run", []),
+    ],
+)
+def test_list_attempts_filters_by_verdict_and_kind(
+    engine: Engine,
+    tmp_path: Path,
+    verdict: Verdict | None,
+    kind: Kind | None,
+    expected: list[int],
+) -> None:
+    exercise = _exercise(tmp_path=tmp_path)
+    user_id = _user(engine=engine)
+    made: list[tuple[Kind, str]] = [
+        ("submit", SOLUTION),
+        ("run", SOLUTION),
+        ("submit", "def (:"),
+    ]
+    ids = [
+        _record(
+            engine=engine,
+            exercise=exercise,
+            user_id=user_id,
+            kind=attempt_kind,
+            code=code,
+        ).id
+        for attempt_kind, code in made
+    ]
+    with session_scope(engine=engine) as session:
+        page = attempts.list_attempts(
+            session=session,
+            catalog=Catalog(exercises=[exercise]),
+            user_id=user_id,
+            slug=None,
+            verdict=verdict,
+            kind=kind,
+            before=None,
+            limit=10,
+        )
+    assert [item.id for item in page.items] == [ids[i] for i in expected]
+
+
+def test_paging_a_filtered_list_skips_the_rest(
+    engine: Engine,
+    tmp_path: Path,
+) -> None:
+    exercise = _exercise(tmp_path=tmp_path)
+    user_id = _user(engine=engine)
+    kinds: list[Kind] = ["submit", "run", "submit", "run"]
+    ids = [
+        _record(
+            engine=engine,
+            exercise=exercise,
+            user_id=user_id,
+            kind=kind,
+        ).id
+        for kind in kinds
+    ]
+    seen: list[int] = []
+    before: int | None = None
+    with session_scope(engine=engine) as session:
+        for _ in range(2):
+            page = attempts.list_attempts(
+                session=session,
+                catalog=Catalog(exercises=[exercise]),
+                user_id=user_id,
+                slug=None,
+                verdict=None,
+                kind="submit",
+                before=before,
+                limit=1,
+            )
+            seen += [item.id for item in page.items]
+            before = page.next_before
+    assert seen == [ids[2], ids[0]]
 
 
 def test_another_users_attempt_is_not_found(
@@ -497,6 +588,8 @@ def test_another_users_attempt_is_not_found(
             catalog=catalog,
             user_id=stranger,
             slug=None,
+            verdict=None,
+            kind=None,
             before=None,
             limit=10,
         )
@@ -529,6 +622,8 @@ def test_attempt_for_removed_exercise_is_skipped_and_not_found(
             catalog=empty,
             user_id=user_id,
             slug=None,
+            verdict=None,
+            kind=None,
             before=None,
             limit=10,
         )
@@ -754,6 +849,8 @@ def test_listing_attempts_does_not_load_code_or_results(
             session=session,
             user_id=user_id,
             exercise_slug=None,
+            verdict=None,
+            kind=None,
             before=None,
             limit=10,
         )

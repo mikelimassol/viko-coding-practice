@@ -1,4 +1,4 @@
-import type { CaseStatus, Difficulty, ExerciseStatus, Verdict } from "./types";
+import type { CaseStatus, Difficulty, ExerciseStatus, Kind, Verdict } from "./types";
 
 export const DIFFICULTIES: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
@@ -7,6 +7,8 @@ export const STATUSES: Record<ExerciseStatus, string> = {
   attempted: "Attempted",
   not_started: "Not started",
 };
+
+export const KINDS: Record<Kind, string> = { run: "Run", submit: "Submit" };
 
 export const VERDICTS: Record<Verdict | CaseStatus, string> = {
   accepted: "Accepted",

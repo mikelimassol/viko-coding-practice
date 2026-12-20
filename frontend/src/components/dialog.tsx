@@ -2,8 +2,10 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
+type DialogProps = { title: string; wide?: boolean; onClose: () => void; children: ReactNode };
+
 /** A modal that is open while mounted. The browser traps focus, closes on Esc and restores focus. */
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, wide = false, onClose, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -18,7 +20,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       ref={ref}
       aria-labelledby={titleId}
       onCancel={onClose}
-      className="m-auto w-[min(44rem,calc(100vw-2rem))] rounded-lg border border-line bg-white p-6 text-ink"
+      className={`m-auto max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-white p-6 text-ink ${wide ? "w-[72rem]" : "w-[44rem]"}`}
     >
       <h2 id={titleId} className="text-lg font-semibold">
         {title}

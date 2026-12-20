@@ -34,6 +34,7 @@ from services.models import (
     JudgeOutcome,
     Kind,
     SyntaxErrorInfo,
+    Verdict,
 )
 from services.sandbox import (
     Sandbox,
@@ -253,6 +254,8 @@ def list_attempts(
     catalog: Catalog,
     user_id: int,
     slug: str | None,
+    verdict: Verdict | None,
+    kind: Kind | None,
     before: int | None,
     limit: int,
 ) -> AttemptPage:
@@ -263,6 +266,8 @@ def list_attempts(
         catalog: The loaded exercises.
         user_id: The signed-in user.
         slug: Only this exercise's attempts, or None for all.
+        verdict: Only attempts with this verdict, or None for all.
+        kind: Only runs or only submits, or None for both.
         before: Only attempts with a smaller id, or None for the newest.
         limit: The page size.
 
@@ -282,6 +287,8 @@ def list_attempts(
         session=session,
         user_id=user_id,
         exercise_slug=slug,
+        verdict=verdict,
+        kind=kind,
         before=before,
         limit=limit,
     )

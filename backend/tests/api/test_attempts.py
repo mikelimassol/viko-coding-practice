@@ -40,12 +40,16 @@ def test_list_passes_filters_and_returns_next_before_unchanged(
         catalog: object,
         user_id: int,
         slug: str | None,
+        verdict: str | None,
+        kind: str | None,
         before: int | None,
         limit: int,
     ) -> AttemptPage:
         seen.update(
             user_id=user_id,
             slug=slug,
+            verdict=verdict,
+            kind=kind,
             before=before,
             limit=limit,
         )
@@ -57,10 +61,42 @@ def test_list_passes_filters_and_returns_next_before_unchanged(
     monkeypatch.setattr(attempts, "list_attempts", fake)
     response = client.get(
         url="/api/attempts",
-        params={"slug": "echo", "before": 9},
+        params={
+            "slug": "echo",
+            "verdict": "timeout",
+            "kind": "submit",
+            "before": 9,
+        },
     )
     assert response.json() == {"items": [], "nextBefore": 7}
-    assert seen == {"user_id": 1, "slug": "echo", "before": 9, "limit": 20}
+    assert seen == {
+        "user_id": 1,
+        "slug": "echo",
+        "verdict": "timeout",
+        "kind": "submit",
+        "before": 9,
+        "limit": 20,
+    }
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"verdict": "nope"},
+        {"verdict": ""},
+        {"kind": "all"},
+    ],
+)
+def test_unknown_verdict_or_kind_is_422(
+    client: TestClient,
+    signed_in: None,
+    params: dict[str, str],
+) -> None:
+    response = client.get(
+        url="/api/attempts",
+        params=params,
+    )
+    assert response.status_code == 422
 
 
 def test_missing_attempt_is_404(
