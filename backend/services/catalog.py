@@ -14,6 +14,7 @@ from exceptions import (
     CatalogError,
     ExerciseNotFoundError,
 )
+from services.favourites import read_favourites
 from services.models import (
     Case,
     Difficulty,
@@ -244,11 +245,15 @@ def _check_case(
         )
 
 
-def _load_exercise(folder: Path) -> Exercise:
+def _load_exercise(
+    folder: Path,
+    favourite: bool,
+) -> Exercise:
     """Load and validate one exercise folder.
 
     Args:
         folder: The exercise folder.
+        favourite: Whether it is an interview favourite.
 
     Returns:
         The exercise.
@@ -317,6 +322,7 @@ def _load_exercise(folder: Path) -> Exercise:
             root=folder.parent,
             names=meta.support,
         ),
+        favourite=favourite,
     )
 
 
@@ -332,11 +338,23 @@ def load_catalog(root: Path) -> Catalog:
         The catalog.
 
     Raises:
-        CatalogError: If any exercise is invalid.
+        CatalogError: If any exercise, or the list of favourites, is invalid.
     """
     folders = sorted(
         path
         for path in root.iterdir()
         if path.is_dir() and not path.name.startswith(("_", "."))
     )
-    return Catalog(exercises=[_load_exercise(folder=folder) for folder in folders])
+    favourites = read_favourites(
+        root=root,
+        slugs=[folder.name for folder in folders],
+    )
+    return Catalog(
+        exercises=[
+            _load_exercise(
+                folder=folder,
+                favourite=folder.name in favourites,
+            )
+            for folder in folders
+        ]
+    )

@@ -106,6 +106,7 @@ def list_exercises(
                 difficulty=exercise.meta.difficulty,
                 topics=exercise.meta.topics,
                 pattern=exercise.meta.pattern,
+                favourite=exercise.favourite,
                 status=user_statuses.get(exercise.meta.slug, "not_started"),
             )
             for exercise in catalog.search(
@@ -151,6 +152,7 @@ def get_exercise(
         difficulty=meta.difficulty,
         topics=meta.topics,
         pattern=meta.pattern,
+        favourite=exercise.favourite,
         status=attempts.statuses(
             session=session,
             user_id=user.id,

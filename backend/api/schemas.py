@@ -114,6 +114,7 @@ class ExerciseSummaryResponse(CamelModel):
     difficulty: Difficulty
     topics: list[str]
     pattern: Pattern
+    favourite: bool
     status: ExerciseStatus
 
 

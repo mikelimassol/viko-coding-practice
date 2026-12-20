@@ -5,6 +5,7 @@ from datetime import (
     UTC,
     datetime,
 )
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -20,6 +21,7 @@ from services import (
     draft,
 )
 from services.catalog import Catalog
+from services.favourites import FILE_NAME
 from services.judge import judge
 from services.models import (
     AttemptDetail,
@@ -141,6 +143,7 @@ def test_list_filters_and_reports_status(
             "difficulty": "easy",
             "topics": ["strings"],
             "pattern": "arrays-hashing",
+            "favourite": False,
             "status": "solved",
         }
     ]
@@ -152,6 +155,23 @@ def test_list_filters_and_reports_status(
         url="/api/exercises",
         params={"q": "ech"},
     ).json()["items"]
+
+
+@pytest.fixture
+def echo_is_favourite(exercises_dir: Path) -> None:
+    """Make ``echo`` a favourite; ask for it before ``client``, which loads the list."""
+    (exercises_dir / FILE_NAME).write_text('["echo"]')
+
+
+def test_list_and_detail_mark_a_favourite(
+    echo_is_favourite: None,
+    client: TestClient,
+    signed_in: None,
+    no_database: None,
+) -> None:
+    (item,) = client.get(url="/api/exercises").json()["items"]
+    assert item["favourite"] is True
+    assert client.get(url="/api/exercises/echo").json()["favourite"] is True
 
 
 def test_detail_has_samples_but_no_hidden_data(

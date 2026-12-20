@@ -374,6 +374,7 @@ class Exercise(BaseModel):
         samples: Visible cases.
         hidden: Hidden cases.
         support: The source of each support module, by name.
+        favourite: Whether it is an interview favourite.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -385,6 +386,7 @@ class Exercise(BaseModel):
     samples: list[SampleCase]
     hidden: list[Case]
     support: dict[str, str]
+    favourite: bool
 
     def cases(self, kind: Kind) -> list[Case]:
         """List the cases a Run or Submit checks.

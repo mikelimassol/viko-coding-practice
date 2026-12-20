@@ -49,12 +49,13 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 ├── exercises/
 │   ├── <slug>/                 # one folder per exercise (§4)
 │   ├── _support/               # shared helper types (§4)
+│   ├── favourites.json         # the slugs of the interview favourites (§4)
 │   └── LICENSE-exercism
 ├── runner/  Dockerfile  supervisor.py  harness.py
 ├── backend/
 │   ├── main.py  cli.py  exceptions.py  alembic.ini  entrypoint.sh  pyproject.toml
 │   ├── api/           # health, auth, exercises, attempts, runner, tutor; schemas.py; dependencies.py
-│   ├── services/      # auth, rate_limit, catalog, judge, sandbox, remote_sandbox, syntax, compile_code, draft, attempts, text, progress, tutor; models.py
+│   ├── services/      # auth, rate_limit, catalog, favourites, judge, sandbox, remote_sandbox, syntax, compile_code, draft, attempts, text, progress, tutor; models.py
 │   ├── repositories/  # models.py, database.py, user, session, draft, attempt, tutor_message
 │   ├── runner_service/ # the only code that reaches Docker, run as its own container (§5)
 │   ├── authoring/     # tools for writing exercises (§12), not in the Docker image
@@ -79,6 +80,8 @@ exercises/<slug>/
 ├── hidden.json     # hidden cases: used only by Submit, never sent to the browser or the AI
 └── _authoring/     # optional: brute.py and generate.py for original exercises (§12)
 ```
+
+**`exercises/favourites.json`** lists the slugs of the interview favourites: the exercises for problems that are often asked in interviews. It is separate from the pattern, and from `exercise.json`, which a re-import replaces. Startup fails if it names an exercise twice or one that doesn't exist.
 
 `exercise.json` (camelCase):
 
@@ -319,7 +322,8 @@ Static export, so pages take query parameters instead of dynamic routes.
 
 - **`/`, the library:**
   - difficulty, topic and pattern filters, a title search, and a group-by-pattern view with solved counts;
-  - a table showing status, title, difficulty and topics;
+  - an **Interview favourites** switch, which combines with the other filters;
+  - a table showing status, title, difficulty and topics, with a small badge on each favourite;
   - filters kept in the URL. The page loads the whole list once and filters it in the browser; solved counts cover the whole pattern, whatever the filters hide.
 - **`/problem/?slug=`, the workspace:**
   - **Left tabs:** Description (with the attribution line) and Attempts (§11).
@@ -786,9 +790,9 @@ Comes before Phase 7. Third-party lists of often-asked problems name some that t
 
 ### Phase 18: Interview favourites filter · VCP-27
 Comes after Phase 17.
-- [ ] Mark about 45 exercises as interview favourites: the existing ones that match the lists, and the 12 new ones. The mark is separate from the pattern, and the catalog checks it at startup.
-- [ ] Frontend: a switch that shows only the favourites, combines with the other filters and is kept in the URL, and a small badge in the list.
-- [ ] Tests: unit, API, vitest and a Playwright scenario.
+- [x] Mark 48 exercises as interview favourites in `exercises/favourites.json` (§4): 36 existing ones that match the lists, and the 12 new ones. The mark is separate from the pattern, and the catalog checks it at startup.
+- [x] Frontend: a switch that shows only the favourites, combines with the other filters and is kept in the URL, and a small badge in the list.
+- [x] Tests: unit, API, vitest and a Playwright scenario.
 
 ### Later
 - [ ] Per-exercise notes and a spaced-repetition review queue.

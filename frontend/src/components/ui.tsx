@@ -48,6 +48,11 @@ export function StatusBadge({ status }: { status: ExerciseStatus }) {
   return <Badge tone={status === "solved" ? TONES.good : TONES.warn}>{STATUSES[status]}</Badge>;
 }
 
+/** Marks an exercise that is often asked in interviews. */
+export function FavouriteBadge() {
+  return <Badge tone={TONES.quiet}>Favourite</Badge>;
+}
+
 export function ErrorMessage({ children }: { children: ReactNode }) {
   return (
     <p role="alert" className="rounded-md border border-error bg-white px-3 py-2 text-sm text-error">

@@ -7,6 +7,7 @@ export const EXERCISE: ExerciseDetail = {
   difficulty: "easy",
   topics: ["strings"],
   pattern: "arrays-hashing",
+  favourite: false,
   status: "not_started",
   prompt: "Return the **value**.\n\n| In | Out |\n|---|---|\n| 1 | 1 |",
   examples: [{ input: "echo(1)", output: "1", explanation: null }],
