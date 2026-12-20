@@ -2,6 +2,9 @@ import type { CaseStatus, Difficulty, ExerciseStatus, Kind, Verdict } from "./ty
 
 export const DIFFICULTIES: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
+/** How long a timed test should take, in minutes. */
+export const RECOMMENDED_MINUTES: Record<Difficulty, number> = { easy: 15, medium: 25, hard: 40 };
+
 export const STATUSES: Record<ExerciseStatus, string> = {
   solved: "Solved",
   attempted: "Attempted",

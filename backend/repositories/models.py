@@ -14,6 +14,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import (
@@ -271,3 +272,68 @@ class TutorMessage(Base):
         DateTime(timezone=True),
         server_default=func.now(),
     )
+
+
+class TimedRun(Base):
+    """One timed test of an exercise.
+
+    A test that ran over its limit may keep a null ``finished_at`` until the user
+    starts another, so "open" also means that the limit has not passed.
+
+    Attributes:
+        id: Surrogate primary key, also the order the tests were started in.
+        user_id: The owner; their tests go when they do.
+        exercise_slug: Folder name under exercises/.
+        time_limit_seconds: The limit the user chose.
+        started_at: When the clock started, set by the database.
+        finished_at: When the test ended, or None while it is open.
+        outcome: "solved" or "not_finished", or None while it is open.
+    """
+
+    __tablename__ = "timed_runs"
+    __table_args__ = (
+        CheckConstraint(
+            sqltext="time_limit_seconds > 0",
+            name="time_limit_seconds",
+        ),
+        CheckConstraint(
+            sqltext="outcome IN ('solved', 'not_finished')",
+            name="outcome",
+        ),
+        CheckConstraint(
+            sqltext="(finished_at IS NULL) = (outcome IS NULL)",
+            name="finished_at",
+        ),
+        Index(
+            "ix_timed_runs_user_id_exercise_slug_id",
+            "user_id",
+            "exercise_slug",
+            "id",
+        ),
+        # At most one open test per user.
+        Index(
+            "uq_timed_runs_user_id_open",
+            "user_id",
+            unique=True,
+            postgresql_where=text(text="finished_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
+        Identity(),
+        primary_key=True,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            column="users.id",
+            ondelete="CASCADE",
+        ),
+    )
+    exercise_slug: Mapped[str] = mapped_column(String(length=100))
+    time_limit_seconds: Mapped[int]
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    outcome: Mapped[str | None] = mapped_column(String(length=20))

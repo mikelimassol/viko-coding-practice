@@ -21,6 +21,8 @@ export type ExerciseSummary = {
   pattern: string;
   favourite: boolean;
   status: ExerciseStatus;
+  /** The shortest timed test that was solved. */
+  bestTimeSeconds: number | null;
 };
 
 export type Source = {
@@ -94,7 +96,12 @@ export type AttemptDetail = AttemptSummary & {
   sampleResults: SampleResult[];
   hiddenSummary: HiddenSummary | null;
   syntaxError: { message: string; line: number | null; column: number | null } | null;
+  /** How long the timed test took, only in the answer to the submit that solved one. */
+  timedSeconds: number | null;
 };
+
+/** A timed test that is still running. */
+export type TimedRun = { slug: string; title: string; timeLimitSeconds: number; remainingMs: number };
 
 export type Progress = {
   solvedByDifficulty: Record<Difficulty, number>;

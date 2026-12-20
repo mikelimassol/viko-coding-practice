@@ -243,7 +243,7 @@ PostgreSQL 17, SQLAlchemy 2.x and Alembic. `.claude/rules/database.md` is the sc
 | `drafts` | `user_id`; `exercise_slug varchar(100)`; `code text` (at most 20 KB); `updated_at` | PK `(user_id, exercise_slug)`, FK cascade |
 | `attempts` | `id`; `user_id`; `exercise_slug`; `kind` (`run`/`submit`); `code`; `verdict`; `passed_count`; `total_count`; `sample_results json`; `hidden_summary jsonb` (null for a run); `duration_ms`; `created_at` | FK cascade. CHECKs on `kind`, `verdict`, `0 <= passed_count <= total_count` and `(kind = 'submit') = (hidden_summary IS NOT NULL)`. `ix_attempts_user_id_exercise_slug_id`, `ix_attempts_user_id_id` |
 | `tutor_messages` | `id`; `user_id`; `exercise_slug`; `role` (`user`/`assistant`); `action` (`hint`/`review`/`mock`/`chat`/`solution`); `content`; `created_at` | FK cascade. CHECKs on `role` and `action`. Index on `(user_id, exercise_slug, id)`, which is the conversation order |
-| `timed_runs` (Phase 8) | `id`; `user_id`; `exercise_slug`; `time_limit_seconds`; `started_at`; `finished_at` (null until the test ends); `outcome` (`solved`/`not_finished`, null until the test ends) | FK cascade. CHECKs on `outcome` and `time_limit_seconds > 0`. Index on `(user_id, exercise_slug, id)`. At most one open test per user |
+| `timed_runs` (Phase 8) | `id`; `user_id`; `exercise_slug`; `time_limit_seconds`; `started_at`; `finished_at` (null until the test ends); `outcome` (`solved`/`not_finished`, null until the test ends) | FK cascade. CHECKs on `outcome`, `time_limit_seconds > 0` and `(finished_at IS NULL) = (outcome IS NULL)`. Index on `(user_id, exercise_slug, id)`. At most one open test per user, by a partial unique index |
 
 All timestamps are `timestamptz` with a server default of `now()`.
 
@@ -560,7 +560,8 @@ The AI tutor arrives last (Phase 16). Until then, everything below about its but
 Practice without a clock is the default, with the tutor and Show solution available. A timed test is for checking that you can solve an exercise on your own.
 
 - **Starting:** a **Start timed test** button in the workspace asks for a time limit in minutes. You choose it, and the recommended time for the exercise's difficulty is shown next to it: 15 minutes for easy, 25 for medium and 40 for hard. The editor starts from the starter code, after a confirm step if there is a draft.
-- **During a test:** a countdown is shown, and the AI tutor and Show solution buttons are hidden. A **Get help** button stays available. Run and Submit work as usual. The clock runs from the server's `started_at`, so a reload doesn't reset it.
+- **One at a time:** only one test can be open. Other exercises show a link to it, and have no Start button until it ends.
+- **During a test:** a countdown is shown, and the AI tutor and Show solution buttons are hidden. A **Get help** button stays available. Run and Submit work as usual. The clock runs from the server's `started_at`, so a reload doesn't reset it. The API gives the time left, so the browser's clock need not be right.
 - **Solved:** an accepted Submit within the limit ends the test and records the time. The time of the Submit is when the request arrives, so judging time doesn't count.
 - **Not finished:** a test that reaches its limit, or that you end early, is marked **Not finished**.
 - **Get help:** after a confirm step, it ends the test as **Not finished**, with no time recorded, and returns you to normal practice with your code kept and the AI tutor and Show solution back.
@@ -683,11 +684,11 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [x] Tests: API (filters, paging, 404 isolation, no hidden data), integration (the streak across time zones) and vitest.
 
 ### Phase 8: Timed test mode (§16) · VCP-21
-- [ ] The `timed_runs` table, its migration and repository, with `.claude/rules/database.md` updated in the same commit.
-- [ ] The endpoints to read, start and end a timed test. An accepted Submit within the limit ends the open test as solved.
-- [ ] The best time in the exercise and library responses.
-- [ ] Frontend: Start timed test with the time limit and the recommended time, the countdown, no Show solution during a test, the result, Get help, Keep going when time runs out, and the best time.
-- [ ] Tests: unit, API, integration (best time, over-time tests, one open test, per-user isolation) and vitest (the hidden buttons, the countdown after a reload, Get help, Keep going).
+- [x] The `timed_runs` table, its migration and repository, with `.claude/rules/database.md` updated in the same commit.
+- [x] The endpoints to read, start and end a timed test. An accepted Submit within the limit ends the open test as solved.
+- [x] The best time in the exercise and library responses.
+- [x] Frontend: Start timed test with the time limit and the recommended time, the countdown, no Show solution during a test, the result, Get help, Keep going when time runs out, and the best time.
+- [x] Tests: unit, API, integration (best time, over-time tests, one open test, per-user isolation) and vitest (the hidden buttons, the countdown after a reload, Get help, Keep going).
 
 ### Phase 9: End-to-end verification and documentation · VCP-10
 - [ ] Playwright scenarios (§15), and the exercise page check across every exercise.

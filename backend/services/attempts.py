@@ -20,6 +20,7 @@ from repositories.database import (
     session_scope,
 )
 from repositories.models import Attempt
+from services import timed_run
 from services.catalog import Catalog
 from services.judge import (
     judge,
@@ -78,6 +79,7 @@ def _detail(
     attempt: Attempt,
     exercise: Exercise,
     syntax_error: SyntaxErrorInfo | None,
+    timed_seconds: int | None = None,
 ) -> AttemptDetail:
     """Build the full view of a stored attempt.
 
@@ -85,6 +87,7 @@ def _detail(
         attempt: The stored row.
         exercise: Its exercise.
         syntax_error: Where the code failed to parse, if it did.
+        timed_seconds: How long the timed test took, if this attempt solved one.
 
     Returns:
         The attempt with its code and results.
@@ -99,6 +102,7 @@ def _detail(
             "sample_results": attempt.sample_results,
             "hidden_summary": attempt.hidden_summary,
             "syntax_error": syntax_error,
+            "timed_seconds": timed_seconds,
         }
     )
 
@@ -160,7 +164,8 @@ def judge_and_record(
     """Judge code, then save the draft and the attempt in one transaction.
 
     No database session is open while the sandbox runs. A draft saved after this
-    request arrived is newer than its code, so it is kept.
+    request arrived is newer than its code, so it is kept. An accepted submit that
+    arrived within the limit of an open timed test also ends that test as solved.
 
     Args:
         engine: Engine of the application database.
@@ -219,10 +224,19 @@ def judge_and_record(
             ),
             duration_ms=outcome.duration_ms,
         )
+        timed_seconds = None
+        if kind == "submit" and outcome.verdict == "accepted":
+            timed_seconds = timed_run.solve(
+                session=session,
+                user_id=user_id,
+                slug=exercise.meta.slug,
+                solved_at=received_at,
+            )
         return _detail(
             attempt=attempt,
             exercise=exercise,
             syntax_error=outcome.syntax_error,
+            timed_seconds=timed_seconds,
         )
 
 

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { callText, python, timeAgo, stepText } from "./format";
+import { callText, clockTime, python, timeAgo, stepText } from "./format";
 
 test.each([
   [null, "None"],
@@ -49,3 +49,11 @@ test("writes a script step with what it should give", () => {
   );
   expect(stepText({ run: "a.b()", error: { type: "KeyError", message: null } })).toBe("a.b()  # raises KeyError");
 });
+
+test.each([
+  [0, "0:00"],
+  [65, "1:05"],
+  [3599, "59:59"],
+  [3600, "1:00:00"],
+  [7325, "2:02:05"],
+])("writes %d seconds as a clock", (seconds, text) => expect(clockTime(seconds)).toBe(text));

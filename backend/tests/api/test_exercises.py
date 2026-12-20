@@ -19,6 +19,7 @@ from exceptions import (
 from services import (
     attempts,
     draft,
+    timed_run,
 )
 from services.catalog import Catalog
 from services.favourites import FILE_NAME
@@ -124,6 +125,7 @@ def no_database(monkeypatch: pytest.MonkeyPatch) -> None:
     """Replace the services that would touch the database."""
     statuses: dict[str, ExerciseStatus] = {"echo": "solved"}
     monkeypatch.setattr(attempts, "statuses", lambda session, user_id: statuses)
+    monkeypatch.setattr(timed_run, "best_times", lambda session, user_id: {"echo": 95})
     monkeypatch.setattr(draft, "get_draft", lambda session, user_id, slug: "x = 1")
     monkeypatch.setattr(draft, "save_draft", lambda session, user_id, slug, code: None)
     monkeypatch.setattr(attempts, "judge_and_record", _fake_judge_and_record)
@@ -145,6 +147,7 @@ def test_list_filters_and_reports_status(
             "pattern": "arrays-hashing",
             "favourite": False,
             "status": "solved",
+            "bestTimeSeconds": 95,
         }
     ]
     assert client.get(
@@ -186,6 +189,7 @@ def test_detail_has_samples_but_no_hidden_data(
     assert "return value" not in body["starter"]
     assert body["draft"] == "x = 1"
     assert body["status"] == "solved"
+    assert body["bestTimeSeconds"] == 95
     assert body["timeLimitMs"] == 1000
     assert len(body["samples"]) == 2
     assert "solution" not in body

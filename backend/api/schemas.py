@@ -32,6 +32,9 @@ from services.models import (
     Verdict,
 )
 
+# Four hours.
+MAX_TIME_LIMIT_SECONDS = 4 * 60 * 60
+
 
 def _check_code(value: str) -> str:
     """Reject code that is not valid Unicode or is over the size limit.
@@ -116,6 +119,7 @@ class ExerciseSummaryResponse(CamelModel):
     pattern: Pattern
     favourite: bool
     status: ExerciseStatus
+    best_time_seconds: int | None
 
 
 class ExerciseListResponse(CamelModel):
@@ -179,6 +183,7 @@ class AttemptDetailResponse(AttemptSummaryResponse):
     sample_results: list[SampleResult]
     hidden_summary: HiddenSummary | None
     syntax_error: SyntaxErrorInfo | None
+    timed_seconds: int | None
 
 
 class ProgressResponse(CamelModel):
@@ -188,6 +193,30 @@ class ProgressResponse(CamelModel):
     total_by_difficulty: dict[Difficulty, int]
     submits: int
     streak_days: int
+
+
+class TimedRunRequest(CamelModel):
+    """The limit for a new timed test."""
+
+    time_limit_seconds: int = Field(
+        ge=1,
+        le=MAX_TIME_LIMIT_SECONDS,
+    )
+
+
+class TimedRunResponse(CamelModel):
+    """A timed test that is still running."""
+
+    slug: str
+    title: str
+    time_limit_seconds: int
+    remaining_ms: int
+
+
+class CurrentTimedRunResponse(CamelModel):
+    """The open timed test, if there is one."""
+
+    timed_run: TimedRunResponse | None
 
 
 class RunnerStatusResponse(CamelModel):

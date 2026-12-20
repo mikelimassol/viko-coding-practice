@@ -82,3 +82,7 @@ class RunnerBusyError(Exception):
 
 class AttemptNotFoundError(Exception):
     """No attempt with this id belongs to the user, or its exercise was removed."""
+
+
+class TimedRunOpenError(Exception):
+    """The user already has an open timed test."""
