@@ -5,12 +5,13 @@ import { useApi } from "@/lib/use-api";
 import { CodeEditor } from "./code-editor";
 import { CopyButton } from "./copy-button";
 import { Dialog, DialogActions } from "./dialog";
+import { Prose } from "./prose";
 import { Button, ErrorMessage } from "./ui";
 
-/** Shows the reference solution, but only after a confirm step. */
+/** Shows the reference solution and how it works, but only after a confirm step. */
 export function SolutionDialog({ slug, onClose }: { slug: string; onClose: () => void }) {
   const [confirmed, setConfirmed] = useState(false);
-  const { data, error } = useApi<{ code: string }>(confirmed ? `/api/exercises/${slug}/solution` : null);
+  const { data, error } = useApi<{ code: string; explanation: string | null }>(confirmed ? `/api/exercises/${slug}/solution` : null);
 
   if (!confirmed) {
     return (
@@ -26,12 +27,21 @@ export function SolutionDialog({ slug, onClose }: { slug: string; onClose: () =>
     );
   }
   return (
-    <Dialog title="Solution" onClose={onClose}>
-      <div className="mt-4 max-h-[60vh] overflow-auto rounded-md border border-line">
-        {error && <ErrorMessage>{error.message}</ErrorMessage>}
-        {data && <CodeEditor value={data.code} />}
-        {!data && !error && <p className="p-3 text-muted">Loading solution…</p>}
-      </div>
+    <Dialog title="Solution" wide onClose={onClose}>
+      {error && <ErrorMessage>{error.message}</ErrorMessage>}
+      {!data && !error && <p className="mt-4 text-muted">Loading solution…</p>}
+      {data && (
+        <div className="mt-4 grid max-h-[70vh] gap-6 overflow-auto lg:grid-cols-2 lg:overflow-visible">
+          <div className="min-w-0 overflow-auto rounded-md border border-line lg:max-h-[70vh]">
+            <CodeEditor value={data.code} />
+          </div>
+          {data.explanation && (
+            <section aria-label="Explanation" tabIndex={0} className="min-w-0 pr-2 lg:max-h-[70vh] lg:overflow-auto">
+              <Prose>{data.explanation}</Prose>
+            </section>
+          )}
+        </div>
+      )}
       <DialogActions>
         {data && <CopyButton text={data.code} />}
         <Button onClick={onClose}>Close</Button>

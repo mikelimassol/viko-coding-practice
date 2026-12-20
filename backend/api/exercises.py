@@ -237,16 +237,18 @@ def get_solution(
         catalog: The loaded exercises.
 
     Returns:
-        The contents of ``solution.py``.
+        The contents of ``solution.py`` and ``explanation.md``.
 
     Raises:
         HTTPException: 404 if there is no such exercise.
     """
+    exercise = _find(
+        catalog=catalog,
+        slug=slug,
+    )
     return SolutionResponse(
-        code=_find(
-            catalog=catalog,
-            slug=slug,
-        ).solution
+        code=exercise.solution,
+        explanation=exercise.explanation,
     )
 
 

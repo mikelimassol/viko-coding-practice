@@ -55,7 +55,7 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 ├── backend/
 │   ├── main.py  cli.py  exceptions.py  alembic.ini  entrypoint.sh  pyproject.toml
 │   ├── api/           # health, auth, exercises, attempts, runner, tutor; schemas.py; dependencies.py
-│   ├── services/      # auth, rate_limit, catalog, favourites, judge, sandbox, remote_sandbox, syntax, compile_code, draft, attempts, text, progress, tutor; models.py
+│   ├── services/      # auth, rate_limit, catalog, explanation, favourites, judge, sandbox, remote_sandbox, syntax, compile_code, draft, attempts, text, progress, timed_run, tutor; models.py
 │   ├── repositories/  # models.py, database.py, user, session, draft, attempt, tutor_message
 │   ├── runner_service/ # the only code that reaches Docker, run as its own container (§5)
 │   ├── authoring/     # tools for writing exercises (§12), not in the Docker image
@@ -76,10 +76,13 @@ exercises/<slug>/
 ├── prompt.md       # problem statement
 ├── starter.py      # starter code shown in the editor
 ├── solution.py     # reference solution: used by tests and "Show solution", never sent to the AI
+├── explanation.md  # how the solution works: shown with it, never sent to the AI
 ├── samples.json    # visible cases: shown in the UI, used by Run and Submit
 ├── hidden.json     # hidden cases: used only by Submit, never sent to the browser or the AI
 └── _authoring/     # optional: brute.py and generate.py for original exercises (§12)
 ```
+
+**`explanation.md`** has six sections, always with these headings and in this order: Idea, How the code works, Why it is correct, Complexity, Edge cases and easy mistakes, Other approaches. Startup fails if a section is missing or empty. We write it for the imported exercises too, and a re-import keeps it.
 
 **`exercises/favourites.json`** lists the slugs of the interview favourites: the exercises for problems that are often asked in interviews. It is separate from the pattern, and from `exercise.json`, which a re-import replaces. Startup fails if it names an exercise twice or one that doesn't exist.
 
@@ -272,7 +275,7 @@ All JSON is camelCase through a shared `CamelModel`. Unknown `/api/*` paths retu
 | `POST /api/exercises/{slug}/run` · `POST /api/exercises/{slug}/submit` | Judge `{code}`, then save the draft and the attempt |
 | `GET /api/attempts?slug=&verdict=&kind=&before=&limit=` · `GET /api/attempts/{id}` | History (§11) |
 | `GET /api/progress?tz=` | Progress summary (§11) |
-| `GET /api/exercises/{slug}/solution` | The reference solution, for the workspace's **Show solution** button (§9). Independent of the tutor. |
+| `GET /api/exercises/{slug}/solution` | The reference solution and its explanation, as `{code, explanation}`, for the workspace's **Show solution** button (§9). Independent of the tutor. |
 | `GET /api/runner/status` · `GET /api/tutor/status` | Availability |
 | `GET /api/exercises/{slug}/tutor/messages` · `POST /api/exercises/{slug}/tutor` · `DELETE /api/exercises/{slug}/tutor/messages` | Tutor (§8) |
 | `GET /api/timed-run` · `POST /api/exercises/{slug}/timed-run` · `POST /api/timed-run/end` | The open timed test, start one, and end it early (§16) |
@@ -328,7 +331,7 @@ Static export, so pages take query parameters instead of dynamic routes.
 - **`/problem/?slug=`, the workspace:**
   - **Left tabs:** Description (with the attribution line) and Attempts (§11).
   - **Toolbar:** Reset, Run, Submit, **Show solution** and the **AI tutor** button, which opens the chat drawer (§8).
-  - **Show solution:** shows the exercise's reference `solution.py` read-only, after a confirm step, with a **Copy** button. It works without an `LLM_API_KEY`. From Phase 14 it also shows a detailed explanation.
+  - **Show solution:** shows the exercise's reference `solution.py` read-only, after a confirm step, with a **Copy** button. It works without an `LLM_API_KEY`. The exercise's `explanation.md` is shown next to the code (§4).
   - **Right pane:** the CodeMirror editor with Reset, Run and Submit, and a results panel with the verdict banner, expandable sample cases and the hidden summary.
   - **Autosave:** 800 ms after the last edit, one save at a time with the newest winning, flushed on page hide, and a Saved / Saving… / Not saved indicator.
   - **Unavailable states:** a disabled runner disables Run and Submit and shows its setup message. An unconfigured tutor greys out the AI tutor button and shows the warning popup on click (§8).

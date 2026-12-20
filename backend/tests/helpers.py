@@ -14,6 +14,7 @@ from exceptions import (
     RunnerUnavailableError,
 )
 from services.catalog import load_catalog
+from services.explanation import SECTIONS
 from services.models import (
     Account,
     Exercise,
@@ -135,6 +136,9 @@ SOURCE = {
 }
 
 
+EXPLANATION = "\n".join(f"## {title}\n\nAbout {title}.\n" for title in SECTIONS)
+
+
 def write_exercise(
     root: Path,
     slug: str = "echo",
@@ -189,6 +193,7 @@ def write_exercise(
             meta[key] = value
     (folder / "exercise.json").write_text(data=json.dumps(meta))
     (folder / "prompt.md").write_text(data="Return the value.\n")
+    (folder / "explanation.md").write_text(data=EXPLANATION)
     (folder / "starter.py").write_text(data=files["starter"])
     (folder / "solution.py").write_text(data=files["solution"])
     for name in ("samples", "hidden"):

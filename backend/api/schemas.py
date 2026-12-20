@@ -149,9 +149,10 @@ class CodeRequest(CamelModel):
 
 
 class SolutionResponse(CamelModel):
-    """The reference solution."""
+    """The reference solution, and how it works."""
 
     code: str
+    explanation: str | None
 
 
 class AttemptSummaryResponse(CamelModel):

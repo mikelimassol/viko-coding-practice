@@ -1,26 +1,13 @@
-import Markdown, { type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
 import type { ExerciseDetail, Source } from "@/lib/types";
+import { Prose } from "./prose";
 import { Output } from "./results";
 import { External } from "./ui";
-
-// The page already has its h1, so the prompt's headings start one level down.
-const COMPONENTS: Components = {
-  a: ({ href, children }) => <External href={href}>{children}</External>,
-  h1: "h2",
-  h2: "h3",
-  h3: "h4",
-};
 
 export function Description({ exercise }: { exercise: ExerciseDetail }) {
   const { prompt, examples, constraints, source } = exercise;
   return (
     <div className="space-y-6">
-      <div className="prompt">
-        <Markdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
-          {prompt}
-        </Markdown>
-      </div>
+      <Prose>{prompt}</Prose>
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Examples</h2>
         {examples.map((example, index) => (

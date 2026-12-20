@@ -173,12 +173,14 @@ test("reset asks first, then restores and saves the starter", async () => {
 });
 
 test("show solution asks first, then shows it without touching the code", async () => {
-  const { calls, code } = await open({ [`${GET}/solution`]: () => Response.json({ code: "def echo(v): return v" }) });
+  const { calls, code } = await open({ [`${GET}/solution`]: () => Response.json({ code: "def echo(v): return v", explanation: "## Idea\n\nGive it back." }) });
   fireEvent.click(await screen.findByRole("button", { name: "Show solution" }));
   expect(calls.some((call) => call.key.endsWith("/solution"))).toBe(false);
   const dialog = screen.getByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: "Show solution" }));
   await waitFor(() => expect(within(dialog).getByLabelText<HTMLTextAreaElement>("Code").value).toBe("def echo(v): return v"));
+  expect(within(dialog).getByRole("heading", { name: "Idea" })).toBeTruthy();
+  expect(within(dialog).getByText("Give it back.")).toBeTruthy();
   expect(within(dialog).getByRole("button", { name: "Copy" })).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog")).toBeNull();

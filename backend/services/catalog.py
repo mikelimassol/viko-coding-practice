@@ -14,6 +14,7 @@ from exceptions import (
     CatalogError,
     ExerciseNotFoundError,
 )
+from services.explanation import read_explanation
 from services.favourites import read_favourites
 from services.models import (
     Case,
@@ -316,6 +317,7 @@ def _load_exercise(
         prompt=prompt,
         starter=starter,
         solution=solution,
+        explanation=read_explanation(folder=folder),
         samples=samples,
         hidden=hidden,
         support=read_support(

@@ -371,6 +371,7 @@ class Exercise(BaseModel):
         prompt: The problem statement in Markdown.
         starter: Starter code for the editor.
         solution: The reference solution.
+        explanation: How the solution works, in Markdown, or None if not written yet.
         samples: Visible cases.
         hidden: Hidden cases.
         support: The source of each support module, by name.
@@ -383,6 +384,7 @@ class Exercise(BaseModel):
     prompt: str
     starter: str
     solution: str
+    explanation: str | None
     samples: list[SampleCase]
     hidden: list[Case]
     support: dict[str, str]
