@@ -22,15 +22,19 @@ from api.schemas import (
     ExerciseListResponse,
     ExerciseSummaryResponse,
     SolutionResponse,
+    TimedRunRequest,
+    TimedRunResponse,
 )
 from exceptions import (
     ExerciseNotFoundError,
     RunnerBusyError,
     RunnerUnavailableError,
+    TimedRunOpenError,
 )
 from services import (
     attempts,
     draft,
+    timed_run,
 )
 from services.catalog import Catalog
 from services.models import (
@@ -80,7 +84,7 @@ def list_exercises(
     pattern: Pattern | None = None,
     q: str | None = None,
 ) -> ExerciseListResponse:
-    """List the exercises that match the filters, with the user's status.
+    """List the exercises that match the filters, with the user's status and best time.
 
     Args:
         user: The signed-in user.
@@ -98,6 +102,10 @@ def list_exercises(
         session=session,
         user_id=user.id,
     )
+    best_times = timed_run.best_times(
+        session=session,
+        user_id=user.id,
+    )
     return ExerciseListResponse(
         items=[
             ExerciseSummaryResponse(
@@ -108,6 +116,7 @@ def list_exercises(
                 pattern=exercise.meta.pattern,
                 favourite=exercise.favourite,
                 status=user_statuses.get(exercise.meta.slug, "not_started"),
+                best_time_seconds=best_times.get(exercise.meta.slug),
             )
             for exercise in catalog.search(
                 difficulty=difficulty,
@@ -126,7 +135,7 @@ def get_exercise(
     session: DbSession,
     catalog: CatalogDep,
 ) -> ExerciseDetailResponse:
-    """Open an exercise with the user's draft and status.
+    """Open an exercise with the user's draft, status and best time.
 
     Args:
         slug: The exercise's slug.
@@ -157,6 +166,10 @@ def get_exercise(
             session=session,
             user_id=user.id,
         ).get(slug, "not_started"),
+        best_time_seconds=timed_run.best_times(
+            session=session,
+            user_id=user.id,
+        ).get(slug),
         prompt=exercise.prompt,
         examples=meta.examples,
         constraints=meta.constraints,
@@ -234,6 +247,56 @@ def get_solution(
             catalog=catalog,
             slug=slug,
         ).solution
+    )
+
+
+@router.post(
+    path="/{slug}/timed-run",
+    status_code=status.HTTP_201_CREATED,
+)
+def start_timed_run(
+    slug: str,
+    body: TimedRunRequest,
+    user: CurrentUser,
+    session: DbSession,
+    catalog: CatalogDep,
+) -> TimedRunResponse:
+    """Start a timed test of the exercise.
+
+    Args:
+        slug: The exercise's slug.
+        body: The time limit.
+        user: The signed-in user.
+        session: Request-scoped database session.
+        catalog: The loaded exercises.
+
+    Returns:
+        The new test.
+
+    Raises:
+        HTTPException: 404 if there is no such exercise, 409 if another timed test is
+            open.
+    """
+    exercise = _find(
+        catalog=catalog,
+        slug=slug,
+    )
+    try:
+        run = timed_run.start(
+            session=session,
+            catalog=catalog,
+            user_id=user.id,
+            exercise=exercise,
+            time_limit_seconds=body.time_limit_seconds,
+        )
+    except TimedRunOpenError as error:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Another timed test is still running. End it first.",
+        ) from error
+    return TimedRunResponse.model_validate(
+        obj=run,
+        from_attributes=True,
     )
 
 

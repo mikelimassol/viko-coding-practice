@@ -2,20 +2,25 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useEffectEvent, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { api, ApiError } from "@/lib/api";
 import { DraftSaver } from "@/lib/autosave";
-import { callText, python } from "@/lib/format";
+import { callText, clockTime, python } from "@/lib/format";
 import { DIFFICULTIES, VERDICTS } from "@/lib/labels";
 import type { AttemptDetail, ExerciseDetail, Kind, RunnerStatus } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
+import { useTimedTest } from "@/lib/use-timed-test";
 import { AttemptsTab } from "./attempts-tab";
 import { CodeEditor } from "./code-editor";
 import { CompareDialog } from "./compare-dialog";
+import { Countdown } from "./countdown";
 import { Description } from "./description";
+import { GetHelpDialog, TimeUpDialog } from "./end-test-dialogs";
 import { ReplaceCodeDialog } from "./replace-code-dialog";
 import { Output, passedText, Results, ScriptOutput } from "./results";
 import { SolutionDialog } from "./solution-dialog";
+import { StartTestDialog } from "./start-test-dialog";
+import { Tabs } from "./tabs";
 import { Button, ErrorMessage, StatusBadge } from "./ui";
 
 /** The page for the exercise named by ?slug=. */
@@ -42,7 +47,7 @@ export function Workspace() {
 }
 
 /** `code` is the code of the attempt to load or compare. */
-type OpenDialog = { name: "reset" | "solution" } | { name: "load" | "compare"; code: string };
+type OpenDialog = { name: "reset" | "solution" | "start" | "help" } | { name: "load" | "compare"; code: string };
 
 function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   const { slug, starter } = exercise;
@@ -55,13 +60,25 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   const [attempts, setAttempts] = useState(0);
   const [status, setStatus] = useState(exercise.status);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const [bestTime, setBestTime] = useState(exercise.bestTimeSeconds);
+  const [solvedIn, setSolvedIn] = useState<number | null>(null);
+  const { test, reload: reloadTest, start, end, clear } = useTimedTest();
+  // A test of another problem only shows a link to it; a test of this one hides the help.
+  const testing = test?.slug === slug;
+  // A submit sent in time still counts, so its answer comes before the news that time is up.
+  const timeUp = testing && test.over && !judging;
   const { data: runner, reload: reloadRunner } = useApi<RunnerStatus>("/api/runner/status");
   // An unknown status leaves the buttons on: a run then reports the problem itself.
   const runnerDown = runner?.available === false;
 
   useEffect(() => {
     const flush = () => saver.flush();
-    const onVisibility = () => (document.hidden ? flush() : reloadRunner());
+    const onVisibility = () => {
+      if (document.hidden) return flush();
+      reloadRunner();
+      // Another tab may have ended or started a test, and a sleeping laptop stops the timer.
+      reloadTest();
+    };
     window.addEventListener("pagehide", flush);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
@@ -69,7 +86,7 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
       document.removeEventListener("visibilitychange", onVisibility);
       flush();
     };
-  }, [saver, reloadRunner]);
+  }, [saver, reloadRunner, reloadTest]);
 
   function edit(next: string) {
     setCode(next);
@@ -85,12 +102,19 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
     if (judging || runnerDown) return;
     setJudging(kind);
     setFailure(null);
+    setSolvedIn(null);
     try {
       const attempt = await saver.judge((current) =>
         api<AttemptDetail>(`/api/exercises/${slug}/${kind}`, { method: "POST", json: { code: current } }),
       );
       setResult(attempt);
       setAttempts((count) => count + 1);
+      const seconds = attempt.timedSeconds;
+      if (seconds !== null) {
+        clear();
+        setSolvedIn(seconds);
+        setBestTime((before) => Math.min(before ?? seconds, seconds));
+      }
       setStatus((before) =>
         before === "solved" || (kind === "submit" && attempt.verdict === "accepted") ? "solved" : "attempted",
       );
@@ -105,7 +129,7 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   // Captured on the window, so the shortcuts work anywhere on the page and the editor
   // does not also insert a line.
   const onShortcut = useEffectEvent((event: globalThis.KeyboardEvent) => {
-    if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || dialog) return;
+    if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || dialog || timeUp) return;
     event.preventDefault();
     event.stopPropagation();
     if (!event.repeat) void judge(event.shiftKey ? "submit" : "run");
@@ -123,6 +147,23 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
         <h1 className="text-xl font-semibold">{exercise.title}</h1>
         <span className="text-sm text-muted">{DIFFICULTIES[exercise.difficulty]}</span>
         <StatusBadge status={status} />
+        {bestTime !== null && <span className="text-sm text-muted">Best time {clockTime(bestTime)}</span>}
+        {testing && !test.over && (
+          <div className="flex items-center gap-3 sm:ml-auto">
+            <Countdown deadline={test.deadline} />
+            <Button onClick={() => setDialog({ name: "help" })} disabled={judging !== null}>
+              Get help
+            </Button>
+          </div>
+        )}
+        {test && !testing && !test.over && (
+          <p className="text-sm text-muted sm:ml-auto">
+            A timed test is running:{" "}
+            <Link href={`/problem/?slug=${test.slug}`} className="text-accent underline">
+              {test.title}
+            </Link>
+          </p>
+        )}
       </div>
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2">
         <Tabs
@@ -146,7 +187,17 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
             <Button onClick={() => setDialog({ name: "reset" })} disabled={code === starter}>
               Reset
             </Button>
-            <Button onClick={() => setDialog({ name: "solution" })}>Show solution</Button>
+            {/* Hidden until it is known whether a test is running. */}
+            {test !== undefined && !testing && (
+              <>
+                <Button onClick={() => setDialog({ name: "solution" })}>Show solution</Button>
+                {(test === null || test.over) && (
+                  <Button onClick={() => setDialog({ name: "start" })} disabled={judging !== null}>
+                    Start timed test
+                  </Button>
+                )}
+              </>
+            )}
             <SaveIndicator saver={saver} />
             <div className="ml-auto flex gap-2">
               <Button
@@ -183,6 +234,11 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
           <p role="status" data-testid="verdict" className="sr-only">
             {result && !judging && `${VERDICTS[result.verdict]}, ${passedText(result)}`}
           </p>
+          {solvedIn !== null && (
+            <p role="status" className="rounded-md bg-accent-soft px-3 py-2 text-sm font-semibold text-accent">
+              Timed test solved in {clockTime(solvedIn)}.
+            </p>
+          )}
           <section aria-label="Results" aria-busy={judging !== null} className="space-y-3 lg:min-h-0 lg:flex-2 lg:overflow-y-auto">
             {/* The banner above already says the same when the runner is down. */}
             {failure && !runnerDown && <ErrorMessage>{failure}</ErrorMessage>}
@@ -191,6 +247,28 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
         </div>
       </div>
       {dialog?.name === "solution" && <SolutionDialog slug={slug} onClose={() => setDialog(null)} />}
+      {dialog?.name === "start" && (
+        <StartTestDialog
+          difficulty={exercise.difficulty}
+          replacesCode={code !== starter}
+          onStart={async (minutes) => {
+            await start(slug, minutes);
+            replace(starter);
+            setResult(null);
+            setSolvedIn(null);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.name === "help" && !timeUp && <GetHelpDialog onEnd={end} onClose={() => setDialog(null)} />}
+      {timeUp && (
+        <TimeUpDialog
+          onClose={() => {
+            clear();
+            setDialog(null);
+          }}
+        />
+      )}
       {dialog?.name === "reset" && (
         <ReplaceCodeDialog
           title="Start over?"
@@ -241,49 +319,6 @@ function SaveIndicator({ saver }: { saver: DraftSaver }) {
         {{ saved: "Saved", saving: "Saving…", failed: "Not saved" }[status]}
       </span>
       {status === "failed" && <Button onClick={() => saver.save()}>Save now</Button>}
-    </div>
-  );
-}
-
-function Tabs({ tabs }: { tabs: { name: string; content: ReactNode }[] }) {
-  const [selected, setSelected] = useState(0);
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (!step) return;
-    const next = (selected + step + tabs.length) % tabs.length;
-    setSelected(next);
-    event.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[next].focus();
-  }
-
-  return (
-    <div className="flex min-h-0 min-w-0 flex-col rounded-md border border-line bg-white">
-      <div role="tablist" aria-label="Problem" onKeyDown={onKeyDown} className="flex border-b border-line">
-        {tabs.map(({ name }, index) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`tab-${name}`}
-            aria-selected={index === selected}
-            aria-controls="tab-panel"
-            tabIndex={index === selected ? 0 : -1}
-            onClick={() => setSelected(index)}
-            className="-mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-semibold text-muted aria-selected:border-accent aria-selected:text-ink"
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <div
-        role="tabpanel"
-        id="tab-panel"
-        aria-labelledby={`tab-${tabs[selected].name}`}
-        tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto p-5"
-      >
-        {tabs[selected].content}
-      </div>
     </div>
   );
 }

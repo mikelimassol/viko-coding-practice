@@ -14,7 +14,7 @@ from repositories.models import (
     User,
 )
 
-TABLES = {"users", "sessions", "drafts", "attempts", "tutor_messages"}
+TABLES = {"users", "sessions", "drafts", "attempts", "tutor_messages", "timed_runs"}
 
 
 def test_migrations_reverse_and_reapply(

@@ -16,6 +16,7 @@ from repositories.database import session_scope
 from repositories.models import (
     Attempt,
     Draft,
+    TimedRun,
     TutorMessage,
     User,
     UserSession,
@@ -139,6 +140,55 @@ def test_rejects_invalid_tutor_messages(
     assert _constraint_name(error=caught.value) == constraint
 
 
+@pytest.mark.parametrize(
+    argnames=("changes", "constraint"),
+    argvalues=[
+        ({"time_limit_seconds": 0}, "ck_timed_runs_time_limit_seconds"),
+        (
+            {"outcome": "other", "finished_at": func.now()},
+            "ck_timed_runs_outcome",
+        ),
+        ({"outcome": "solved"}, "ck_timed_runs_finished_at"),
+        ({"finished_at": func.now()}, "ck_timed_runs_finished_at"),
+    ],
+)
+def test_rejects_invalid_timed_runs(
+    engine: Engine,
+    changes: dict[str, Any],
+    constraint: str,
+) -> None:
+    user_id = _add_user(engine=engine)
+    values: dict[str, Any] = {
+        "user_id": user_id,
+        "exercise_slug": "binary-search",
+        "time_limit_seconds": 60,
+    }
+    with (
+        pytest.raises(expected_exception=IntegrityError) as caught,
+        session_scope(engine=engine) as session,
+    ):
+        session.add(instance=TimedRun(**(values | changes)))
+    assert _constraint_name(error=caught.value) == constraint
+
+
+def test_rejects_a_second_open_timed_run(engine: Engine) -> None:
+    user_id = _add_user(engine=engine)
+    with (
+        pytest.raises(expected_exception=IntegrityError) as caught,
+        session_scope(engine=engine) as session,
+    ):
+        for slug in ("one", "two"):
+            session.add(
+                instance=TimedRun(
+                    user_id=user_id,
+                    exercise_slug=slug,
+                    time_limit_seconds=60,
+                )
+            )
+            session.flush()
+    assert _constraint_name(error=caught.value) == "uq_timed_runs_user_id_open"
+
+
 def test_rejects_a_duplicate_email(engine: Engine) -> None:
     _add_user(engine=engine)
     with pytest.raises(expected_exception=IntegrityError) as caught:
@@ -184,12 +234,17 @@ def test_deleting_a_user_deletes_their_rows(engine: Engine) -> None:
                     action="hint",
                     content="Hello",
                 ),
+                TimedRun(
+                    user_id=user_id,
+                    exercise_slug="binary-search",
+                    time_limit_seconds=60,
+                ),
             ]
         )
     with session_scope(engine=engine) as session:
         session.execute(statement=delete(table=User))
     with session_scope(engine=engine) as session:
-        for model in (UserSession, Draft, Attempt, TutorMessage):
+        for model in (UserSession, Draft, Attempt, TutorMessage, TimedRun):
             count = select(func.count()).select_from(model)
             assert session.scalar(statement=count) == 0
 

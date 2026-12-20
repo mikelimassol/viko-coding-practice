@@ -74,3 +74,11 @@ export function timeAgo(timestamp: string, now = Date.now()): string {
   const unit = UNITS.find(([, size]) => seconds >= size);
   return unit ? relative.format(-Math.floor(seconds / unit[1]), unit[0]) : "just now";
 }
+
+/** Seconds as "7:05", or "1:02:05" from an hour on. */
+export function clockTime(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const rest = String(seconds % 60).padStart(2, "0");
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
+}

@@ -25,6 +25,7 @@ const SUBMIT = "POST /api/exercises/echo/submit";
 const DRAFT = "PUT /api/exercises/echo/draft";
 const STATUS = "GET /api/runner/status";
 const ATTEMPTS = "GET /api/attempts?slug=echo&kind=submit&limit=20";
+const TIMED = "GET /api/timed-run";
 const SETUP = "Code runner unavailable: Docker is not reachable. Start Docker and run scripts/start-mac.sh (it builds the runner image).";
 
 type Routes = Parameters<typeof stubApi>[0];
@@ -32,6 +33,7 @@ const stub = (routes: Routes = {}) =>
   stubApi({
     [GET]: () => Response.json(EXERCISE),
     [STATUS]: () => Response.json({ available: true, reason: null }),
+    [TIMED]: () => Response.json({ timedRun: null }),
     [DRAFT]: () => new Response(null, { status: 204 }),
     [RUN]: () => Response.json(attempt()),
     [SUBMIT]: () => Response.json(attempt({ kind: "submit" })),
@@ -172,7 +174,7 @@ test("reset asks first, then restores and saves the starter", async () => {
 
 test("show solution asks first, then shows it without touching the code", async () => {
   const { calls, code } = await open({ [`${GET}/solution`]: () => Response.json({ code: "def echo(v): return v" }) });
-  click("Show solution");
+  fireEvent.click(await screen.findByRole("button", { name: "Show solution" }));
   expect(calls.some((call) => call.key.endsWith("/solution"))).toBe(false);
   const dialog = screen.getByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: "Show solution" }));

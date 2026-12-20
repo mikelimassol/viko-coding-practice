@@ -8,7 +8,7 @@ paths:
 
 PostgreSQL 17 through SQLAlchemy 2.x (sync engine, psycopg 3) and Alembic. The user-level `~/.claude/rules/database.md` and the `alembic-migrations` skill apply; where they differ, this file wins.
 
-Status: the first migration (`96e804253a75`) creates the schema below, `c947850aa0b6` adds `ck_attempts_hidden_summary`, and `f9178de53a91` turns `attempts.sample_results` from `jsonb` into `json`. Every later migration updates this file in the same change.
+Status: the first migration (`96e804253a75`) creates the schema below, `c947850aa0b6` adds `ck_attempts_hidden_summary`, `f9178de53a91` turns `attempts.sample_results` from `jsonb` into `json`, and `a4d1c07be352` creates `timed_runs`. Every later migration updates this file in the same change.
 
 ## Connection and storage
 
@@ -97,12 +97,32 @@ One tutor conversation per user and exercise.
 
 Index: `ix_tutor_messages_user_id_exercise_slug_id` on `(user_id, exercise_slug, id)`. Conversations are ordered by `id`, not `created_at`: `now()` is the transaction start, so a question and its reply saved together share a timestamp.
 
+### timed_runs
+
+One row per timed test.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `integer` | Primary key `pk_timed_runs`, identity |
+| `user_id` | `integer` | Not null, FK `fk_timed_runs_user_id_users` → `users.id` `ON DELETE CASCADE` |
+| `exercise_slug` | `varchar(100)` | Not null |
+| `time_limit_seconds` | `integer` | Not null, CHECK `time_limit_seconds > 0`. At most 4 hours, enforced by the API |
+| `started_at` | `timestamptz` | Not null, server default `now()` |
+| `finished_at` | `timestamptz` | Null while open. The arrival time of the submit that solved it, or when it was ended, at most the deadline |
+| `outcome` | `varchar(20)` | Null while open, CHECK `outcome IN ('solved', 'not_finished')`. CHECK `ck_timed_runs_finished_at`: `(finished_at IS NULL) = (outcome IS NULL)` |
+
+Indexes:
+- `ix_timed_runs_user_id_exercise_slug_id` on `(user_id, exercise_slug, id)`, for the best times;
+- `uq_timed_runs_user_id_open`, unique on `(user_id)` where `finished_at IS NULL`, so a user has at most one open test.
+
 ## Invariants the app relies on
 
-- Every query on `drafts`, `attempts` and `tutor_messages` filters by the current user's id.
+- Every query on `drafts`, `attempts`, `tutor_messages` and `timed_runs` filters by the current user's id.
 - Sign-up is allowed only while `users` is empty, unless `ALLOW_SIGNUP=true`. The check and the insert run under `pg_advisory_xact_lock` (raw SQL, because the lock is PostgreSQL-specific), so two first sign-ups can't both succeed.
 - No column ever holds hidden-case inputs, expected outputs, actual values or stdout.
 - `attempts` is append-only: rows are never updated or deleted.
+- A test whose limit has passed may still have a null `finished_at`: reads treat it as over, and starting the next test closes it. Reads never close it, because a submit that arrived in time may still be with the judge.
+- The best time per exercise is derived from the `solved` rows, never stored.
 - PostgreSQL `text` and `jsonb` reject NUL characters, so `services/text.py` replaces `\0` with U+FFFD in drafts, in attempt code and in every string of `sample_results` before storing. Judging uses the original code.
 - Run and Submit save the draft and the attempt in one transaction, opened after the sandbox has finished. The arrival time comes from the database's clock in an earlier short session, so no connection is held during a run.
 - An exercise's status is derived per user, never stored. It is `solved` if any `submit` attempt is `accepted`, `attempted` if any attempt exists, and `not_started` otherwise. The library computes it in one grouped query.

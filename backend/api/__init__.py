@@ -14,6 +14,7 @@ from api import (
     health,
     progress,
     runner,
+    timed_run,
 )
 from api.dependencies import get_current_user
 
@@ -55,5 +56,6 @@ router = build_router(
         attempts.router,
         progress.router,
         runner.router,
+        timed_run.router,
     ),
 )

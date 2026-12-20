@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { clockTime } from "@/lib/format";
 import { DIFFICULTIES, PATTERNS, topicLabel } from "@/lib/labels";
 import type { ExerciseSummary } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
@@ -175,6 +176,9 @@ function ProblemTable({ items }: { items: ExerciseSummary[] }) {
               </td>
               <td className="px-4 py-2.5">
                 <StatusBadge status={item.status} />
+                {item.bestTimeSeconds !== null && (
+                  <span className="mt-1 block text-sm whitespace-nowrap text-muted">Best {clockTime(item.bestTimeSeconds)}</span>
+                )}
               </td>
               <td className="px-4 py-2.5 text-sm">{DIFFICULTIES[item.difficulty]}</td>
               <td className="hidden px-4 py-2.5 text-sm text-muted sm:table-cell">

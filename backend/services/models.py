@@ -690,12 +690,15 @@ class AttemptDetail(AttemptSummary):
         hidden_summary: Counts for the hidden cases, or None for a run.
         syntax_error: Where the code failed to parse, for a ``syntax_error``
             verdict. Recomputed when an attempt is read, never stored.
+        timed_seconds: How long the timed test took, only in the answer to the submit
+            that solved one. None whenever an attempt is read.
     """
 
     code: str
     sample_results: list[SampleResult]
     hidden_summary: HiddenSummary | None
     syntax_error: SyntaxErrorInfo | None
+    timed_seconds: int | None = None
 
 
 class AttemptPage(CamelModel):
@@ -725,3 +728,20 @@ class Progress(CamelModel):
     total_by_difficulty: dict[Difficulty, int]
     submits: int
     streak_days: int
+
+
+class OpenTimedRun(CamelModel):
+    """A timed test that is still running.
+
+    Attributes:
+        slug: The exercise's slug.
+        title: The exercise's title.
+        time_limit_seconds: The limit the user chose.
+        remaining_ms: The time left when this was read. The browser counts down from
+            it, so its clock need not agree with the server's.
+    """
+
+    slug: str
+    title: str
+    time_limit_seconds: int
+    remaining_ms: int

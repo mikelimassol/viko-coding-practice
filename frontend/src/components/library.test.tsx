@@ -15,10 +15,11 @@ const exercise = (slug: string, rest: object) => ({
   pattern: "arrays-hashing",
   favourite: false,
   status: "not_started",
+  bestTimeSeconds: null,
   ...rest,
 });
 const ITEMS = [
-  exercise("Anagram", { status: "solved" }),
+  exercise("Anagram", { status: "solved", bestTimeSeconds: 425 }),
   exercise("Change", { difficulty: "medium", topics: ["dynamic-programming"], pattern: "dp-1d", status: "attempted" }),
   exercise("Pangram", { favourite: true }),
 ];
@@ -41,6 +42,7 @@ test("lists every exercise with its status and a link to its workspace", async (
   render(<Library />);
   const row = (await screen.findByRole("link", { name: "Change" })).closest("tr")!;
   expect(titles()).toEqual(["Anagram", "Change", "Pangram"]);
+  expect(screen.getAllByText(/^Best/).map((best) => best.textContent)).toEqual(["Best 7:05"]);
   for (const text of ["Attempted", "Medium", "Dynamic programming"]) expect(within(row).getByText(text)).toBeTruthy();
   expect(screen.getByRole("link", { name: "Change" }).getAttribute("href")).toMatch(/^\/problem\/?\?slug=Change$/);
 });
