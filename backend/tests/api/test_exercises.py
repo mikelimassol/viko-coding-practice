@@ -36,6 +36,7 @@ from services.sandbox import (
     build_payload,
 )
 from tests.helpers import (
+    EXPLANATION,
     HIDDEN_SENTINEL,
     FakeSandbox,
     ok_result,
@@ -193,6 +194,7 @@ def test_detail_has_samples_but_no_hidden_data(
     assert body["timeLimitMs"] == 1000
     assert len(body["samples"]) == 2
     assert "solution" not in body
+    assert "explanation" not in body
     assert "hidden" not in body
 
 
@@ -221,12 +223,15 @@ def test_unknown_slug_is_404_on_every_slug_route(
     assert response.status_code == 404
 
 
-def test_solution_returns_only_the_solution_file(
+def test_solution_returns_the_code_and_its_explanation(
     client: TestClient,
     signed_in: None,
 ) -> None:
     response = client.get(url="/api/exercises/echo/solution")
-    assert response.json() == {"code": "def echo(value):\n    return value\n"}
+    assert response.json() == {
+        "code": "def echo(value):\n    return value\n",
+        "explanation": EXPLANATION,
+    }
 
 
 def test_code_over_20_kb_is_422(

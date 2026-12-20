@@ -494,6 +494,10 @@ def main() -> None:
             order=ORDER_START + index,
         )
         target = options.dest / slug
+        # Written by us, so it has to survive a re-import.
+        explanation = target / "explanation.md"
+        if explanation.exists():
+            files["explanation.md"] = explanation.read_text()
         if target.exists():
             shutil.rmtree(target)
         target.mkdir()
