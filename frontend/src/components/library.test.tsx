@@ -117,6 +117,17 @@ test("groups by pattern with solved counts for the whole pattern", async () => {
   expect(window.location.search).toBe("?q=pangram&group=pattern");
 });
 
+test("solved counts cover only the favourites while those are shown", async () => {
+  navigation.search = "favourites=true&group=pattern&q=pangram";
+  render(<Library />);
+  const group = await screen.findByRole("region", { name: "Arrays & hashing" });
+  expect(within(group).getByText("0 of 1 solved")).toBeTruthy();
+  expect(screen.getAllByText("0 of 1 solved")).toHaveLength(2);
+  fireEvent.click(screen.getByLabelText("Interview favourites"));
+  expect(within(group).getByText("1 of 2 solved")).toBeTruthy();
+  expect(screen.getByText("1 of 3 solved")).toBeTruthy();
+});
+
 test("shows why the list could not be loaded", async () => {
   stubApi({ "GET /api/exercises": () => Response.json({ detail: "Database down" }, { status: 503 }) });
   render(<Library />);

@@ -12,6 +12,7 @@ from api import (
     auth,
     exercises,
     health,
+    progress,
     runner,
 )
 from api.dependencies import get_current_user
@@ -52,6 +53,7 @@ router = build_router(
     protected=(
         exercises.router,
         attempts.router,
+        progress.router,
         runner.router,
     ),
 )

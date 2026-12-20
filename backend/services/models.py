@@ -708,3 +708,20 @@ class AttemptPage(CamelModel):
 
     items: list[AttemptSummary]
     next_before: int | None
+
+
+class Progress(CamelModel):
+    """A summary of what the user has solved.
+
+    Attributes:
+        solved_by_difficulty: How many exercises are solved, for every difficulty.
+        total_by_difficulty: How many exercises there are, for every difficulty.
+        submits: How many submits the user has made.
+        streak_days: Consecutive days with an accepted submit, ending today or
+            yesterday.
+    """
+
+    solved_by_difficulty: dict[Difficulty, int]
+    total_by_difficulty: dict[Difficulty, int]
+    submits: int
+    streak_days: int

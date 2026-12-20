@@ -8,6 +8,11 @@ import { Workspace } from "./workspace";
 const navigation = vi.hoisted(() => ({ search: "slug=echo" }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(navigation.search) }));
 // CodeMirror needs real layout; Playwright covers it.
+vi.mock("./diff-view", () => ({
+  DiffView: ({ before, after }: Record<"before" | "after", { label: string; code: string }>) => (
+    <p>{`${before.label}: ${before.code} | ${after.label}: ${after.code}`}</p>
+  ),
+}));
 vi.mock("./code-editor", () => ({
   CodeEditor: ({ value, onChange }: { value: string; onChange?: (value: string) => void }) => (
     <textarea aria-label="Code" value={value} readOnly={!onChange} onChange={(event) => onChange?.(event.target.value)} />
@@ -19,7 +24,7 @@ const RUN = "POST /api/exercises/echo/run";
 const SUBMIT = "POST /api/exercises/echo/submit";
 const DRAFT = "PUT /api/exercises/echo/draft";
 const STATUS = "GET /api/runner/status";
-const ATTEMPTS = "GET /api/attempts?slug=echo&limit=20";
+const ATTEMPTS = "GET /api/attempts?slug=echo&kind=submit&limit=20";
 const SETUP = "Code runner unavailable: Docker is not reachable. Start Docker and run scripts/start-mac.sh (it builds the runner image).";
 
 type Routes = Parameters<typeof stubApi>[0];
@@ -199,18 +204,18 @@ test("a failed save says so and can be retried", async () => {
 });
 
 test("the Attempts tab lists attempts, refreshes after a run and opens one read-only", async () => {
-  const stored = attempt({ verdict: "wrong_answer", passedCount: 1, code: "old code", sampleResults: [sample({ status: "wrong_answer", actual: 9 })] });
+  const stored = attempt({ kind: "submit", verdict: "wrong_answer", passedCount: 1, code: "old code", sampleResults: [sample({ status: "wrong_answer", actual: 9 })] });
   let items: object[] = [];
   const { code } = await open({
     [ATTEMPTS]: () => Response.json({ items, nextBefore: null }),
     "GET /api/attempts/7": () => Response.json(stored),
   });
   fireEvent.click(screen.getByRole("tab", { name: "Attempts" }));
-  expect(await screen.findByText(/No attempts yet/)).toBeTruthy();
+  expect(await screen.findByText(/No submits yet/)).toBeTruthy();
   items = [stored];
-  click("Run");
+  click("Submit");
   const panel = within(screen.getByRole("tabpanel"));
-  fireEvent.click(await panel.findByRole("button", { name: /Wrong answer.*Run.*1 of 2/ }));
+  fireEvent.click(await panel.findByRole("button", { name: /Wrong answer.*Submit.*1 of 2/ }));
   expect((await panel.findByLabelText<HTMLTextAreaElement>("Code")).value).toBe("old code");
   expect(panel.getByText("9")).toBeTruthy();
   expect(code.value).toBe(EXERCISE.starter);
@@ -218,6 +223,59 @@ test("the Attempts tab lists attempts, refreshes after a run and opens one read-
   expect(document.activeElement).toBe(back);
   fireEvent.click(back);
   expect(document.activeElement).toBe(panel.getByRole("button", { name: /Wrong answer/ }));
+});
+
+const ALL_ATTEMPTS = "GET /api/attempts?slug=echo&limit=20";
+
+async function openAttempt(routes: Routes = {}) {
+  const stored = attempt({ kind: "submit", code: "old code" });
+  const opened = await open({
+    [ATTEMPTS]: () => Response.json({ items: [stored], nextBefore: null }),
+    "GET /api/attempts/7": () => Response.json(stored),
+    ...routes,
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "Attempts" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Accepted.*Submit/ }));
+  await screen.findByRole("button", { name: "Load into editor" });
+  return opened;
+}
+
+test("the Attempts tab shows runs only when asked to", async () => {
+  await open({
+    [ATTEMPTS]: () => Response.json({ items: [attempt({ id: 2, kind: "submit" })], nextBefore: null }),
+    [ALL_ATTEMPTS]: () => Response.json({ items: [attempt({ id: 3 }), attempt({ id: 2, kind: "submit" })], nextBefore: null }),
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "Attempts" }));
+  await screen.findByRole("button", { name: /Accepted.*Submit/ });
+  expect(screen.queryByRole("button", { name: /Accepted.*Run/ })).toBeNull();
+  fireEvent.click(screen.getByLabelText("Include runs"));
+  expect(await screen.findByRole("button", { name: /Accepted.*Run/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Accepted.*Submit/ })).toBeTruthy();
+});
+
+test("an attempt is loaded into the editor and saved, but only after asking", async () => {
+  const { calls, code } = await openAttempt();
+  click("Load into editor");
+  click("Cancel");
+  expect(code.value).toBe(EXERCISE.starter);
+  click("Load into editor");
+  click("Replace my code");
+  expect(code.value).toBe("old code");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(calls.find((call) => call.key === DRAFT)?.body).toEqual({ code: "old code" }));
+});
+
+test("an attempt is compared with the code in the editor", async () => {
+  const { calls, code } = await openAttempt();
+  fireEvent.change(code, { target: { value: "new code" } });
+  click("Compare with current");
+  expect(screen.getByText("This attempt: old code | Your current code: new code")).toBeTruthy();
+  fireEvent.keyDown(window, { key: "Enter", metaKey: true });
+  expect(calls.some((call) => call.key === RUN)).toBe(false);
+  click("Close");
+  fireEvent.change(code, { target: { value: "old code" } });
+  click("Compare with current");
+  expect(screen.getByText(/is the same as this attempt/)).toBeTruthy();
 });
 
 test("the arrow keys move between tabs", async () => {

@@ -20,9 +20,12 @@ export function SiteHeader() {
         <span className="font-semibold">Viko Coding Practice</span>
         {session && (
           <>
-            <nav aria-label="Main">
+            <nav aria-label="Main" className="flex gap-6">
               <Link href="/" className="text-accent hover:underline">
                 Problems
+              </Link>
+              <Link href="/submissions/" className="text-accent hover:underline">
+                Submissions
               </Link>
             </nav>
             <div className="ml-auto flex items-center gap-4 text-sm">

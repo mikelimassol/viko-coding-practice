@@ -1,5 +1,6 @@
 """Read and write rows in the attempts table."""
 
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
@@ -70,6 +71,8 @@ def list_attempts(
     session: Session,
     user_id: int,
     exercise_slug: str | None,
+    verdict: str | None,
+    kind: str | None,
     before: int | None,
     limit: int,
 ) -> list[Attempt]:
@@ -79,6 +82,8 @@ def list_attempts(
         session: Session to query with.
         user_id: The owner.
         exercise_slug: Only this exercise's attempts, or None for all.
+        verdict: Only attempts with this verdict, or None for all.
+        kind: Only ``run`` or ``submit`` attempts, or None for both.
         before: Only attempts with a smaller id, or None for the newest.
         limit: The most rows to return.
 
@@ -105,6 +110,10 @@ def list_attempts(
     )
     if exercise_slug is not None:
         statement = statement.where(Attempt.exercise_slug == exercise_slug)
+    if verdict is not None:
+        statement = statement.where(Attempt.verdict == verdict)
+    if kind is not None:
+        statement = statement.where(Attempt.kind == kind)
     if before is not None:
         statement = statement.where(Attempt.id < before)
     return list(
@@ -159,3 +168,50 @@ def slug_progress(
         .group_by(Attempt.exercise_slug)
     )
     return {slug: bool(is_solved) for slug, is_solved in rows}
+
+
+def count_submits(
+    session: Session,
+    user_id: int,
+) -> int:
+    """Count the user's submits, whatever their verdict.
+
+    Args:
+        session: Session to query with.
+        user_id: The owner.
+
+    Returns:
+        The number of submits.
+    """
+    return session.scalars(
+        statement=select(func.count())
+        .select_from(Attempt)
+        .where(
+            Attempt.user_id == user_id,
+            Attempt.kind == "submit",
+        )
+    ).one()
+
+
+def accepted_submit_times(
+    session: Session,
+    user_id: int,
+) -> list[datetime]:
+    """Read when the user's accepted submits were made.
+
+    Args:
+        session: Session to query with.
+        user_id: The owner.
+
+    Returns:
+        The times, in no particular order.
+    """
+    return list(
+        session.scalars(
+            statement=select(Attempt.created_at).where(
+                Attempt.user_id == user_id,
+                Attempt.kind == "submit",
+                Attempt.verdict == "accepted",
+            )
+        )
+    )

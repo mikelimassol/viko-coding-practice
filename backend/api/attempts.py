@@ -21,6 +21,10 @@ from api.schemas import (
 )
 from exceptions import AttemptNotFoundError
 from services import attempts
+from services.models import (
+    Kind,
+    Verdict,
+)
 
 router = APIRouter(prefix="/attempts")
 
@@ -34,6 +38,8 @@ def list_attempts(
     session: DbSession,
     catalog: CatalogDep,
     slug: str | None = None,
+    verdict: Verdict | None = None,
+    kind: Kind | None = None,
     before: Annotated[
         int | None,
         Query(
@@ -56,6 +62,8 @@ def list_attempts(
         session: Request-scoped database session.
         catalog: The loaded exercises.
         slug: Only this exercise's attempts; an unknown slug has none.
+        verdict: Only attempts with this verdict.
+        kind: Only runs or only submits.
         before: Only attempts with a smaller id, for the next page.
         limit: The page size, 1 to 50.
 
@@ -68,6 +76,8 @@ def list_attempts(
             catalog=catalog,
             user_id=user.id,
             slug=slug,
+            verdict=verdict,
+            kind=kind,
             before=before,
             limit=limit,
         ),

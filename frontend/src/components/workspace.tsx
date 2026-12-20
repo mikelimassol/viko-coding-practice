@@ -11,8 +11,9 @@ import type { AttemptDetail, ExerciseDetail, Kind, RunnerStatus } from "@/lib/ty
 import { useApi } from "@/lib/use-api";
 import { AttemptsTab } from "./attempts-tab";
 import { CodeEditor } from "./code-editor";
+import { CompareDialog } from "./compare-dialog";
 import { Description } from "./description";
-import { Dialog, DialogActions } from "./dialog";
+import { ReplaceCodeDialog } from "./replace-code-dialog";
 import { Output, passedText, Results, ScriptOutput } from "./results";
 import { SolutionDialog } from "./solution-dialog";
 import { Button, ErrorMessage, StatusBadge } from "./ui";
@@ -40,6 +41,9 @@ export function Workspace() {
   return <LoadedWorkspace key={data.slug} exercise={data} />;
 }
 
+/** `code` is the code of the attempt to load or compare. */
+type OpenDialog = { name: "reset" | "solution" } | { name: "load" | "compare"; code: string };
+
 function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   const { slug, starter } = exercise;
   const initial = exercise.draft ?? starter;
@@ -50,7 +54,7 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [status, setStatus] = useState(exercise.status);
-  const [dialog, setDialog] = useState<"reset" | "solution" | null>(null);
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const { data: runner, reload: reloadRunner } = useApi<RunnerStatus>("/api/runner/status");
   // An unknown status leaves the buttons on: a run then reports the problem itself.
   const runnerDown = runner?.available === false;
@@ -70,6 +74,11 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   function edit(next: string) {
     setCode(next);
     saver.edit(next);
+  }
+
+  function replace(next: string) {
+    edit(next);
+    void saver.save();
   }
 
   async function judge(kind: Kind) {
@@ -119,15 +128,25 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
         <Tabs
           tabs={[
             { name: "Description", content: <Description exercise={exercise} /> },
-            { name: "Attempts", content: <AttemptsTab slug={slug} version={attempts} /> },
+            {
+              name: "Attempts",
+              content: (
+                <AttemptsTab
+                  slug={slug}
+                  version={attempts}
+                  onLoad={(attempt) => setDialog({ name: "load", code: attempt })}
+                  onCompare={(attempt) => setDialog({ name: "compare", code: attempt })}
+                />
+              ),
+            },
           ]}
         />
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={() => setDialog("reset")} disabled={code === starter}>
+            <Button onClick={() => setDialog({ name: "reset" })} disabled={code === starter}>
               Reset
             </Button>
-            <Button onClick={() => setDialog("solution")}>Show solution</Button>
+            <Button onClick={() => setDialog({ name: "solution" })}>Show solution</Button>
             <SaveIndicator saver={saver} />
             <div className="ml-auto flex gap-2">
               <Button
@@ -171,24 +190,25 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
           </section>
         </div>
       </div>
-      {dialog === "solution" && <SolutionDialog slug={slug} onClose={() => setDialog(null)} />}
-      {dialog === "reset" && (
-        <Dialog title="Start over?" onClose={() => setDialog(null)}>
-          <p className="mt-2">This replaces your code with the starter code.</p>
-          <DialogActions>
-            <Button onClick={() => setDialog(null)}>Cancel</Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                edit(starter);
-                void saver.save();
-                setDialog(null);
-              }}
-            >
-              Replace my code
-            </Button>
-          </DialogActions>
-        </Dialog>
+      {dialog?.name === "solution" && <SolutionDialog slug={slug} onClose={() => setDialog(null)} />}
+      {dialog?.name === "reset" && (
+        <ReplaceCodeDialog
+          title="Start over?"
+          message="This replaces your code with the starter code."
+          onReplace={() => replace(starter)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.name === "load" && (
+        <ReplaceCodeDialog
+          title="Load this attempt?"
+          message="This replaces the code in the editor with the code of this attempt."
+          onReplace={() => replace(dialog.code)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.name === "compare" && (
+        <CompareDialog attempt={dialog.code} current={code} onClose={() => setDialog(null)} />
       )}
     </div>
   );

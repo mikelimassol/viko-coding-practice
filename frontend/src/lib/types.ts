@@ -86,11 +86,21 @@ export type AttemptSummary = {
   createdAt: string;
 };
 
+/** One page of the history. `nextBefore` asks for the next one, and is null on the last. */
+export type AttemptPage = { items: AttemptSummary[]; nextBefore: number | null };
+
 export type AttemptDetail = AttemptSummary & {
   code: string;
   sampleResults: SampleResult[];
   hiddenSummary: HiddenSummary | null;
   syntaxError: { message: string; line: number | null; column: number | null } | null;
+};
+
+export type Progress = {
+  solvedByDifficulty: Record<Difficulty, number>;
+  totalByDifficulty: Record<Difficulty, number>;
+  submits: number;
+  streakDays: number;
 };
 
 export type RunnerStatus = { available: boolean; reason: string | null };
