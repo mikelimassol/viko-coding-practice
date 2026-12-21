@@ -542,7 +542,10 @@ uv run --locked pytest tests/unit/test_judge.py::test_unordered_compare
 - the runner unavailable;
 - history and Load into editor;
 - a timed test: solved within the limit, and one that runs over;
-- a class-based exercise (added in v2).
+- a class-based exercise (added in v2);
+- the essentials course: Continue opens the next unsolved problem (added in v3).
+
+The e2e stack keeps sign-up open so that each test has its own user, so the closed sign-up page and the runner-unavailable state are shown by answering their status requests in the browser. The real gate and an unreachable runner are covered by the backend's integration and API tests.
 
 **Exercise page check** (`e2e/exercise-pages.spec.ts`). One test per exercise is generated from the `exercises/` folder. For each one, it:
 - opens `/problem/?slug=…`;
@@ -696,9 +699,9 @@ The container settings themselves ship in Phase 3. This phase attacks them and a
 - [x] Tests: unit, API, integration (best time, over-time tests, one open test, per-user isolation) and vitest (the hidden buttons, the countdown after a reload, Get help, Keep going).
 
 ### Phase 9: End-to-end verification and documentation · VCP-10
-- [ ] Playwright scenarios (§15), and the exercise page check across every exercise.
-- [ ] The full check suite passes: backend, frontend and e2e.
-- [ ] A minimal `README.md` covering:
+- [x] Playwright scenarios (§15), and the exercise page check across every exercise.
+- [x] The full check suite passes: backend, frontend and e2e.
+- [x] A minimal `README.md` covering:
   - prerequisites, `.env` setup, the start and stop scripts, and the URL;
   - the first account and `ALLOW_SIGNUP`, and the password reset command;
   - adding an exercise.
