@@ -14,6 +14,7 @@ from authoring.models import (
 )
 from authoring.scaffold import scaffold
 from main import EXERCISES_DIR
+from services.explanation import read_explanation
 from services.models import ExerciseMeta
 from services.syntax import check_syntax
 
@@ -30,10 +31,12 @@ def test_creates_every_file_the_author_fills_in(tmp_path: Path) -> None:
         "_authoring/brute.py",
         "_authoring/generate.py",
         "exercise.json",
+        "explanation.md",
         "prompt.md",
         "solution.py",
         "starter.py",
     ]
+    assert "## Idea\n\nTODO" in read_explanation(folder=folder)
     meta = json.loads((folder / "exercise.json").read_text())
     assert (meta["title"], meta["entrypoint"]) == ("Top K Tags", "top_k_tags")
     assert (meta["pattern"], meta["source"]) == ("heaps", None)

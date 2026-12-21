@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import type { Locator } from "@playwright/test";
 import { editor, EXERCISES, expect, expectCode, paste, read, results, test } from "./fixtures.ts";
 
@@ -46,15 +46,13 @@ for (const slug of slugs) {
     await expect(results(page).getByText(`${samples.length} of ${samples.length} cases passed`)).toBeVisible();
     await expect(results(page).getByText("Accepted")).toBeVisible();
 
-    if (existsSync(new URL(`${slug}/explanation.md`, EXERCISES))) {
-      await page.getByRole("button", { name: "Show solution" }).click();
-      const dialog = page.getByRole("dialog");
-      await dialog.getByRole("button", { name: "Show solution" }).click();
-      await expect(dialog.getByRole("heading", { level: 3 })).toHaveCount(6);
-      expect(await leftover(dialog.locator(".prose"))).toBeNull();
-      if (slug === "lowest-price-stack") await page.screenshot({ path: "screenshots/solution.png" });
-      await dialog.getByRole("button", { name: "Close" }).click();
-    }
+    await page.getByRole("button", { name: "Show solution" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Show solution" }).click();
+    await expect(dialog.getByRole("heading", { level: 3 })).toHaveCount(6);
+    expect(await leftover(dialog.locator(".prose"))).toBeNull();
+    if (slug === "lowest-price-stack") await page.screenshot({ path: "screenshots/solution.png" });
+    await dialog.getByRole("button", { name: "Close" }).click();
 
     // Below the two-column width the page is one long column, so nothing is scrolled away.
     await page.setViewportSize({ width: 960, height: 900 });

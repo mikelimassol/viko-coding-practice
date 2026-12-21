@@ -34,7 +34,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v2 | – | Exercise tests cover every function: better samples, and our own hidden cases for imported exercises | VCP-25 | Merged | #18 |
 | v3 | 12 | 52 more original pattern exercises in 6 batches (subtasks VCP-12 to VCP-18) | VCP-11 | Merged | #19, #20, #21, #22, #23, #24, #25 |
 | v3 | 13 | 42 original exercises for the NeetCode 150 techniques still missing, in 6 groups | VCP-22 | Merged | #26, #27, #28, #29, #30, #31 |
-| v3 | 14 | A detailed explanation of every solution, once all exercises are written | VCP-23 | In progress | #36 |
+| v3 | 14 | A detailed explanation of every solution, once all exercises are written | VCP-23 | In progress | #36, #37 |
 | v3 | 15 | Essentials course: about 50 exercises by pattern, easy to hard, with short lessons | VCP-24 | Not started | – |
 | v3 | 16 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Not started | – |
 | v3 | 17 | 12 more original exercises often asked in interviews | VCP-26 | Merged | #32 |
@@ -127,7 +127,7 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
   - The answer to the submit that solves a test carries `timedSeconds`. It is null whenever an attempt is read.
   - `useTimedTest` keeps the deadline on the browser's clock, worked out from `remainingMs`. Show solution stays hidden until the first answer, so it never flashes up during a test.
   - The solution route and the Attempts tab still work during a test: hiding Show solution is there to help the owner, not to stop them.
-- **Solution explanations** (VCP-23, 2026-12-20): `explanation.md` in each exercise folder, with six fixed headings that `services/explanation.py` checks. Written in batches by pattern, one PR each; until the last batch, a missing file is allowed. `import_exercism.py` replaces a whole folder, so it carries the file over.
+- **Solution explanations** (VCP-23, 2026-12-20): `explanation.md` in each exercise folder, with six fixed headings that `services/explanation.py` checks. All 198 have one, and the app refuses to start without it. `import_exercism.py` replaces a whole folder, so it carries the file over; a newly imported exercise needs one written by hand. Some imported solutions have weak points, which the explanation names: `killer-sudoku-helper` is wrong for `combinations(3, 2, [])` and allows digits above 9, and `connect` and `go-counting` are exponential. The solutions stay as Exercism wrote them.
 - **Migration names:** pass constraint names through `op.f()`, or the naming convention adds its `ck_<table>_` prefix twice. `alembic check` does not notice, so the tests compare the exact name.
 - **Known limits of the sandbox** (VCP-4 and VCP-5):
   - User code can answer its own cases on fd 3, and a thread it leaves running can read a later case's arguments. It gains nothing without the expected outputs; closing it would need a process per case. Script lines such as `point == Point(2, 0)` do hold the answer (VCP-8), because only the user's class can compare them.

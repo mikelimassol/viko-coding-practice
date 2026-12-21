@@ -22,7 +22,7 @@ Needs Docker, [uv](https://docs.astral.sh/uv/) and the runner image, which the s
    | `prompt.md` | A story of your own, the task, and how ties are settled. Don't name the technique |
    | `starter.py` | The function signature, or the class with its empty methods. Keep the commented `ListNode` or `TreeNode` |
    | `solution.py` | The fast solution, with its complexity in a comment |
-   | `explanation.md` | How the solution works, shown with it. It has six sections, always the same: copy the headings from another exercise |
+   | `explanation.md` | How the solution works, shown with it. It has six sections, always the same, and the template has their headings |
    | `_authoring/brute.py` | A slow solution that is obviously correct |
    | `_authoring/generate.py` | The inputs: two `samples`, `small` edge and random cases, and `large` cases that are too slow for `brute.py` |
 

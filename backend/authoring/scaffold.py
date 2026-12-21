@@ -154,6 +154,7 @@ def scaffold(
         "starter.py": comments
         + (templates.CLASS_STARTER if is_class else templates.STARTER),
         "solution.py": templates.CLASS_SOLUTION if is_class else templates.SOLUTION,
+        "explanation.md": templates.EXPLANATION,
         "_authoring/brute.py": (templates.CLASS_BRUTE if is_class else templates.BRUTE),
         "_authoring/generate.py": (
             templates.CLASS_GENERATE if is_class else templates.GENERATE

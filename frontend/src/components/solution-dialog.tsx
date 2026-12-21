@@ -11,7 +11,7 @@ import { Button, ErrorMessage } from "./ui";
 /** Shows the reference solution and how it works, but only after a confirm step. */
 export function SolutionDialog({ slug, onClose }: { slug: string; onClose: () => void }) {
   const [confirmed, setConfirmed] = useState(false);
-  const { data, error } = useApi<{ code: string; explanation: string | null }>(confirmed ? `/api/exercises/${slug}/solution` : null);
+  const { data, error } = useApi<{ code: string; explanation: string }>(confirmed ? `/api/exercises/${slug}/solution` : null);
 
   if (!confirmed) {
     return (
@@ -35,11 +35,9 @@ export function SolutionDialog({ slug, onClose }: { slug: string; onClose: () =>
           <div className="min-w-0 overflow-auto rounded-md border border-line lg:max-h-[70vh]">
             <CodeEditor value={data.code} />
           </div>
-          {data.explanation && (
-            <section aria-label="Explanation" tabIndex={0} className="min-w-0 pr-2 lg:max-h-[70vh] lg:overflow-auto">
-              <Prose>{data.explanation}</Prose>
-            </section>
-          )}
+          <section aria-label="Explanation" tabIndex={0} className="min-w-0 pr-2 lg:max-h-[70vh] lg:overflow-auto">
+            <Prose>{data.explanation}</Prose>
+          </section>
         </div>
       )}
       <DialogActions>

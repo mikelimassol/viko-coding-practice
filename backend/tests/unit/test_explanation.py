@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from exceptions import CatalogError
+from main import EXERCISES_DIR
 from services.catalog import load_catalog
 from services.explanation import SECTIONS
 from tests.helpers import (
@@ -19,10 +20,19 @@ def test_the_explanation_is_loaded_with_its_exercise(tmp_path: Path) -> None:
     assert exercise.explanation == EXPLANATION
 
 
-def test_an_explanation_may_still_be_missing(tmp_path: Path) -> None:
+def test_every_real_explanation_is_written() -> None:
+    exercises = load_catalog(root=EXERCISES_DIR).all()
+    assert [e.meta.slug for e in exercises if "TODO" in e.explanation] == []
+
+
+def test_a_missing_explanation_stops_the_start(tmp_path: Path) -> None:
     folder = write_exercise(root=tmp_path)
     (folder / "explanation.md").unlink()
-    assert load_catalog(root=tmp_path).get(slug="echo").explanation is None
+    with pytest.raises(
+        expected_exception=CatalogError,
+        match="explanation.md: cannot read",
+    ):
+        load_catalog(root=tmp_path)
 
 
 def test_an_unreadable_explanation_stops_the_start(tmp_path: Path) -> None:

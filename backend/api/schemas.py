@@ -152,7 +152,7 @@ class SolutionResponse(CamelModel):
     """The reference solution, and how it works."""
 
     code: str
-    explanation: str | None
+    explanation: str
 
 
 class AttemptSummaryResponse(CamelModel):

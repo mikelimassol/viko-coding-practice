@@ -11,7 +11,8 @@ Usage (standard library only, from the repo root):
     git clone --depth 1 https://github.com/exercism/python.git /path/to/exercism-python
     uv run --project backend python -I scripts/import_exercism.py /path/to/exercism-python
 
-Re-running overwrites only the curated slugs below. Verify the result with the sandbox suite
+Re-running overwrites only the curated slugs below, and keeps their explanation.md. A new slug
+needs one written by hand, or the app refuses to start. Verify the result with the sandbox suite
 (``uv run --locked pytest -m sandbox`` from backend/), which runs every reference solution
 against its cases (see PLAN.md, Phase 3 onwards).
 """
