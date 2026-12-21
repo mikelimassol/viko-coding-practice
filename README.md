@@ -1,6 +1,60 @@
 # viko-coding-practice
 
-A local-first Python coding interview practice app.
+A local-first Python coding interview practice app. Pick one of 198 problems, write Python in the browser, run the samples, and submit against hidden tests that run in a locked-down Docker container. Every attempt is kept, a timed test checks you can solve a problem on your own, the essentials course walks through the main patterns with a short lesson each, and an optional AI tutor helps without giving the answer away.
+
+## Running it
+
+You need Docker (Docker Desktop on a Mac or Windows).
+
+1. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` to a random value without `@ : / % # ?`, for example `openssl rand -hex 16`.
+2. Start the app. The script builds the code runner image and the app, then waits until they are healthy.
+
+   ```bash
+   scripts/start-mac.sh
+   ```
+
+   On Linux use `scripts/start-linux.sh`, and on Windows `scripts/start-windows.ps1`.
+3. Open http://localhost:8002 and create your account.
+
+Stop it with `scripts/stop-mac.sh` (or the Linux and Windows versions). Your data stays in the `practice_pgdata` Docker volume until you delete that volume yourself.
+
+## Accounts
+
+The app is for one person. Sign-up closes once the first account exists; set `ALLOW_SIGNUP=true` in `.env` and start again to allow more. If you forget your password, set a new one from a terminal while the app is running:
+
+```bash
+docker compose exec app python -m cli reset-password you@example.com
+```
+
+It asks for the new password twice and signs you out everywhere.
+
+## Checks
+
+Backend, from `backend/` (the integration and sandbox suites need Docker):
+
+```bash
+uv run --locked ruff check . && uv run --locked ruff format --check . && uv run --locked mypy
+```
+
+```bash
+uv run --locked pytest -m "not integration and not sandbox"
+```
+
+```bash
+uv run --locked pytest -m integration
+```
+
+```bash
+uv run --locked pytest -m sandbox
+```
+
+Frontend, from `frontend/`: `npm run lint`, `npm run test` and `npm run build`.
+
+End to end, from the repository root, after `npm ci` in `e2e/`. It starts its own copy of the app on port 8012 and removes it afterwards:
+
+```bash
+e2e/run.sh
+```
 
 ## The AI tutor
 
