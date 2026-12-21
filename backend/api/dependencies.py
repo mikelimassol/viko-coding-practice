@@ -19,6 +19,7 @@ from services import auth
 from services.catalog import Catalog
 from services.models import (
     Account,
+    Course,
     Exercise,
     TutorSettings,
 )
@@ -173,7 +174,21 @@ def get_tutor_settings(request: Request) -> TutorSettings:
     return settings
 
 
+def get_course(request: Request) -> Course:
+    """Provide the essentials course.
+
+    Args:
+        request: Incoming request whose app state holds the course.
+
+    Returns:
+        The course.
+    """
+    course: Course = request.app.state.course
+    return course
+
+
 CatalogDep = Annotated[Catalog, Depends(dependency=get_catalog)]
+CourseDep = Annotated[Course, Depends(dependency=get_course)]
 TutorSettingsDep = Annotated[
     TutorSettings,
     Depends(dependency=get_tutor_settings),

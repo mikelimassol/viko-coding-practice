@@ -140,17 +140,19 @@ class Catalog:
         ]
 
 
-def _field(error: ValidationError) -> str:
+def field_error(error: ValidationError) -> str:
     """Name the field of a validation error's first problem.
 
     Args:
         error: The error.
 
     Returns:
-        The dotted location, and the reason.
+        The dotted location and the reason, or only the reason when the problem is
+        the whole document.
     """
     first = error.errors()[0]
-    return f"{'.'.join(str(part) for part in first['loc'])}: {first['msg']}"
+    place = ".".join(str(part) for part in first["loc"])
+    return f"{place}: {first['msg']}" if place else first["msg"]
 
 
 def _read(path: Path) -> str:
@@ -266,7 +268,7 @@ def _load_exercise(
     try:
         meta = ExerciseMeta.model_validate(obj=_read_json(path=meta_path))
     except ValidationError as error:
-        raise CatalogError(f"{meta_path}: {_field(error=error)}") from error
+        raise CatalogError(f"{meta_path}: {field_error(error=error)}") from error
     prompt = _read(path=folder / "prompt.md")
     starter = _read(path=folder / "starter.py")
     solution = _read(path=folder / "solution.py")
@@ -275,11 +277,13 @@ def _load_exercise(
     try:
         samples = _SAMPLES.validate_python(_read_json(path=samples_path))
     except ValidationError as error:
-        raise CatalogError(f"{samples_path}: samples: {_field(error=error)}") from error
+        reason = field_error(error=error)
+        raise CatalogError(f"{samples_path}: samples: {reason}") from error
     try:
         hidden = _HIDDEN.validate_python(_read_json(path=hidden_path))
     except ValidationError as error:
-        raise CatalogError(f"{hidden_path}: hidden: {_field(error=error)}") from error
+        reason = field_error(error=error)
+        raise CatalogError(f"{hidden_path}: hidden: {reason}") from error
 
     if meta.slug != folder.name:
         raise CatalogError(f"{meta_path}: slug: {meta.slug!r} is not {folder.name!r}")

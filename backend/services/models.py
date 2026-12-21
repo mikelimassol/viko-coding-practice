@@ -121,6 +121,7 @@ Pattern = Literal[
     "bit-manipulation",
 ]
 Difficulty = Literal["easy", "medium", "hard"]
+ExerciseStatus = Literal["solved", "attempted", "not_started"]
 SupportName = Literal["linked_list", "tree"]
 CompareMode = Literal["exact", "unordered"]
 Kind = Literal["run", "submit"]
@@ -619,6 +620,110 @@ class SyntaxErrorInfo(CamelModel):
     column: int | None
 
 
+class CourseChapterFile(CamelModel):
+    """One chapter as ``course.json`` writes it.
+
+    Attributes:
+        pattern: The pattern the chapter teaches.
+        title: The chapter's title.
+        exercises: Its exercises' slugs, easy to hard.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    pattern: Pattern
+    title: str = Field(min_length=1)
+    exercises: list[str] = Field(min_length=1)
+
+
+class CourseFile(CamelModel):
+    """The contents of ``course.json``.
+
+    Attributes:
+        chapters: The chapters, in the order of the course.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    chapters: list[CourseChapterFile]
+
+
+class CourseChapter(BaseModel):
+    """A loaded chapter of the course.
+
+    Attributes:
+        pattern: The pattern the chapter teaches.
+        title: The chapter's title.
+        lesson: Its lesson in Markdown.
+        slugs: Its exercises, easy to hard.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    pattern: Pattern
+    title: str
+    lesson: str
+    slugs: list[str]
+
+
+class Course(BaseModel):
+    """The loaded essentials course.
+
+    Attributes:
+        chapters: The chapters, in order.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    chapters: list[CourseChapter]
+
+
+class CourseExerciseView(BaseModel):
+    """One exercise of the course, with the user's status.
+
+    Attributes:
+        slug: The exercise's slug.
+        title: Its title.
+        difficulty: Its difficulty.
+        status: The user's status.
+    """
+
+    slug: str
+    title: str
+    difficulty: Difficulty
+    status: ExerciseStatus
+
+
+class CourseChapterView(BaseModel):
+    """One chapter of the course, with the user's progress.
+
+    Attributes:
+        pattern: The pattern the chapter teaches.
+        title: The chapter's title.
+        lesson: Its lesson in Markdown.
+        exercises: Its exercises with their status.
+        solved: How many of them are solved.
+    """
+
+    pattern: Pattern
+    title: str
+    lesson: str
+    exercises: list[CourseExerciseView]
+    solved: int
+
+
+class CourseView(BaseModel):
+    """The course with the user's progress.
+
+    Attributes:
+        chapters: The chapters, in order.
+        next: The first exercise not yet solved, or None when all are.
+    """
+
+    chapters: list[CourseChapterView]
+    next: CourseExerciseView | None
+
+
 TutorAction = Literal[
     "hint",
     "review",
@@ -728,9 +833,6 @@ class RunnerStatus(CamelModel):
 
     available: bool
     reason: str | None
-
-
-ExerciseStatus = Literal["solved", "attempted", "not_started"]
 
 
 class AttemptSummary(CamelModel):

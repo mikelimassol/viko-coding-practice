@@ -328,3 +328,29 @@ class TutorMessagesResponse(CamelModel):
     """Messages of the tutor conversation, oldest first."""
 
     items: list[TutorMessageResponse]
+
+
+class CourseExerciseResponse(CamelModel):
+    """One exercise of the course, with the user's status."""
+
+    slug: str
+    title: str
+    difficulty: Difficulty
+    status: ExerciseStatus
+
+
+class CourseChapterResponse(CamelModel):
+    """One chapter of the course: its lesson, exercises and progress."""
+
+    pattern: Pattern
+    title: str
+    lesson: str
+    exercises: list[CourseExerciseResponse]
+    solved: int
+
+
+class CourseResponse(CamelModel):
+    """The essentials course, with the next exercise to do."""
+
+    chapters: list[CourseChapterResponse]
+    next: CourseExerciseResponse | None

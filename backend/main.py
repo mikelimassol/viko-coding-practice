@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from api import router as api_router
 from repositories.database import create_db_engine
 from services.catalog import load_catalog
+from services.course import load_course
 from services.rate_limit import SlidingWindowLimiter
 from services.remote_sandbox import RemoteSandbox
 from services.tutor import read_settings
@@ -123,7 +124,8 @@ def create_app(
         KeyError: If no database URL is given and ``DATABASE_URL`` is not set.
         ValueError: If ``CORS_ORIGINS`` contains "*".
         RuntimeError: If ``frontend_export`` does not exist.
-        CatalogError: If an exercise folder is invalid.
+        CatalogError: If an exercise folder, the course or one of its lessons is
+            invalid.
     """
     app = FastAPI(
         title="Viko Coding Practice",
@@ -137,6 +139,10 @@ def create_app(
         database_url=database_url or environ["DATABASE_URL"]
     )
     app.state.catalog = load_catalog(root=exercises_dir)
+    app.state.course = load_course(
+        root=exercises_dir,
+        catalog=app.state.catalog,
+    )
     # Lazy: nothing connects to the runner service until the first check or run.
     app.state.sandbox = RemoteSandbox(
         url=environ.get(

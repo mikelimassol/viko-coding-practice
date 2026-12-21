@@ -50,12 +50,13 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 │   ├── <slug>/                 # one folder per exercise (§4)
 │   ├── _support/               # shared helper types (§4)
 │   ├── favourites.json         # the slugs of the interview favourites (§4)
+│   ├── course.json  _lessons/  # the essentials course and its lessons (§17)
 │   └── LICENSE-exercism
 ├── runner/  Dockerfile  supervisor.py  harness.py
 ├── backend/
 │   ├── main.py  cli.py  exceptions.py  alembic.ini  entrypoint.sh  pyproject.toml
 │   ├── api/           # health, auth, exercises, attempts, runner, tutor; schemas.py; dependencies.py
-│   ├── services/      # auth, rate_limit, catalog, explanation, favourites, judge, sandbox, remote_sandbox, syntax, compile_code, draft, attempts, text, progress, timed_run, tutor, tutor_context, tutor_prompts, python_text; models.py
+│   ├── services/      # auth, rate_limit, catalog, explanation, favourites, course, sections, judge, sandbox, remote_sandbox, syntax, compile_code, draft, attempts, text, progress, timed_run, tutor, tutor_context, tutor_prompts, python_text; models.py
 │   ├── repositories/  # models.py, database.py, user, session, draft, attempt, tutor_message
 │   ├── runner_service/ # the only code that reaches Docker, run as its own container (§5)
 │   ├── authoring/     # tools for writing exercises (§12), not in the Docker image
@@ -278,6 +279,7 @@ All JSON is camelCase through a shared `CamelModel`. Unknown `/api/*` paths retu
 | `GET /api/exercises/{slug}/solution` | The reference solution and its explanation, as `{code, explanation}`, for the workspace's **Show solution** button (§9). Independent of the tutor. |
 | `GET /api/runner/status` · `GET /api/tutor/status` | Availability |
 | `GET /api/exercises/{slug}/tutor/messages` · `POST /api/exercises/{slug}/tutor` · `DELETE /api/exercises/{slug}/tutor/messages` | Tutor (§8) |
+| `GET /api/course` | The essentials course with the user's progress (§17) |
 | `GET /api/timed-run` · `POST /api/exercises/{slug}/timed-run` · `POST /api/timed-run/end` | The open timed test, start one, and end it early (§16) |
 
 **Errors:**
@@ -338,7 +340,8 @@ Static export, so pages take query parameters instead of dynamic routes.
   - **Keyboard:** `Ctrl/Cmd+Enter` runs and `Ctrl/Cmd+Shift+Enter` submits.
 - **`/login/` and `/signup/`:** `/signup/` shows "Sign-up is closed" when it is closed. Any 401 redirects to `/login/`.
 - **`/submissions/`:** history across problems (§11).
-- **Header:** Problems, Submissions, the user's email and Sign out.
+- **`/course/`:** the essentials course (§17).
+- **Header:** Problems, Course, Submissions, the user's email and Sign out.
 - **State:** `lib/api.ts` is a typed fetch wrapper. There is no state library: pages use `useState` and `useEffect` with a small `useApi` hook.
 
 ## 10. Accounts
@@ -579,7 +582,7 @@ A guided path through the most important exercises, to get the hang of each patt
 - **Lessons:** each chapter starts with one page, written by us: when to use the pattern, how to spot it, a small code template and common mistakes.
 - **Course page:** the chapters, progress per chapter and overall, and a **Continue** button for the next unsolved exercise. Nothing is locked.
 - **Progress:** comes from the existing solved status (§6) and is never stored, so exercises solved earlier already count.
-- **Format:** a version-controlled file, validated at startup. Every slug exists, appears once and matches its chapter's pattern, and the difficulty never goes down inside a chapter.
+- **Format:** `exercises/course.json` (chapters of `{pattern, title, exercises}`) and one lesson per chapter in `exercises/_lessons/<pattern>.md`, with the sections When to use it, How to spot it, Template and Common mistakes. `GET /api/course` returns the chapters with each exercise's status and the next unsolved one. Both are validated at startup. Every slug exists, appears once and matches its chapter's pattern, and the difficulty never goes down inside a chapter.
 
 ---
 
@@ -767,11 +770,11 @@ Comes once every exercise is written. Batches by pattern, one PR each.
 
 ### Phase 15: Essentials course (§17) · VCP-24
 Comes after the solution explanations.
-- [ ] Propose the list of about 50 exercises, and agree it with the owner.
-- [ ] The course file, its validation at startup and the endpoint.
-- [ ] The 18 lessons.
-- [ ] Frontend: the course page with progress and Continue, the lessons, and a link in the header.
-- [ ] Tests: unit (validation), API, vitest, and a Playwright scenario for Continue.
+- [x] Propose the list of about 50 exercises, and agree it with the owner.
+- [x] The course file, its validation at startup and the endpoint.
+- [x] The 18 lessons.
+- [x] Frontend: the course page with progress and Continue, the lessons, and a link in the header.
+- [x] Tests: unit (validation), API, vitest, and a Playwright scenario for Continue.
 
 ### Phase 16: AI tutor (§8) · VCP-6
 The last feature (it was Phase 6), so that it handles every kind of exercise from the start.
