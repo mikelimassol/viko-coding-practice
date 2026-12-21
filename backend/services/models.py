@@ -6,6 +6,7 @@ from typing import (
     Any,
     Literal,
     Self,
+    TypedDict,
 )
 
 from pydantic import (
@@ -616,6 +617,83 @@ class SyntaxErrorInfo(CamelModel):
     message: str
     line: int | None
     column: int | None
+
+
+TutorAction = Literal[
+    "hint",
+    "review",
+    "mock",
+    "chat",
+    "solution",
+]
+TutorRole = Literal["user", "assistant"]
+
+
+class TutorSettings(BaseModel):
+    """How to reach the LLM provider.
+
+    Attributes:
+        base_url: An OpenAI-compatible API, ``/v1`` included.
+        model: The provider's own name for the model.
+        api_key: The key, left out of the repr. Empty turns the tutor off.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    base_url: str
+    model: str
+    api_key: str = Field(repr=False)
+
+    @property
+    def enabled(self) -> bool:
+        """Whether there is a key."""
+        return bool(self.api_key)
+
+
+class TutorMessage(BaseModel):
+    """One message of a tutor conversation.
+
+    Attributes:
+        id: The message's id, in the order of the conversation.
+        role: Who wrote it.
+        action: The tutor action it belongs to.
+        content: The text.
+        created_at: When it was saved.
+    """
+
+    id: int
+    role: TutorRole
+    action: TutorAction
+    content: str
+    created_at: datetime
+
+
+class TutorAttempt(BaseModel):
+    """What the tutor may know of an attempt: nothing about the hidden cases.
+
+    Attributes:
+        code: The code that was judged.
+        has_syntax_error: Whether it failed to parse.
+        syntax_error: Where it failed, when that is known.
+        sample_results: The judged samples.
+    """
+
+    code: str
+    has_syntax_error: bool
+    syntax_error: SyntaxErrorInfo | None = None
+    sample_results: list[SampleResult]
+
+
+class ChatMessage(TypedDict):
+    """One message of a request to the LLM provider.
+
+    Attributes:
+        role: Who wrote it; ``system`` holds the instructions.
+        content: The text.
+    """
+
+    role: Literal["system", "user", "assistant"]
+    content: str
 
 
 class JudgeOutcome(BaseModel):

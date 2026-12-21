@@ -4,12 +4,14 @@ from datetime import datetime
 from typing import (
     Annotated,
     Literal,
+    Self,
 )
 
 from pydantic import (
     AfterValidator,
     Field,
     StringConstraints,
+    model_validator,
 )
 
 from services.auth import (
@@ -29,11 +31,40 @@ from services.models import (
     SampleResult,
     Source,
     SyntaxErrorInfo,
+    TutorAction,
+    TutorRole,
     Verdict,
 )
 
 # Four hours.
 MAX_TIME_LIMIT_SECONDS = 4 * 60 * 60
+
+
+# The longest chat message to the tutor.
+MAX_MESSAGE_LENGTH = 4000
+
+
+def _utf8_size(
+    value: str,
+    what: str,
+) -> int:
+    """Measure text in UTF-8, rejecting a lone surrogate.
+
+    Args:
+        value: The text.
+        what: What the text is, for the error message.
+
+    Returns:
+        Its size in bytes.
+
+    Raises:
+        ValueError: If it holds a lone surrogate, which neither UTF-8 nor PostgreSQL
+            can store.
+    """
+    try:
+        return len(value.encode(encoding="utf-8"))
+    except UnicodeEncodeError:
+        raise ValueError(f"{what} is not valid Unicode") from None
 
 
 def _check_code(value: str) -> str:
@@ -46,19 +77,48 @@ def _check_code(value: str) -> str:
         The code, unchanged.
 
     Raises:
-        ValueError: If it holds a lone surrogate, which neither UTF-8 nor PostgreSQL
-            can store, or is longer than ``MAX_CODE_BYTES`` bytes in UTF-8.
+        ValueError: If it is not valid Unicode, or is longer than ``MAX_CODE_BYTES``
+            bytes in UTF-8.
     """
-    try:
-        size = len(value.encode(encoding="utf-8"))
-    except UnicodeEncodeError:
-        raise ValueError("code is not valid Unicode") from None
+    size = _utf8_size(
+        value=value,
+        what="code",
+    )
     if size > MAX_CODE_BYTES:
         raise ValueError(f"code is over {MAX_CODE_BYTES} bytes")
     return value
 
 
+def _check_message(value: str) -> str:
+    """Reject a message that is not valid Unicode.
+
+    Args:
+        value: The message.
+
+    Returns:
+        The message, unchanged.
+
+    Raises:
+        ValueError: If it is not valid Unicode.
+    """
+    _utf8_size(
+        value=value,
+        what="message",
+    )
+    return value
+
+
 Code = Annotated[str, AfterValidator(_check_code)]
+
+Message = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=MAX_MESSAGE_LENGTH,
+    ),
+    AfterValidator(_check_message),
+]
 
 Email = Annotated[
     str,
@@ -225,3 +285,46 @@ class RunnerStatusResponse(CamelModel):
 
     available: bool
     reason: str | None
+
+
+class TutorStatusResponse(CamelModel):
+    """Whether the AI tutor is configured."""
+
+    enabled: bool
+
+
+class TutorRequest(CodeRequest):
+    """What the user wants from the tutor, with the code in the editor."""
+
+    action: TutorAction
+    message: Message | None = None
+
+    @model_validator(mode="after")
+    def _check_message(self) -> Self:
+        """Tie the message to the chat, the only action the user writes for.
+
+        Returns:
+            The request, unchanged.
+
+        Raises:
+            ValueError: If a chat has no message, or another action has one.
+        """
+        if (self.action == "chat") != (self.message is not None):
+            raise ValueError("a chat needs a message, and no other action takes one")
+        return self
+
+
+class TutorMessageResponse(CamelModel):
+    """One message of the tutor conversation."""
+
+    id: int
+    role: TutorRole
+    action: TutorAction
+    content: str
+    created_at: datetime
+
+
+class TutorMessagesResponse(CamelModel):
+    """Messages of the tutor conversation, oldest first."""
+
+    items: list[TutorMessageResponse]

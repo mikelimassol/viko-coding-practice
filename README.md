@@ -2,6 +2,18 @@
 
 A local-first Python coding interview practice app.
 
+## The AI tutor
+
+The workspace's AI tutor gives hints, reviews your code, holds a mock interview and, when you ask, writes a full solution. It works with any OpenAI-compatible API. To turn it on, set these in `.env` and run the start script again:
+
+```dotenv
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-6-luna
+LLM_API_KEY=<your key>
+```
+
+For OpenRouter, use `LLM_BASE_URL=https://openrouter.ai/api/v1` and a model such as `openai/gpt-6-luna`. Without a key, the AI tutor button is greyed out and the rest of the app works as usual. The tutor sees the problem, your code and your last sample results, never the hidden tests or the reference solution.
+
 ## Adding an exercise
 
 Needs Docker, [uv](https://docs.astral.sh/uv/) and the runner image, which the start script builds. Run the commands from the repository root.

@@ -146,6 +146,32 @@ def get_attempt(
     ).one_or_none()
 
 
+def get_latest_attempt(
+    session: Session,
+    user_id: int,
+    exercise_slug: str,
+) -> Attempt | None:
+    """Find the user's latest attempt at an exercise, a run or a submit.
+
+    Args:
+        session: Session to query with.
+        user_id: The owner.
+        exercise_slug: The exercise's slug.
+
+    Returns:
+        The attempt, or None if there is none.
+    """
+    return session.scalars(
+        statement=select(Attempt)
+        .where(
+            Attempt.user_id == user_id,
+            Attempt.exercise_slug == exercise_slug,
+        )
+        .order_by(Attempt.id.desc())
+        .limit(1)
+    ).one_or_none()
+
+
 def slug_progress(
     session: Session,
     user_id: int,

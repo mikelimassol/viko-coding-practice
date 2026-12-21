@@ -86,3 +86,15 @@ class AttemptNotFoundError(Exception):
 
 class TimedRunOpenError(Exception):
     """The user already has an open timed test."""
+
+
+class TutorFailedError(Exception):
+    """The LLM provider failed or gave no answer. The message is what the user sees."""
+
+    def __init__(self, reason: str) -> None:
+        """Say what went wrong.
+
+        Args:
+            reason: Why, in words that fit "The AI tutor failed: <reason>."
+        """
+        super().__init__(f"The AI tutor failed: {reason}. Try again.")

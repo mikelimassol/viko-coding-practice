@@ -22,6 +22,7 @@ from repositories.database import create_db_engine
 from services.catalog import load_catalog
 from services.rate_limit import SlidingWindowLimiter
 from services.remote_sandbox import RemoteSandbox
+from services.tutor import read_settings
 
 # Failed sign-ins allowed per email in any window (PLAN.md §10).
 SIGN_IN_FAILURE_LIMIT = 10
@@ -107,6 +108,7 @@ def create_app(
     origin call the API. Docker leaves it unset: the frontend is served same-origin.
     Set ``ALLOW_SIGNUP=true`` to keep sign-up open after the first account exists.
     ``RUNNER_URL`` is the runner service's address, by default its one in compose.
+    ``LLM_API_KEY``, ``LLM_MODEL`` and ``LLM_BASE_URL`` configure the AI tutor.
 
     Args:
         frontend_export: Directory containing the static frontend export.
@@ -142,6 +144,7 @@ def create_app(
             default=DEFAULT_RUNNER_URL,
         )
     )
+    app.state.tutor_settings = read_settings(environment=environ)
     app.state.allow_sign_up = (
         environ.get(
             key="ALLOW_SIGNUP",

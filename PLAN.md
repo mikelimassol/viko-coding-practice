@@ -55,7 +55,7 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 ├── backend/
 │   ├── main.py  cli.py  exceptions.py  alembic.ini  entrypoint.sh  pyproject.toml
 │   ├── api/           # health, auth, exercises, attempts, runner, tutor; schemas.py; dependencies.py
-│   ├── services/      # auth, rate_limit, catalog, explanation, favourites, judge, sandbox, remote_sandbox, syntax, compile_code, draft, attempts, text, progress, timed_run, tutor; models.py
+│   ├── services/      # auth, rate_limit, catalog, explanation, favourites, judge, sandbox, remote_sandbox, syntax, compile_code, draft, attempts, text, progress, timed_run, tutor, tutor_context, tutor_prompts, python_text; models.py
 │   ├── repositories/  # models.py, database.py, user, session, draft, attempt, tutor_message
 │   ├── runner_service/ # the only code that reaches Docker, run as its own container (§5)
 │   ├── authoring/     # tools for writing exercises (§12), not in the Docker image
@@ -304,7 +304,7 @@ The call is `litellm.completion(model=f"openai/{LLM_MODEL}", api_base=LLM_BASE_U
 - the action's system prompt;
 - the problem statement (title, prompt, examples, constraints and signature);
 - the current code;
-- the latest Run's sample results;
+- the sample results of the latest Run or Submit, never its hidden summary;
 - the last 30 messages of the conversation.
 
 Hidden cases, the hidden summary and `solution.py` are never included. A sentinel test enforces this.
@@ -559,8 +559,6 @@ Claude reads page text (`get_page_text` or `read_page`) where it can, takes scre
 
 ## 16. Timed test mode
 
-The AI tutor arrives last (Phase 16). Until then, everything below about its button applies to Show solution only.
-
 Practice without a clock is the default, with the tutor and Show solution available. A timed test is for checking that you can solve an exercise on your own.
 
 - **Starting:** a **Start timed test** button in the workspace asks for a time limit in minutes. You choose it, and the recommended time for the exercise's difficulty is shown next to it: 15 minutes for easy, 25 for medium and 40 for hard. The editor starts from the starter code, after a confirm step if there is a draft.
@@ -777,15 +775,15 @@ Comes after the solution explanations.
 
 ### Phase 16: AI tutor (§8) · VCP-6
 The last feature (it was Phase 6), so that it handles every kind of exercise from the start.
-- [ ] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
-- [ ] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
-- [ ] The `solution` action and the "Ask AI for a full solution" confirm flow.
-- [ ] Frontend: the **AI tutor** toolbar button and chat drawer (actions, the conversation in Markdown, chat, New conversation, a pending indicator). When `enabled` is false, the button is greyed out (`aria-disabled`, with a tooltip) and a click shows the "not configured" warning popup instead of opening the drawer.
-- [ ] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, every tutor endpoint returning 503 without a provider call when the key is empty, and vitest for the button (greyed out, popup on click, no drawer and no request when disabled; drawer toggles when enabled).
-- [ ] Smoke test with a real key: a hint gives no code, a review covers complexity, and the mock interview asks one question at a time.
-- [ ] Show scripts, `$list` and `$tree` values as the UI does, and extend the sentinel test to scripts.
-- [ ] Timed tests: hide the AI tutor button during a test, and bring it back after Get help or Keep going.
-- [ ] The tutor-disabled e2e scenario (§15), and the README section on enabling the tutor.
+- [x] `services/tutor.py`: settings, `_complete`, the context builder and the per-action prompts.
+- [x] Tutor messages repository and endpoints, plus `GET /api/tutor/status` (503 or 502).
+- [x] The `solution` action and the "Ask AI for a full solution" confirm flow.
+- [x] Frontend: the **AI tutor** toolbar button and chat drawer (actions, the conversation in Markdown, chat, New conversation, a pending indicator). When `enabled` is false, the button is greyed out (`aria-disabled`, with a tooltip) and a click shows the "not configured" warning popup instead of opening the drawer.
+- [x] Tests: the sentinel leak test, the sample-results-only context, mock mode persistence, every tutor endpoint returning 503 without a provider call when the key is empty, and vitest for the button (greyed out, popup on click, no drawer and no request when disabled; drawer toggles when enabled).
+- [x] Smoke test with a real key: a hint gives no code, a review covers complexity, and the mock interview asks one question at a time.
+- [x] Show scripts, `$list` and `$tree` values as the UI does, and extend the sentinel test to scripts.
+- [x] Timed tests: hide the AI tutor button during a test, and bring it back after Get help or Keep going.
+- [x] The tutor-disabled e2e scenario (§15), and the README section on enabling the tutor.
 
 ### Phase 17: Exercises often asked in interviews · VCP-26
 Comes before Phase 7. Third-party lists of often-asked problems name some that the library had nothing close to, or only a loose match for. As in Phase 13, only the technique is used: the story, signature, code and tests are ours. One PR, and every exercise passes `build_cases.py`, the sandbox suite and the exercise page check.

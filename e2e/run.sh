@@ -7,7 +7,8 @@ e2e=$(CDPATH= cd "$(dirname "$0")" && pwd)
 repo_root=$(dirname "$e2e")
 
 # Every test signs up its own user, so sign-up stays open. These values replace .env.
-export POSTGRES_USER=e2e POSTGRES_PASSWORD=e2e POSTGRES_DB=e2e ALLOW_SIGNUP=true CORS_ORIGINS=
+# The tutor stays off, so the suite never calls a provider, even with a key in the shell.
+export POSTGRES_USER=e2e POSTGRES_PASSWORD=e2e POSTGRES_DB=e2e ALLOW_SIGNUP=true CORS_ORIGINS= LLM_API_KEY=
 
 stack() {
   docker compose --project-name coding-practice-e2e --project-directory "$repo_root" --env-file /dev/null \
