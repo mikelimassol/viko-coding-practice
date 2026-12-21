@@ -121,3 +121,7 @@ Needs Docker, [uv](https://docs.astral.sh/uv/) and the runner image, which the s
    ```
 
 5. Run the start script again to see the exercise, because the app's image holds a copy of them.
+
+## Licence
+
+The project is under the MIT licence in [`LICENSE`](LICENSE). The exercises imported from [Exercism](https://github.com/exercism/python) keep their own MIT licence, in [`exercises/LICENSE-exercism`](exercises/LICENSE-exercism), and each one names its source under the prompt.
