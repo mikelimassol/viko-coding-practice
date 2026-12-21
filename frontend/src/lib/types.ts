@@ -111,3 +111,7 @@ export type Progress = {
 };
 
 export type RunnerStatus = { available: boolean; reason: string | null };
+
+export type TutorStatus = { enabled: boolean };
+export type TutorAction = "hint" | "review" | "mock" | "chat" | "solution";
+export type TutorMessage = { id: number; role: "user" | "assistant"; action: TutorAction; content: string; createdAt: string };

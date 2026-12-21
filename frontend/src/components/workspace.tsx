@@ -7,9 +7,10 @@ import { api, ApiError } from "@/lib/api";
 import { DraftSaver } from "@/lib/autosave";
 import { callText, clockTime, python } from "@/lib/format";
 import { DIFFICULTIES, VERDICTS } from "@/lib/labels";
-import type { AttemptDetail, ExerciseDetail, Kind, RunnerStatus } from "@/lib/types";
+import type { AttemptDetail, ExerciseDetail, Kind, RunnerStatus, TutorStatus } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { useTimedTest } from "@/lib/use-timed-test";
+import { useTutorOpen } from "@/lib/use-tutor-open";
 import { AttemptsTab } from "./attempts-tab";
 import { CodeEditor } from "./code-editor";
 import { CompareDialog } from "./compare-dialog";
@@ -21,6 +22,8 @@ import { Output, passedText, Results, ScriptOutput } from "./results";
 import { SolutionDialog } from "./solution-dialog";
 import { StartTestDialog } from "./start-test-dialog";
 import { Tabs } from "./tabs";
+import { TutorButton, TutorOffDialog } from "./tutor-button";
+import { TutorDrawer } from "./tutor-drawer";
 import { Button, ErrorMessage, StatusBadge } from "./ui";
 
 /** The page for the exercise named by ?slug=. */
@@ -47,7 +50,7 @@ export function Workspace() {
 }
 
 /** `code` is the code of the attempt to load or compare. */
-type OpenDialog = { name: "reset" | "solution" | "start" | "help" } | { name: "load" | "compare"; code: string };
+type OpenDialog = { name: "reset" | "solution" | "start" | "help" | "tutor-off" } | { name: "load" | "compare"; code: string };
 
 function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   const { slug, starter } = exercise;
@@ -70,6 +73,11 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   const { data: runner, reload: reloadRunner } = useApi<RunnerStatus>("/api/runner/status");
   // An unknown status leaves the buttons on: a run then reports the problem itself.
   const runnerDown = runner?.available === false;
+  // Read once per page, so a change to .env shows after a restart and a reload.
+  const { data: tutor } = useApi<TutorStatus>("/api/tutor/status");
+  const [tutorOpen, setTutorOpen] = useTutorOpen();
+  // The tutor is help, so a timed test hides it like Show solution.
+  const showTutor = tutor?.enabled === true && tutorOpen && test !== undefined && !testing;
 
   useEffect(() => {
     const flush = () => saver.flush();
@@ -130,6 +138,8 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   // does not also insert a line.
   const onShortcut = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || dialog || timeUp) return;
+    // A dialog of the tutor's own, or typing to it, is not the editor.
+    if (document.querySelector("dialog[open]") || (event.target as Element | null)?.closest?.("[data-tutor]")) return;
     event.preventDefault();
     event.stopPropagation();
     if (!event.repeat) void judge(event.shiftKey ? "submit" : "run");
@@ -165,7 +175,9 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
           </p>
         )}
       </div>
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2">
+      <div
+        className={`grid min-h-0 flex-1 gap-4 ${showTutor ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(20rem,26rem)]" : "lg:grid-cols-2"}`}
+      >
         <Tabs
           tabs={[
             { name: "Description", content: <Description exercise={exercise} /> },
@@ -191,6 +203,13 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
             {test !== undefined && !testing && (
               <>
                 <Button onClick={() => setDialog({ name: "solution" })}>Show solution</Button>
+                {tutor && (
+                  <TutorButton
+                    enabled={tutor.enabled}
+                    open={tutorOpen}
+                    onClick={() => (tutor.enabled ? setTutorOpen(!tutorOpen) : setDialog({ name: "tutor-off" }))}
+                  />
+                )}
                 {(test === null || test.over) && (
                   <Button onClick={() => setDialog({ name: "start" })} disabled={judging !== null}>
                     Start timed test
@@ -245,7 +264,9 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
             {result ? <Results key={result.id} attempt={result} /> : <SampleCases exercise={exercise} />}
           </section>
         </div>
+        {showTutor && <TutorDrawer slug={slug} code={() => code} onClose={() => setTutorOpen(false)} />}
       </div>
+      {dialog?.name === "tutor-off" && <TutorOffDialog onClose={() => setDialog(null)} />}
       {dialog?.name === "solution" && <SolutionDialog slug={slug} onClose={() => setDialog(null)} />}
       {dialog?.name === "start" && (
         <StartTestDialog

@@ -55,6 +55,10 @@ services:
       ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       RUNNER_URL: http://runner:8000
+      # The AI tutor. Without a key, it is off and the rest of the app works.
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
     ports:
       - "127.0.0.1:8002:8000"
 

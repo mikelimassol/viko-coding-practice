@@ -13,10 +13,15 @@ from fastapi import (
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from exceptions import ExerciseNotFoundError
 from repositories.database import session_scope
 from services import auth
 from services.catalog import Catalog
-from services.models import Account
+from services.models import (
+    Account,
+    Exercise,
+    TutorSettings,
+)
 from services.rate_limit import SlidingWindowLimiter
 from services.sandbox import Sandbox
 
@@ -155,9 +160,105 @@ def get_engine(request: Request) -> Engine:
     return engine
 
 
+def get_tutor_settings(request: Request) -> TutorSettings:
+    """Provide the AI tutor's settings.
+
+    Args:
+        request: Incoming request whose app state holds them.
+
+    Returns:
+        The settings; without a key, the tutor is off.
+    """
+    settings: TutorSettings = request.app.state.tutor_settings
+    return settings
+
+
 CatalogDep = Annotated[Catalog, Depends(dependency=get_catalog)]
+TutorSettingsDep = Annotated[
+    TutorSettings,
+    Depends(dependency=get_tutor_settings),
+]
 SandboxDep = Annotated[Sandbox, Depends(dependency=get_sandbox)]
 EngineDep = Annotated[Engine, Depends(dependency=get_engine)]
+
+
+def find_exercise(
+    catalog: Catalog,
+    slug: str,
+) -> Exercise:
+    """Find an exercise or answer 404.
+
+    Args:
+        catalog: The loaded exercises.
+        slug: The exercise's slug.
+
+    Returns:
+        The exercise.
+
+    Raises:
+        HTTPException: 404 if there is no such exercise.
+    """
+    try:
+        return catalog.get(slug=slug)
+    except ExerciseNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No such exercise.",
+        ) from error
+
+
+def get_path_exercise(
+    slug: str,
+    catalog: CatalogDep,
+) -> Exercise:
+    """Provide the exercise named in the path.
+
+    Args:
+        slug: The exercise's slug.
+        catalog: The loaded exercises.
+
+    Returns:
+        The exercise.
+
+    Raises:
+        HTTPException: 404 if there is no such exercise.
+    """
+    return find_exercise(
+        catalog=catalog,
+        slug=slug,
+    )
+
+
+ExerciseDep = Annotated[Exercise, Depends(dependency=get_path_exercise)]
+
+
+def get_enabled_tutor_settings(settings: TutorSettingsDep) -> TutorSettings:
+    """Provide the tutor's settings, or answer 503 while it is off.
+
+    Args:
+        settings: The settings.
+
+    Returns:
+        The settings, with a key.
+
+    Raises:
+        HTTPException: 503 if ``LLM_API_KEY`` is empty.
+    """
+    if not settings.enabled:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "AI tutor is not configured. "
+                "Set LLM_API_KEY in .env and restart the app."
+            ),
+        )
+    return settings
+
+
+EnabledTutorDep = Annotated[
+    TutorSettings,
+    Depends(dependency=get_enabled_tutor_settings),
+]
 
 
 def set_session_cookie(

@@ -14,6 +14,7 @@ from api.dependencies import (
     DbSession,
     EngineDep,
     SandboxDep,
+    find_exercise,
 )
 from api.schemas import (
     AttemptDetailResponse,
@@ -26,7 +27,6 @@ from api.schemas import (
     TimedRunResponse,
 )
 from exceptions import (
-    ExerciseNotFoundError,
     RunnerBusyError,
     RunnerUnavailableError,
     TimedRunOpenError,
@@ -40,38 +40,12 @@ from services.catalog import Catalog
 from services.models import (
     Account,
     Difficulty,
-    Exercise,
     Kind,
     Pattern,
 )
 from services.sandbox import Sandbox
 
 router = APIRouter(prefix="/exercises")
-
-
-def _find(
-    catalog: Catalog,
-    slug: str,
-) -> Exercise:
-    """Find an exercise or answer 404.
-
-    Args:
-        catalog: The loaded exercises.
-        slug: The exercise's slug.
-
-    Returns:
-        The exercise.
-
-    Raises:
-        HTTPException: 404 if there is no such exercise.
-    """
-    try:
-        return catalog.get(slug=slug)
-    except ExerciseNotFoundError as error:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No such exercise.",
-        ) from error
 
 
 @router.get(path="")
@@ -150,7 +124,7 @@ def get_exercise(
     Raises:
         HTTPException: 404 if there is no such exercise.
     """
-    exercise = _find(
+    exercise = find_exercise(
         catalog=catalog,
         slug=slug,
     )
@@ -212,7 +186,7 @@ def save_draft(
     Raises:
         HTTPException: 404 if there is no such exercise.
     """
-    _find(
+    find_exercise(
         catalog=catalog,
         slug=slug,
     )
@@ -242,7 +216,7 @@ def get_solution(
     Raises:
         HTTPException: 404 if there is no such exercise.
     """
-    exercise = _find(
+    exercise = find_exercise(
         catalog=catalog,
         slug=slug,
     )
@@ -279,7 +253,7 @@ def start_timed_run(
         HTTPException: 404 if there is no such exercise, 409 if another timed test is
             open.
     """
-    exercise = _find(
+    exercise = find_exercise(
         catalog=catalog,
         slug=slug,
     )
@@ -329,7 +303,7 @@ def _judge(
         HTTPException: 404 if there is no such exercise, 503 if the runner is
             unavailable or busy.
     """
-    exercise = _find(
+    exercise = find_exercise(
         catalog=catalog,
         slug=slug,
     )
