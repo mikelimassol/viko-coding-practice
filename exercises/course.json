@@ -1,0 +1,22 @@
+{
+  "chapters": [
+    {"pattern": "arrays-hashing", "title": "Arrays and hashing", "exercises": ["gift-card-pair", "same-mix-drinks", "longest-version-streak", "output-without-one"]},
+    {"pattern": "two-pointers", "title": "Two pointers", "exercises": ["ticket-code-palindrome", "zero-sum-adjustments", "gutter-capacity"]},
+    {"pattern": "sliding-window", "title": "Sliding window", "exercises": ["best-single-trade", "longest-unique-session", "skills-covering-shift"]},
+    {"pattern": "stack", "title": "Stacks", "exercises": ["matching-brackets", "next-warmer-reading", "lowest-price-stack", "largest-billboard"]},
+    {"pattern": "binary-search", "title": "Binary search", "exercises": ["binary-search", "rotated-log-search", "minimum-truck-capacity"]},
+    {"pattern": "linked-lists", "title": "Linked lists", "exercises": ["drop-nth-from-end", "reverse-playlist", "loop-detector", "merge-sorted-feeds"]},
+    {"pattern": "trees", "title": "Trees", "exercises": ["org-chart-levels", "longest-reporting-chain", "catalog-order-check", "common-manager"]},
+    {"pattern": "tries", "title": "Tries", "exercises": ["wildcard-dictionary", "autocomplete-index"]},
+    {"pattern": "heaps", "title": "Heaps", "exercises": ["kth-highest-score", "top-k-tags", "nearest-depots"]},
+    {"pattern": "backtracking", "title": "Backtracking", "exercises": ["budget-combinations", "team-seating", "n-guards"]},
+    {"pattern": "graphs", "title": "Graphs", "exercises": ["island-survey", "course-prerequisites", "spreading-outage"]},
+    {"pattern": "advanced-graphs", "title": "Weighted graphs", "exercises": ["network-latency", "cheapest-wiring"]},
+    {"pattern": "dp-1d", "title": "Dynamic programming in one dimension", "exercises": ["staircase-steps", "house-heist-planner", "longest-rising-trend"]},
+    {"pattern": "dp-2d", "title": "Dynamic programming in two dimensions", "exercises": ["grid-routes", "shared-subsequence", "landing-pad-site"]},
+    {"pattern": "greedy", "title": "Greedy choices", "exercises": ["most-profitable-stretch", "relay-reachability"]},
+    {"pattern": "intervals", "title": "Intervals", "exercises": ["join-recordings", "insert-maintenance-window", "rooms-needed"]},
+    {"pattern": "math-geometry", "title": "Maths and grids", "exercises": ["sieve", "spiral-matrix"]},
+    {"pattern": "bit-manipulation", "title": "Bit manipulation", "exercises": ["odd-badge-out", "missing-ticket-number"]}
+  ]
+}

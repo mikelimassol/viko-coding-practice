@@ -115,3 +115,7 @@ export type RunnerStatus = { available: boolean; reason: string | null };
 export type TutorStatus = { enabled: boolean };
 export type TutorAction = "hint" | "review" | "mock" | "chat" | "solution";
 export type TutorMessage = { id: number; role: "user" | "assistant"; action: TutorAction; content: string; createdAt: string };
+
+export type CourseExercise = { slug: string; title: string; difficulty: Difficulty; status: ExerciseStatus };
+export type CourseChapter = { pattern: string; title: string; lesson: string; exercises: CourseExercise[]; solved: number };
+export type Course = { chapters: CourseChapter[]; next: CourseExercise | null };

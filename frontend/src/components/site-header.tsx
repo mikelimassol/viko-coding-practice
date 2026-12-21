@@ -24,6 +24,9 @@ export function SiteHeader() {
               <Link href="/" className="text-accent hover:underline">
                 Problems
               </Link>
+              <Link href="/course/" className="text-accent hover:underline">
+                Course
+              </Link>
               <Link href="/submissions/" className="text-accent hover:underline">
                 Submissions
               </Link>

@@ -14,6 +14,7 @@ from exceptions import (
     RunnerUnavailableError,
 )
 from services.catalog import load_catalog
+from services.course import LESSON_SECTIONS
 from services.explanation import SECTIONS
 from services.models import (
     Account,
@@ -137,6 +138,7 @@ SOURCE = {
 
 
 EXPLANATION = "\n".join(f"## {title}\n\nAbout {title}.\n" for title in SECTIONS)
+LESSON = "\n".join(f"## {title}\n\nAbout {title}.\n" for title in LESSON_SECTIONS)
 
 
 def write_exercise(

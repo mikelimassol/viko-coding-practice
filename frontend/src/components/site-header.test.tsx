@@ -23,6 +23,7 @@ test("shows the library link, the email and Sign out to a signed-in user", async
   render(<SiteHeader />);
   expect((await screen.findByRole("link", { name: "Problems" })).getAttribute("href")).toBe("/");
   expect(screen.getByRole("link", { name: "Submissions" }).getAttribute("href")).toMatch(/^\/submissions\/?$/);
+  expect(screen.getByRole("link", { name: "Course" }).getAttribute("href")).toMatch(/^\/course\/?$/);
   expect(screen.getByText("ada@example.com")).toBeTruthy();
 });
 

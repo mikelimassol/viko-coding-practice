@@ -10,6 +10,7 @@ from fastapi import (
 from api import (
     attempts,
     auth,
+    course,
     exercises,
     health,
     progress,
@@ -55,6 +56,7 @@ router = build_router(
     protected=(
         exercises.router,
         attempts.router,
+        course.router,
         progress.router,
         runner.router,
         timed_run.router,
