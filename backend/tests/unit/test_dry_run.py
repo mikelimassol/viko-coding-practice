@@ -7,18 +7,12 @@ from typing import Any
 import pytest
 
 from exceptions import CatalogError
+from main import EXERCISES_DIR
 from services.catalog import load_catalog
-from tests.helpers import write_exercise
-
-DRY_RUN = {
-    "sections": [
-        {
-            "title": "Look",
-            "code": "return value",
-            "figures": [{"type": "text", "text": "Hi"}],
-        }
-    ]
-}
+from tests.helpers import (
+    DRY_RUN,
+    write_exercise,
+)
 
 
 def _graph(
@@ -69,6 +63,22 @@ def test_the_dry_runs_are_loaded_with_their_exercise(tmp_path: Path) -> None:
         data=data,
     )
     assert loaded == data
+
+
+def test_every_real_exercise_has_dry_runs() -> None:
+    folders = [path.parent for path in EXERCISES_DIR.glob(pattern="*/exercise.json")]
+    assert folders
+    assert [f.name for f in folders if not (f / "dry_run.json").exists()] == []
+
+
+def test_missing_dry_runs_stop_the_start(tmp_path: Path) -> None:
+    folder = write_exercise(root=tmp_path)
+    (folder / "dry_run.json").unlink()
+    with pytest.raises(
+        expected_exception=CatalogError,
+        match="dry_run.json: cannot read",
+    ):
+        load_catalog(root=tmp_path)
 
 
 @pytest.mark.parametrize(

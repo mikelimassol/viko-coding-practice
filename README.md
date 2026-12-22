@@ -102,7 +102,7 @@ Needs Docker, [uv](https://docs.astral.sh/uv/) and the runner image, which the s
 
    In a script, `check` also compares the line's value, and `raises` compares the exception and its message, so give the message in the prompt. Examples show a list as `1 → 2 → 3` (a single node as `1 → None`), and a tree as `tree [1, None, 2]`.
 
-3. Build the cases. Until you do, the app and the full test suite refuse to start because the folder is incomplete. This runs everything in the sandbox and writes `samples.json` and `hidden.json` only if every check passes. Add `--dry-run` to check without writing.
+3. Build the cases. Until this and the next step are done, the app and the full test suite refuse to start because the folder is incomplete. This runs everything in the sandbox and writes `samples.json` and `hidden.json` only if every check passes. Add `--dry-run` to check without writing.
 
    ```bash
    uv run --locked --project backend python scripts/build_cases.py top-k-tags

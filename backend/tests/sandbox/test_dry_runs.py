@@ -12,12 +12,12 @@ from services.catalog import load_catalog
 from tests.helpers import write_exercise
 
 CATALOG = load_catalog(root=EXERCISES_DIR)
-DRAWN = [exercise.meta.slug for exercise in CATALOG.all() if exercise.dry_runs]
+SLUGS = [exercise.meta.slug for exercise in CATALOG.all()]
 
 
 @pytest.mark.parametrize(
     argnames="slug",
-    argvalues=DRAWN,
+    argvalues=SLUGS,
 )
 def test_the_committed_dry_run_is_up_to_date(
     sandbox: DockerSandbox,

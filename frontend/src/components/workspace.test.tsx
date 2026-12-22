@@ -173,12 +173,15 @@ test("reset asks first, then restores and saves the starter", async () => {
 });
 
 test("show solution asks first, then shows it without touching the code", async () => {
-  const { calls, code } = await open({ [`${GET}/solution`]: () => Response.json({ code: "def echo(v): return v", explanation: "## Idea\n\nGive it back.", dryRuns: [] }) });
+  const dryRuns = EXERCISE.samples.map(() => ({ sections: [{ title: "Look", code: null, figures: [{ type: "text", text: "Hi" }] }] }));
+  const { calls, code } = await open({ [`${GET}/solution`]: () => Response.json({ code: "def echo(v): return v", explanation: "## Idea\n\nGive it back.", dryRuns }) });
   fireEvent.click(await screen.findByRole("button", { name: "Show solution" }));
   expect(calls.some((call) => call.key.endsWith("/solution"))).toBe(false);
   const dialog = screen.getByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: "Show solution" }));
   await waitFor(() => expect(within(dialog).getByLabelText<HTMLTextAreaElement>("Code").value).toBe("def echo(v): return v"));
+  expect(within(dialog).getByRole("heading", { name: "Look" })).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Explanation" }));
   expect(within(dialog).getByRole("heading", { name: "Idea" })).toBeTruthy();
   expect(within(dialog).getByText("Give it back.")).toBeTruthy();
   expect(within(dialog).getByRole("button", { name: "Copy" })).toBeTruthy();

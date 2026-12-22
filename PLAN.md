@@ -78,7 +78,7 @@ exercises/<slug>/
 ├── starter.py      # starter code shown in the editor
 ├── solution.py     # reference solution: used by tests and "Show solution", never sent to the AI
 ├── explanation.md  # how the solution works: shown with it, never sent to the AI
-├── dry_run.json   # the solution drawn step by step on each sample: built, never edited by hand
+├── dry_run.json    # the solution drawn step by step on each sample: built, never edited by hand
 ├── samples.json    # visible cases: shown in the UI, used by Run and Submit
 ├── hidden.json     # hidden cases: used only by Submit, never sent to the browser or the AI
 └── _authoring/     # optional: brute.py and generate.py for original exercises (§12)
@@ -86,7 +86,7 @@ exercises/<slug>/
 
 **`explanation.md`** has six sections, always with these headings and in this order: Idea, How the code works, Why it is correct, Complexity, Edge cases and easy mistakes, Other approaches. Startup fails if a section is missing or empty. We write it for the imported exercises too, and a re-import keeps it.
 
-**`dry_run.json`** holds one dry run per sample case, in sample order: headed sections of figures (`row`, `grid`, `tree`, `graph`, `table`, `text`, `code`, `legend`) whose boxes have a colour. The app draws them after Show solution, beside the explanation. `scripts/build_dry_runs.py <slug>` builds it from `_authoring/dry_run.py`, whose `dry_run` takes a sample's arguments (after the function's name, if the samples call more than one) or the steps of its script, and returns `(answer, sections)`. `trace` and `play` run the real solution there and note its variables, and nothing is written unless the answer is the expected one. A section with pictures starts with the lines of `solution.py` that lead to them. The builder checks that they are copied from there and that no two sections show the same ones. Every dry run opens with "The idea", in plain words for somebody who is not senior, and closes with "Time and space", which explains both complexities, and "Remember this". The sandbox suite checks that every file is up to date. Dry runs show the visible samples only, never hidden cases, and are never sent to the AI. The file is optional until every exercise has one.
+**`dry_run.json`** holds one dry run per sample case, in sample order: headed sections of figures (`row`, `grid`, `tree`, `graph`, `table`, `text`, `code`, `legend`) whose boxes have a colour. The app draws them after Show solution, beside the explanation. `scripts/build_dry_runs.py <slug>` builds it from `_authoring/dry_run.py`, whose `dry_run` takes a sample's arguments (after the function's name, if the samples call more than one) or the steps of its script, and returns `(answer, sections)`. `trace` and `play` run the real solution there and note its variables, and nothing is written unless the answer is the expected one. A section with pictures starts with the lines of `solution.py` that lead to them. The builder checks that they are copied from there and that no two sections show the same ones. Every dry run opens with "The idea", in plain words for somebody who is not senior, and closes with "Time and space", which explains both complexities, and "Remember this". The sandbox suite checks that every file is up to date. Dry runs show the visible samples only, never hidden cases, and are never sent to the AI. Startup fails if the file is missing or does not have one dry run per sample.
 
 **`exercises/favourites.json`** lists the slugs of the interview favourites: the exercises for problems that are often asked in interviews. It is separate from the pattern, and from `exercise.json`, which a re-import replaces. Startup fails if it names an exercise twice or one that doesn't exist.
 
@@ -821,7 +821,7 @@ Comes after Phase 17.
 - [x] Backtracking and graphs (26).
 - [x] Dynamic programming and greedy (28).
 - [x] Math and geometry (27).
-- [ ] Make `dry_run.json` required, and test that no exercise lacks one.
+- [x] Make `dry_run.json` required, and test that no exercise lacks one.
 
 ### Later
 - [ ] Per-exercise notes and a spaced-repetition review queue.

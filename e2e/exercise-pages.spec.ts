@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import type { Locator } from "@playwright/test";
 import { editor, EXERCISES, expect, expectCode, paste, read, results, test } from "./fixtures.ts";
 
@@ -49,17 +49,15 @@ for (const slug of slugs) {
     await page.getByRole("button", { name: "Show solution" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Show solution" }).click();
-    if (existsSync(new URL(`${slug}/dry_run.json`, EXERCISES))) {
-      const dryRun = dialog.getByRole("region", { name: "Dry run" });
-      for (const number of samples.keys()) {
-        const sample = dialog.getByRole("button", { name: `Sample ${number + 1}`, exact: true });
-        await sample.click();
-        await expect(sample).toHaveAttribute("aria-pressed", "true");
-        await expect(dryRun.getByRole("heading").first()).toBeVisible();
-        await page.screenshot({ path: `screenshots/${slug}-dry-run-${number + 1}.png`, animations: "disabled" });
-      }
-      await dialog.getByRole("button", { name: "Explanation" }).click();
+    const dryRun = dialog.getByRole("region", { name: "Dry run" });
+    for (const number of samples.keys()) {
+      const sample = dialog.getByRole("button", { name: `Sample ${number + 1}`, exact: true });
+      await sample.click();
+      await expect(sample).toHaveAttribute("aria-pressed", "true");
+      await expect(dryRun.getByRole("heading").first()).toBeVisible();
+      await page.screenshot({ path: `screenshots/${slug}-dry-run-${number + 1}.png`, animations: "disabled" });
     }
+    await dialog.getByRole("button", { name: "Explanation" }).click();
     await expect(dialog.getByRole("heading", { level: 3 })).toHaveCount(6);
     expect(await leftover(dialog.locator(".prose"))).toBeNull();
     if (slug === "lowest-price-stack") await page.screenshot({ path: "screenshots/solution.png" });

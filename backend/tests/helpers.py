@@ -28,6 +28,17 @@ from services.models import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
+# The dry run of one sample in ``write_exercise``.
+DRY_RUN = {
+    "sections": [
+        {
+            "title": "Look",
+            "code": "return value",
+            "figures": [{"type": "text", "text": "Hi"}],
+        }
+    ]
+}
+
 # Runs code through the real sandbox and judges it; the ``judge_code`` fixture.
 JudgeCode = Callable[[Exercise, Kind, str], JudgeOutcome]
 
@@ -153,7 +164,8 @@ def write_exercise(
         slug: The exercise's slug and folder name.
         **overrides: ``samples``, ``hidden``, ``starter`` and ``solution`` replace
             whole files (the case lists are dumped as JSON). Any other key
-            replaces or adds an ``exercise.json`` key, as given.
+            replaces or adds an ``exercise.json`` key, as given. One dry run is
+            written per sample.
 
     Returns:
         The exercise folder.
@@ -200,6 +212,9 @@ def write_exercise(
     (folder / "solution.py").write_text(data=files["solution"])
     for name in ("samples", "hidden"):
         (folder / f"{name}.json").write_text(data=json.dumps(files[name]))
+    (folder / "dry_run.json").write_text(
+        data=json.dumps(obj=[DRY_RUN] * len(files["samples"]))
+    )
     return folder
 
 

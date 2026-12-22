@@ -17,10 +17,8 @@ type View = "Dry run" | "Explanation";
 /** Shows the reference solution and how it works, but only after a confirm step. */
 export function SolutionDialog({ exercise, onClose }: { exercise: ExerciseDetail; onClose: () => void }) {
   const [confirmed, setConfirmed] = useState(false);
-  const [chosen, setChosen] = useState<View>("Dry run");
+  const [view, setView] = useState<View>("Dry run");
   const { data, error } = useApi<Solution>(confirmed ? `/api/exercises/${exercise.slug}/solution` : null);
-  const hasDryRuns = data !== undefined && data.dryRuns.length > 0;
-  const view = hasDryRuns ? chosen : "Explanation";
 
   if (!confirmed) {
     return (
@@ -45,7 +43,7 @@ export function SolutionDialog({ exercise, onClose }: { exercise: ExerciseDetail
             <CodeEditor value={data.code} />
           </div>
           <div className="flex min-w-0 flex-col gap-3 lg:max-h-[70vh]">
-            {hasDryRuns && <Switcher label="Show" options={["Dry run", "Explanation"]} current={view} onChange={setChosen} />}
+            <Switcher label="Show" options={["Dry run", "Explanation"]} current={view} onChange={setView} />
             <section key={view} aria-label={view} tabIndex={0} className="min-h-0 pr-2 lg:overflow-auto">
               {view === "Dry run" ? (
                 <DryRuns exercise={exercise} dryRuns={data.dryRuns} />

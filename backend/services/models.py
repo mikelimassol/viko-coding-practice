@@ -586,7 +586,8 @@ class Exercise(BaseModel):
         starter: Starter code for the editor.
         solution: The reference solution.
         explanation: How the solution works, in Markdown.
-        dry_runs: The solution drawn step by step, one per sample, or none yet.
+        dry_runs: The solution drawn step by step, one per sample. Empty
+            when the catalog was loaded without them.
         samples: Visible cases.
         hidden: Hidden cases.
         support: The source of each support module, by name.
