@@ -45,7 +45,7 @@ function serialise({ favourites, grouped, ...filters }: Filters): string {
 
 /** The problem list. Filtering happens here, because the whole library is one small answer. */
 export function Library() {
-  const [filters, change] = useUrlFilters({ none: NO_FILTERS, parse, serialise });
+  const [filters, change] = useUrlFilters({ storageKey: "library-filters", parse, serialise });
   const { data, error } = useApi<{ items: ExerciseSummary[] }>("/api/exercises");
 
   if (error) return <ErrorMessage>{error.message}</ErrorMessage>;
@@ -66,6 +66,9 @@ export function Library() {
       (!filters.pattern || item.pattern === filters.pattern) &&
       item.title.toLowerCase().includes(filters.q.trim().toLowerCase()),
   );
+
+  // Grouping hides nothing, so it is not something to clear.
+  const filtered = serialise({ ...filters, grouped: false }) !== "";
 
   return (
     <>
@@ -110,14 +113,14 @@ export function Library() {
           <Checkbox label="Group by pattern" checked={filters.grouped} onChange={(grouped) => change({ grouped })} />
         </div>
       </div>
-      <p aria-live="polite" className="mt-4 text-sm text-muted">
-        {shown.length === items.length ? `${items.length} problems` : `${shown.length} of ${items.length} problems`}
-      </p>
+      <div className="mt-4 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2">
+        <p aria-live="polite" className="text-sm text-muted">
+          {shown.length === items.length ? `${items.length} problems` : `${shown.length} of ${items.length} problems`}
+        </p>
+        {filtered && <Button onClick={() => change({ ...NO_FILTERS, grouped: filters.grouped })}>Clear filters</Button>}
+      </div>
       {shown.length === 0 ? (
-        <div className="mt-6 space-y-3">
-          <p>No problems match these filters.</p>
-          <Button onClick={() => change({ ...NO_FILTERS, grouped: filters.grouped })}>Clear filters</Button>
-        </div>
+        <p className="mt-6">No problems match these filters.</p>
       ) : filters.grouped ? (
         <Groups shown={shown} counted={counted} />
       ) : (

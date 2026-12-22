@@ -26,6 +26,7 @@ const ITEMS = [
 
 beforeEach(() => {
   navigation.search = "";
+  localStorage.clear();
   window.history.replaceState(null, "", "/");
   stubApi({ "GET /api/exercises": () => Response.json({ items: ITEMS }) });
 });
@@ -97,14 +98,47 @@ test("offers to clear filters that match nothing", async () => {
   expect(window.location.search).toBe("");
 });
 
-test("clears the filters when the header link drops them from the URL", async () => {
+test("remembers the filters for the next visit, until they are cleared", async () => {
+  render(<Library />);
+  await screen.findByRole("link", { name: "Change" });
+  expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+  choose("Topic", "strings");
+  fireEvent.click(screen.getByLabelText("Interview favourites"));
+  fireEvent.click(screen.getByLabelText("Group by pattern"));
+
+  cleanup();
+  window.history.replaceState(null, "", "/");
+  render(<Library />);
+  await screen.findByRole("link", { name: "Pangram" });
+  expect(titles()).toEqual(["Pangram"]);
+  expect(window.location.search).toBe("?topic=strings&favourites=true&group=pattern");
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+  cleanup();
+  window.history.replaceState(null, "", "/");
+  render(<Library />);
+  await screen.findByRole("link", { name: "Change" });
+  expect(titles()).toEqual(["Anagram", "Pangram", "Change"]);
+  expect(window.location.search).toBe("?group=pattern");
+});
+
+test("a link with filters shows its own, and does not replace the remembered ones", async () => {
+  localStorage.setItem("library-filters", "difficulty=medium");
+  navigation.search = "q=gram";
+  render(<Library />);
+  await screen.findByRole("link", { name: "Anagram" });
+  expect(titles()).toEqual(["Anagram", "Pangram"]);
+  expect(localStorage.getItem("library-filters")).toBe("difficulty=medium");
+});
+
+test("keeps the filters when the header link drops them from the URL", async () => {
   navigation.search = "q=change";
   const { rerender } = render(<Library />);
   await screen.findByRole("link", { name: "Change" });
-  expect(titles()).toEqual(["Change"]);
   navigation.search = "";
   rerender(<Library />);
-  expect(titles()).toEqual(["Anagram", "Change", "Pangram"]);
+  expect(titles()).toEqual(["Change"]);
+  expect(window.location.search).toBe("?q=change");
 });
 
 test("groups by pattern with solved counts for the whole pattern", async () => {

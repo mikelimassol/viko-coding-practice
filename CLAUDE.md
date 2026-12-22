@@ -40,7 +40,8 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v3 | 17 | 12 more original exercises often asked in interviews | VCP-26 | Merged | #32 |
 | v3 | 18 | Interview favourites: a filter and badge for 48 exercises | VCP-27 | Merged | #33 |
 | – | – | Resizable columns, phone layout, new look and dark mode (asked for in conversation, no ticket) | – | Merged | #43 |
-| – | – | Dry runs of the samples, drawn step by step beside each solution (asked for in conversation, no ticket), for all 198 exercises, one PR per batch | – | In review | #44, #45, #46, #47, #48, #49, #50, #51, #52 |
+| – | – | Dry runs of the samples, drawn step by step beside each solution (asked for in conversation, no ticket), for all 198 exercises, one PR per batch | – | Merged | #44, #45, #46, #47, #48, #49, #50, #51, #52 |
+| – | – | The filters of the library and `/submissions/` are remembered (asked for in conversation, no ticket) | – | In review | #53 |
 
 VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises. The 8 core pattern exercises in VCP-20 are different ones, moved up from v3.
 
@@ -130,7 +131,7 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Interview favourites** (VCP-27, 2026-12-20): one list of slugs in `exercises/favourites.json`, not a field of `exercise.json`, because a re-import of the Exercism exercises would lose it. `services/favourites.py` checks it at startup. The API returns `favourite`, and the browser does the filtering, as for the other filters.
 - **Attempt history as built** (VCP-7, 2026-12-20):
   - The streak's days are worked out in Python (`services/progress.py`), not SQL, so a zone that Python accepts can't be unknown to PostgreSQL. `tzdata` is a dependency for the same reason: the zones don't depend on the image.
-  - `useAttempts` ties the later pages to the first one, so a refresh or a new filter drops them. `useUrlFilters` keeps filters in the URL for the library and `/submissions/`.
+  - `useAttempts` ties the later pages to the first one, so a refresh or a new filter drops them. `useUrlFilters` keeps filters in the URL for the library and `/submissions/`, and remembers the last ones in `localStorage` (`library-filters`, `submissions-filters`). A link with filters wins and is not remembered until one is changed. The header link no longer resets them, so Clear filters always shows while one is on.
   - The load and compare dialogs belong to the workspace, not the tab, so the Run and Submit shortcuts are off while one is open.
   - In the library, the solved counts follow the Interview favourites switch, but no other filter.
 - **Timed tests as built** (VCP-21, 2026-12-20):

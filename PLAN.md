@@ -332,7 +332,7 @@ Static export, so pages take query parameters instead of dynamic routes.
   - difficulty, topic and pattern filters, a title search, and a group-by-pattern view with solved counts;
   - an **Interview favourites** switch, which combines with the other filters;
   - a table showing status, title, difficulty and topics, with a small badge on each favourite;
-  - filters kept in the URL. The page loads the whole list once and filters it in the browser; solved counts cover the whole pattern, whatever the filters hide, except that **Interview favourites** limits them to the favourites.
+  - filters kept in the URL and remembered by the browser: the page opens with the last ones, unless its link has its own. **Clear filters** shows while one is on. The page loads the whole list once and filters it in the browser; solved counts cover the whole pattern, whatever the filters hide, except that **Interview favourites** limits them to the favourites.
 - **`/problem/?slug=`, the workspace:**
   - **Left tabs:** Description (with the attribution line) and Attempts (§11).
   - **Toolbar:** beside the title: Reset, **Show solution**, **Start timed test**, Run, Submit and the **AI tutor** button, which opens the chat drawer (§8).
@@ -376,7 +376,7 @@ Every Run and Submit is stored. Views show Submits by default, with a way to inc
   - the list refreshes after each Run and Submit.
 - **`/submissions/`:**
   - a progress header (solved per difficulty, submits and the streak);
-  - problem, verdict and kind filters, kept in the URL. The problem filter lists only the problems you have tried;
+  - problem, verdict and kind filters, kept in the URL and remembered like those of the library. The problem filter lists only the problems you have tried;
   - a table with **Load more**;
   - the same detail view, with **Open in workspace**.
 
