@@ -815,7 +815,8 @@ Comes after Phase 17.
 - [x] Three examples: `output-without-one` (a list), `island-survey` (a grid) and `org-chart-levels` (a tree).
 - [x] Two pointers and sliding window (15).
 - [x] Arrays and hashing (36).
-- [ ] The other 144 exercises, in batches by pattern, one PR each.
+- [x] Stack, binary search and bits (23).
+- [ ] The other 121 exercises, in batches by pattern, one PR each.
 - [ ] Make `dry_run.json` required, and test that no exercise lacks one.
 
 ### Later
