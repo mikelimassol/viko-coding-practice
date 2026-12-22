@@ -119,3 +119,15 @@ export type TutorMessage = { id: number; role: "user" | "assistant"; action: Tut
 export type CourseExercise = { slug: string; title: string; difficulty: Difficulty; status: ExerciseStatus };
 export type CourseChapter = { pattern: string; title: string; lesson: string; exercises: CourseExercise[]; solved: number };
 export type Course = { chapters: CourseChapter[]; next: CourseExercise | null };
+
+export type Tone = "plain" | "grey" | "blue" | "green" | "red" | "amber";
+export type DryRunCell = { text: string; tone: Tone; strike: boolean; note: string };
+export type DryRunFigure =
+  | { type: "row"; label: string; cells: DryRunCell[]; joiner: string; result: DryRunCell[] }
+  | { type: "grid"; label: string; rows: DryRunCell[][] }
+  | { type: "tree"; label: string; nodes: (DryRunCell | null)[] }
+  | { type: "table"; columns: string[]; rows: string[][] }
+  | { type: "text" | "code"; text: string }
+  | { type: "legend"; cells: DryRunCell[] };
+/** The solution drawn step by step on one sample case. */
+export type DryRun = { sections: { title: string; code: string | null; figures: DryRunFigure[] }[] };

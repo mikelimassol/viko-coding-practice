@@ -365,6 +365,145 @@ Case = Annotated[
 ]
 
 
+class _DryRunModel(CamelModel):
+    """A part of ``dry_run.json``, which holds no other fields."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+    )
+
+
+class DryRunCell(_DryRunModel):
+    """One box, or one coloured word.
+
+    Attributes:
+        text: What it says.
+        tone: Its colour.
+        strike: Whether it is crossed out.
+        note: Small words under the box.
+    """
+
+    text: str
+    tone: Literal["plain", "grey", "blue", "green", "red", "amber"] = "plain"
+    strike: bool = False
+    note: str = ""
+
+
+class DryRunRow(_DryRunModel):
+    """Boxes side by side.
+
+    Attributes:
+        type: Tells the figures apart.
+        label: What the row shows.
+        cells: The boxes.
+        joiner: A sign between the boxes, or nothing.
+        result: Words under the row.
+    """
+
+    type: Literal["row"]
+    label: str
+    cells: list[DryRunCell]
+    joiner: str = ""
+    result: list[DryRunCell] = []
+
+
+class DryRunGrid(_DryRunModel):
+    """Boxes in rows and columns.
+
+    Attributes:
+        type: Tells the figures apart.
+        label: What the grid shows.
+        rows: The boxes, row by row.
+    """
+
+    type: Literal["grid"]
+    label: str
+    rows: list[list[DryRunCell]]
+
+
+class DryRunTree(_DryRunModel):
+    """A binary tree.
+
+    Attributes:
+        type: Tells the figures apart.
+        label: What the tree shows.
+        nodes: The boxes level by level, with null for a missing child.
+    """
+
+    type: Literal["tree"]
+    label: str
+    nodes: list[DryRunCell | None]
+
+
+class DryRunTable(_DryRunModel):
+    """A table.
+
+    Attributes:
+        type: Tells the figures apart.
+        columns: The headings.
+        rows: The values, row by row.
+    """
+
+    type: Literal["table"]
+    columns: list[str]
+    rows: list[list[str]]
+
+
+class DryRunText(_DryRunModel):
+    """A paragraph of Markdown, or a line of code.
+
+    Attributes:
+        type: Tells the figures apart.
+        text: The words or the code.
+    """
+
+    type: Literal["text", "code"]
+    text: str
+
+
+class DryRunLegend(_DryRunModel):
+    """What the colours mean.
+
+    Attributes:
+        type: Tells the figures apart.
+        cells: One word or two per colour.
+    """
+
+    type: Literal["legend"]
+    cells: list[DryRunCell]
+
+
+DryRunFigure = Annotated[
+    DryRunRow | DryRunGrid | DryRunTree | DryRunTable | DryRunText | DryRunLegend,
+    Field(discriminator="type"),
+]
+
+
+class DryRunSection(_DryRunModel):
+    """Figures under a heading.
+
+    Attributes:
+        title: The heading.
+        code: The lines of the solution that lead to the pictures, if there are any.
+        figures: The figures, from top to bottom.
+    """
+
+    title: str
+    code: str | None = None
+    figures: list[DryRunFigure] = Field(min_length=1)
+
+
+class DryRun(_DryRunModel):
+    """How the solution works through one sample case, step by step.
+
+    Attributes:
+        sections: The steps.
+    """
+
+    sections: list[DryRunSection] = Field(min_length=1)
+
+
 class Exercise(BaseModel):
     """A loaded exercise folder.
 
@@ -374,6 +513,7 @@ class Exercise(BaseModel):
         starter: Starter code for the editor.
         solution: The reference solution.
         explanation: How the solution works, in Markdown.
+        dry_runs: The solution drawn step by step, one per sample, or none yet.
         samples: Visible cases.
         hidden: Hidden cases.
         support: The source of each support module, by name.
@@ -387,6 +527,7 @@ class Exercise(BaseModel):
     starter: str
     solution: str
     explanation: str
+    dry_runs: list[DryRun]
     samples: list[SampleCase]
     hidden: list[Case]
     support: dict[str, str]

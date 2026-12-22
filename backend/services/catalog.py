@@ -14,8 +14,10 @@ from exceptions import (
     CatalogError,
     ExerciseNotFoundError,
 )
+from services.dry_run import read_dry_runs
 from services.explanation import read_explanation
 from services.favourites import read_favourites
+from services.field_error import field_error
 from services.models import (
     Case,
     Difficulty,
@@ -140,21 +142,6 @@ class Catalog:
         ]
 
 
-def field_error(error: ValidationError) -> str:
-    """Name the field of a validation error's first problem.
-
-    Args:
-        error: The error.
-
-    Returns:
-        The dotted location and the reason, or only the reason when the problem is
-        the whole document.
-    """
-    first = error.errors()[0]
-    place = ".".join(str(part) for part in first["loc"])
-    return f"{place}: {first['msg']}" if place else first["msg"]
-
-
 def _read(path: Path) -> str:
     """Read a text file.
 
@@ -251,12 +238,14 @@ def _check_case(
 def _load_exercise(
     folder: Path,
     favourite: bool,
+    with_dry_runs: bool,
 ) -> Exercise:
     """Load and validate one exercise folder.
 
     Args:
         folder: The exercise folder.
         favourite: Whether it is an interview favourite.
+        with_dry_runs: Whether to read its dry runs.
 
     Returns:
         The exercise.
@@ -322,6 +311,12 @@ def _load_exercise(
         starter=starter,
         solution=solution,
         explanation=read_explanation(folder=folder),
+        dry_runs=read_dry_runs(
+            folder=folder,
+            samples=len(samples),
+        )
+        if with_dry_runs
+        else [],
         samples=samples,
         hidden=hidden,
         support=read_support(
@@ -332,13 +327,18 @@ def _load_exercise(
     )
 
 
-def load_catalog(root: Path) -> Catalog:
+def load_catalog(
+    root: Path,
+    with_dry_runs: bool = True,
+) -> Catalog:
     """Load every exercise folder under a directory.
 
     Folders whose names start with ``_`` or ``.`` are not exercises.
 
     Args:
         root: The exercises directory.
+        with_dry_runs: Whether to read the dry runs. The tool that rebuilds them does
+            not, because they may no longer fit the samples.
 
     Returns:
         The catalog.
@@ -360,6 +360,7 @@ def load_catalog(root: Path) -> Catalog:
             _load_exercise(
                 folder=folder,
                 favourite=folder.name in favourites,
+                with_dry_runs=with_dry_runs,
             )
             for folder in folders
         ]

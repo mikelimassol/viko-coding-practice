@@ -341,7 +341,7 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
         />
       </div>
       {dialog?.name === "tutor-off" && <TutorOffDialog onClose={() => setDialog(null)} />}
-      {dialog?.name === "solution" && <SolutionDialog slug={slug} onClose={() => setDialog(null)} />}
+      {dialog?.name === "solution" && <SolutionDialog exercise={exercise} onClose={() => setDialog(null)} />}
       {dialog?.name === "start" && (
         <StartTestDialog
           difficulty={exercise.difficulty}

@@ -2,6 +2,18 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 import { EditorView } from "@uiw/react-codemirror";
 
+/** The look of each kind of word. */
+export const CODE_COLOURS = [
+  { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: "var(--code-keyword)" },
+  { tag: [tags.string, tags.special(tags.string)], color: "var(--code-string)" },
+  { tag: [tags.number, tags.bool, tags.null], color: "var(--code-number)" },
+  { tag: tags.comment, color: "var(--code-comment)", fontStyle: "italic" },
+  {
+    tag: [tags.function(tags.variableName), tags.function(tags.propertyName), tags.className],
+    color: "var(--code-name)",
+  },
+];
+
 /** Every colour is a CSS variable, so code follows light and dark mode with the rest of the page. */
 export const CODE_THEME = [
   EditorView.theme({
@@ -30,16 +42,5 @@ export const CODE_THEME = [
       color: "var(--color-on-accent)",
     },
   }),
-  syntaxHighlighting(
-    HighlightStyle.define([
-      { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: "var(--code-keyword)" },
-      { tag: [tags.string, tags.special(tags.string)], color: "var(--code-string)" },
-      { tag: [tags.number, tags.bool, tags.null], color: "var(--code-number)" },
-      { tag: tags.comment, color: "var(--code-comment)", fontStyle: "italic" },
-      {
-        tag: [tags.function(tags.variableName), tags.function(tags.propertyName), tags.className],
-        color: "var(--code-name)",
-      },
-    ]),
-  ),
+  syntaxHighlighting(HighlightStyle.define(CODE_COLOURS)),
 ];

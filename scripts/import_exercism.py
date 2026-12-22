@@ -11,8 +11,9 @@ Usage (standard library only, from the repo root):
     git clone --depth 1 https://github.com/exercism/python.git /path/to/exercism-python
     uv run --project backend python -I scripts/import_exercism.py /path/to/exercism-python
 
-Re-running overwrites only the curated slugs below, and keeps their explanation.md. A new slug
-needs one written by hand, or the app refuses to start. Verify the result with the sandbox suite
+Re-running overwrites only the curated slugs below, and keeps what we wrote for them: explanation.md
+and the dry run. A new slug needs an explanation written by hand, or the app refuses to start.
+Rebuild the dry runs (``build_dry_runs.py``) if the samples changed. Verify the result with the sandbox suite
 (``uv run --locked pytest -m sandbox`` from backend/), which runs every reference solution
 against its cases (see PLAN.md, Phase 3 onwards).
 """
@@ -496,14 +497,15 @@ def main() -> None:
         )
         target = options.dest / slug
         # Written by us, so it has to survive a re-import.
-        explanation = target / "explanation.md"
-        if explanation.exists():
-            files["explanation.md"] = explanation.read_text()
+        for name in ("explanation.md", "dry_run.json", "_authoring/dry_run.py"):
+            if (target / name).exists():
+                files[name] = (target / name).read_text()
         if target.exists():
             shutil.rmtree(target)
         target.mkdir()
         (target / "exercise.json").write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
         for name, content in files.items():
+            (target / name).parent.mkdir(exist_ok=True)
             (target / name).write_text(content)
         samples = json.loads(files["samples.json"])
         hidden = json.loads(files["hidden.json"])

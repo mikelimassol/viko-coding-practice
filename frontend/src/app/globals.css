@@ -14,6 +14,8 @@
   --color-accent: #5746d9;
   --color-on-accent: #ffffff;
   --color-good: #0b6b50;
+  --color-blue: #2347b8;
+  --color-blue-soft: #dfe8ff;
   --color-error: #b42318;
   --color-warn: #8a4b00;
   --color-accent-soft: #eeebff;
@@ -44,6 +46,8 @@
     --color-accent: #a99dff;
     --color-on-accent: #15102e;
     --color-good: #5fd6a9;
+    --color-blue: #9dbcff;
+    --color-blue-soft: #1b2847;
     --color-error: #ff9b91;
     --color-warn: #f5bf6b;
     --color-accent-soft: #28223f;

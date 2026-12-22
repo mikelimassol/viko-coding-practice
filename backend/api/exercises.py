@@ -211,7 +211,7 @@ def get_solution(
         catalog: The loaded exercises.
 
     Returns:
-        The contents of ``solution.py`` and ``explanation.md``.
+        The solution, its explanation, and the dry runs of the samples.
 
     Raises:
         HTTPException: 404 if there is no such exercise.
@@ -223,6 +223,7 @@ def get_solution(
     return SolutionResponse(
         code=exercise.solution,
         explanation=exercise.explanation,
+        dry_runs=exercise.dry_runs,
     )
 
 
