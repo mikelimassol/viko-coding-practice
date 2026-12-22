@@ -100,10 +100,10 @@ function Row({ cells, joiner, result }: Extract<DryRunFigure, { type: "row" }>) 
   return (
     <>
       {cells.length === 0 && <p className="text-sm text-muted">Empty</p>}
-      {/* A long row goes on in the next line. */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* A long row goes on in the next line, with boxes of the same width. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-1.5">
         {cells.map((cell, index) => (
-          <span key={index} className="flex min-w-11 flex-1 gap-1.5">
+          <span key={index} className="flex min-w-0 gap-1.5">
             {index > 0 && joiner && <span className="flex h-9 items-center text-sm text-muted">{joiner}</span>}
             <span className="flex flex-1 flex-col gap-0.5">
               <Box cell={cell} className="min-h-9 px-2 text-center [overflow-wrap:anywhere]" />

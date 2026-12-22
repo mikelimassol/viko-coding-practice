@@ -819,7 +819,8 @@ Comes after Phase 17.
 - [x] Linked lists, heaps and intervals (21).
 - [x] Trees and tries (19).
 - [x] Backtracking and graphs (26).
-- [ ] The other 55 exercises, in batches by pattern, one PR each.
+- [x] Dynamic programming and greedy (28).
+- [ ] The other 27 exercises, in batches by pattern, one PR each.
 - [ ] Make `dry_run.json` required, and test that no exercise lacks one.
 
 ### Later
