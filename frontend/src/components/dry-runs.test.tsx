@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import type { DryRunCell, Tone } from "@/lib/types";
 import { DryRuns } from "./dry-runs";
+import { border } from "./dry-run-graph";
 import { layOut } from "./dry-run-tree";
 import { EXERCISE } from "./test-exercise";
 
@@ -58,4 +59,23 @@ test("a tree gives every node a column between its two sides", () => {
     ["0", 3, 1],
     ["50", 2, 2],
   ]);
+});
+
+test("a graph shows its nodes, their notes and the words on its lines", () => {
+  const nodes = [
+    { ...cell("2"), x: 0, y: 0 },
+    { ...cell("B"), x: 2, y: 0 },
+  ];
+  const edges = [{ start: 0, end: 1, label: "7 min", tone: "green" as const, arrow: true }];
+  render(<DryRuns exercise={EXERCISE} dryRuns={[{ sections: [{ title: "Map", code: null, figures: [{ type: "graph", label: "The map", nodes, edges }] }] }]} />);
+  const drawing = screen.getByRole("img", { name: "Graph: 2, B" });
+  expect(drawing.querySelectorAll("line")).toHaveLength(1);
+  expect(drawing.querySelectorAll("path")).toHaveLength(1);
+  expect(screen.getByText("left")).toBeTruthy();
+  expect(screen.getByText("7 min")).toBeTruthy();
+});
+
+test("a line ends at the border of a box", () => {
+  expect(border({ x: 0, y: 0 }, { x: 100, y: 0 }, 40)).toEqual({ x: 80, y: 0 });
+  expect(border({ x: 50, y: 100 }, { x: 50, y: 0 }, 40)).toEqual({ x: 50, y: 16 });
 });

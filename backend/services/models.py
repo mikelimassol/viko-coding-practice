@@ -365,6 +365,9 @@ Case = Annotated[
 ]
 
 
+DryRunTone = Literal["plain", "grey", "blue", "green", "red", "amber"]
+
+
 class _DryRunModel(CamelModel):
     """A part of ``dry_run.json``, which holds no other fields."""
 
@@ -385,7 +388,7 @@ class DryRunCell(_DryRunModel):
     """
 
     text: str
-    tone: Literal["plain", "grey", "blue", "green", "red", "amber"] = "plain"
+    tone: DryRunTone = "plain"
     strike: bool = False
     note: str = ""
 
@@ -436,6 +439,70 @@ class DryRunTree(_DryRunModel):
     nodes: list[DryRunCell | None]
 
 
+class DryRunNode(DryRunCell):
+    """A box of a graph.
+
+    Attributes:
+        x: Its column, counted in boxes from the left.
+        y: Its row, counted in boxes from the top.
+    """
+
+    x: float = Field(ge=0, allow_inf_nan=False)
+    y: float = Field(ge=0, allow_inf_nan=False)
+
+
+class DryRunEdge(_DryRunModel):
+    """A line between two boxes of a graph.
+
+    Attributes:
+        start: The position of the first box in the list of nodes.
+        end: The position of the second box.
+        label: A word on the line, such as its cost.
+        tone: Its colour.
+        arrow: Whether it points to the second box.
+    """
+
+    start: int = Field(ge=0)
+    end: int = Field(ge=0)
+    label: str = ""
+    tone: DryRunTone = "plain"
+    arrow: bool = False
+
+
+class DryRunGraph(_DryRunModel):
+    """Boxes with lines between them.
+
+    Attributes:
+        type: Tells the figures apart.
+        label: What the graph shows.
+        nodes: The boxes.
+        edges: The lines.
+    """
+
+    type: Literal["graph"]
+    label: str
+    nodes: list[DryRunNode]
+    edges: list[DryRunEdge]
+
+    @model_validator(mode="after")
+    def _check_edges(self) -> Self:
+        """Check that every line joins two different boxes.
+
+        Returns:
+            The graph.
+
+        Raises:
+            ValueError: If a line leads to a box that does not exist, or back to the
+                box it starts from.
+        """
+        for edge in self.edges:
+            if max(edge.start, edge.end) >= len(self.nodes):
+                raise ValueError(f"no node {max(edge.start, edge.end)}")
+            if edge.start == edge.end:
+                raise ValueError(f"node {edge.start} is joined to itself")
+        return self
+
+
 class DryRunTable(_DryRunModel):
     """A table.
 
@@ -475,7 +542,13 @@ class DryRunLegend(_DryRunModel):
 
 
 DryRunFigure = Annotated[
-    DryRunRow | DryRunGrid | DryRunTree | DryRunTable | DryRunText | DryRunLegend,
+    DryRunRow
+    | DryRunGrid
+    | DryRunTree
+    | DryRunGraph
+    | DryRunTable
+    | DryRunText
+    | DryRunLegend,
     Field(discriminator="type"),
 ]
 
