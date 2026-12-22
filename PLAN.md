@@ -820,7 +820,7 @@ Comes after Phase 17.
 - [x] Trees and tries (19).
 - [x] Backtracking and graphs (26).
 - [x] Dynamic programming and greedy (28).
-- [ ] The other 27 exercises, in batches by pattern, one PR each.
+- [x] Math and geometry (27).
 - [ ] Make `dry_run.json` required, and test that no exercise lacks one.
 
 ### Later
