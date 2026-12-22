@@ -21,7 +21,10 @@ from services import (
     draft,
     timed_run,
 )
-from services.catalog import Catalog
+from services.catalog import (
+    Catalog,
+    load_catalog,
+)
 from services.favourites import FILE_NAME
 from services.judge import judge
 from services.models import (
@@ -231,7 +234,43 @@ def test_solution_returns_the_code_and_its_explanation(
     assert response.json() == {
         "code": "def echo(value):\n    return value\n",
         "explanation": EXPLANATION,
+        "dryRuns": [],
     }
+
+
+def test_solution_returns_the_dry_runs(
+    app: FastAPI,
+    client: TestClient,
+    exercises_dir: Path,
+    signed_in: None,
+) -> None:
+    row = {"type": "row", "label": "All", "cells": [{"text": "7", "tone": "blue"}]}
+    tree = {"type": "tree", "label": "Tree", "nodes": [{"text": "1"}, None]}
+    sections = [{"title": "Look", "code": "return value", "figures": [row, tree]}]
+    (exercises_dir / "echo" / "dry_run.json").write_text(
+        data=json.dumps(obj=[{"sections": sections}] * 2)
+    )
+    app.state.catalog = load_catalog(root=exercises_dir)
+    response = client.get(url="/api/exercises/echo/solution")
+    first = response.json()["dryRuns"][0]["sections"][0]
+    assert first["code"] == "return value"
+    assert first["figures"] == [
+        {
+            "type": "row",
+            "label": "All",
+            "cells": [{"text": "7", "tone": "blue", "strike": False, "note": ""}],
+            "joiner": "",
+            "result": [],
+        },
+        {
+            "type": "tree",
+            "label": "Tree",
+            "nodes": [
+                {"text": "1", "tone": "plain", "strike": False, "note": ""},
+                None,
+            ],
+        },
+    ]
 
 
 def test_code_over_20_kb_is_422(

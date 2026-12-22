@@ -12,8 +12,8 @@ from exceptions import (
 )
 from services.catalog import (
     Catalog,
-    field_error,
 )
+from services.field_error import field_error
 from services.models import (
     Course,
     CourseChapter,

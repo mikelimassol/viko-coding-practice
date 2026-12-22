@@ -22,6 +22,7 @@ from services.judge import MAX_CODE_BYTES
 from services.models import (
     CamelModel,
     Difficulty,
+    DryRun,
     Example,
     ExerciseStatus,
     HiddenSummary,
@@ -213,6 +214,7 @@ class SolutionResponse(CamelModel):
 
     code: str
     explanation: str
+    dry_runs: list[DryRun]
 
 
 class AttemptSummaryResponse(CamelModel):
