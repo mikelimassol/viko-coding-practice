@@ -60,7 +60,7 @@ export function Submissions() {
         id={openId}
         backLabel="Back to submissions"
         onBack={() => setOpenId(null)}
-        heading={({ title }) => <h1 className="text-2xl font-semibold">{title}</h1>}
+        heading={({ title }) => <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>}
         actions={({ slug }) => (
           <Link href={`/problem/?slug=${slug}`} className="text-accent underline">
             Open in workspace
@@ -80,7 +80,7 @@ export function Submissions() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Submissions</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Submissions</h1>
       <div className="mt-6">
         <ProgressSummary />
       </div>

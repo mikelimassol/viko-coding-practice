@@ -18,7 +18,7 @@ export function TutorButton({ enabled, open, onClick }: Props) {
       aria-controls={enabled ? "tutor-drawer" : undefined}
       title={enabled ? undefined : "AI tutor not configured"}
       onClick={onClick}
-      className="rounded-md border border-control bg-white px-3 py-1.5 text-sm font-semibold hover:border-accent aria-disabled:opacity-50 aria-expanded:border-accent aria-expanded:bg-accent-soft"
+      className="rounded-lg border border-control/60 bg-surface px-3 py-1.5 text-sm font-medium whitespace-nowrap shadow-xs transition hover:border-accent aria-disabled:opacity-50 aria-expanded:border-accent aria-expanded:bg-accent-soft"
     >
       AI tutor
     </button>

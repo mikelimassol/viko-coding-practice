@@ -20,7 +20,7 @@ export function Dialog({ title, wide = false, onClose, children }: DialogProps) 
       ref={ref}
       aria-labelledby={titleId}
       onCancel={onClose}
-      className={`m-auto max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-white p-6 text-ink ${wide ? "w-[72rem]" : "w-[44rem]"}`}
+      className={`m-auto max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-5 text-ink shadow-2xl sm:p-6 ${wide ? "w-[72rem]" : "w-[44rem]"}`}
     >
       <h2 id={titleId} className="text-lg font-semibold">
         {title}
@@ -31,5 +31,5 @@ export function Dialog({ title, wide = false, onClose, children }: DialogProps) 
 }
 
 export function DialogActions({ children }: { children: ReactNode }) {
-  return <div className="mt-6 flex justify-end gap-3">{children}</div>;
+  return <div className="mt-6 flex flex-wrap justify-end gap-3">{children}</div>;
 }

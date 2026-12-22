@@ -39,6 +39,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v3 | 16 | AI tutor (toolbar button; greyed out with a warning popup when `LLM_API_KEY` is unset) | VCP-6 | Merged | #39 |
 | v3 | 17 | 12 more original exercises often asked in interviews | VCP-26 | Merged | #32 |
 | v3 | 18 | Interview favourites: a filter and badge for 48 exercises | VCP-27 | Merged | #33 |
+| – | – | Resizable columns, phone layout, new look and dark mode (asked for in conversation, no ticket) | – | In review | #43 |
 
 VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises. The 8 core pattern exercises in VCP-20 are different ones, moved up from v3.
 
@@ -140,6 +141,10 @@ Frontend, from `frontend/`: `npm run lint`, `npm run test`, `npm run build`. For
 - **Essentials course as built** (VCP-24, 2026-12-21): the owner agreed the 53 exercises. `exercises/course.json` lists the chapters, and `exercises/_lessons/<pattern>.md` holds each lesson with four fixed sections (When to use it, How to spot it, Template, Common mistakes). `services/course.py` checks both at startup, and `services/sections.py` is the section check it shares with `explanation.md`. Progress comes from `attempts.statuses`, so nothing is stored. The lesson templates were run against small checks before committing; keep them runnable when editing a lesson.
 - **Final checks** (VCP-10, 2026-12-21): `e2e/accounts.spec.ts` uses Playwright's own `test`, because the shared fixture signs up first. The sign-up-closed and runner-down scenarios answer `/api/auth/status` and `/api/runner/status` with `page.route`, because the e2e stack keeps sign-up open and other tests need the runner. Wait for a form's heading before typing after a client-side navigation, because the login and sign-up forms both have an Email field. Next's route announcer also has the `alert` role, so match messages by text.
 - **Licence** (2026-12-21): the repository is public, so the project is MIT (`LICENSE`). The Exercism exercises keep `exercises/LICENSE-exercism`.
+- **Resizable and responsive UI** (2026-12-22): `components/resizable.tsx` wraps `react-resizable-panels`. The library writes its layout inline, so `globals.css` needs `!important` to show one pane at a time below 1024 px. Keep one set of elements for every width (`fold-menu.tsx` does the same for menus): a second copy for phones would lose the undo history and break the tests, which find buttons by name.
+  - Use the colour variables (`bg-surface`, `text-on-accent`, `text-good`), never `bg-white` or `text-white`, or dark mode breaks. Code colours are in `code-theme.ts`.
+  - Fields are 16 px on touch screens, because iOS zooms in on smaller ones. jsdom needs the `ResizeObserver` stub in `vitest.setup.ts`.
+  - The e2e layout tests turn the tutor on with `page.route`, so no provider is called.
 - **Migration names:** pass constraint names through `op.f()`, or the naming convention adds its `ck_<table>_` prefix twice. `alembic check` does not notice, so the tests compare the exact name.
 - **Known limits of the sandbox** (VCP-4 and VCP-5):
   - User code can answer its own cases on fd 3, and a thread it leaves running can read a later case's arguments. It gains nothing without the expected outputs; closing it would need a process per case. Script lines such as `point == Point(2, 0)` do hold the answer (VCP-8), because only the user's class can compare them.

@@ -1,10 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
-import { STATUSES, VERDICTS } from "@/lib/labels";
-import type { CaseStatus, ExerciseStatus, Verdict } from "@/lib/types";
+import { DIFFICULTIES, STATUSES, VERDICTS } from "@/lib/labels";
+import type { CaseStatus, Difficulty, ExerciseStatus, Verdict } from "@/lib/types";
 
 const BUTTONS = {
-  primary: "border-accent bg-accent text-white hover:opacity-90",
-  secondary: "border-control bg-white hover:border-accent",
+  primary: "border-accent bg-accent text-on-accent shadow-xs hover:opacity-90",
+  secondary: "border-control/60 bg-surface shadow-xs hover:border-accent hover:bg-accent-soft",
 };
 
 type ButtonProps = ComponentProps<"button"> & { variant?: keyof typeof BUTTONS };
@@ -17,13 +17,13 @@ export function Button({ variant = "secondary", disabled = false, onClick, ...pr
       {...props}
       aria-disabled={disabled}
       onClick={disabled ? undefined : onClick}
-      className={`rounded-md border px-3 py-1.5 text-sm font-semibold aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${BUTTONS[variant]}`}
+      className={`rounded-lg border px-3 py-1.5 text-sm font-medium whitespace-nowrap transition aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${BUTTONS[variant]}`}
     />
   );
 }
 
 const TONES = {
-  good: "bg-accent-soft text-accent",
+  good: "bg-good-soft text-good",
   warn: "bg-warn-soft text-warn",
   bad: "bg-error-soft text-error",
   quiet: "bg-canvas text-muted",
@@ -36,7 +36,13 @@ export function verdictTone(verdict: Verdict | CaseStatus): string {
 }
 
 function Badge({ tone, children }: { tone: string; children: ReactNode }) {
-  return <span className={`inline-block rounded px-2 py-0.5 text-sm font-semibold whitespace-nowrap ${tone}`}>{children}</span>;
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${tone}`}>{children}</span>;
+}
+
+const DIFFICULTY_COLOURS: Record<Difficulty, string> = { easy: "text-good", medium: "text-warn", hard: "text-error" };
+
+export function DifficultyLabel({ difficulty }: { difficulty: Difficulty }) {
+  return <span className={`text-sm font-medium ${DIFFICULTY_COLOURS[difficulty]}`}>{DIFFICULTIES[difficulty]}</span>;
 }
 
 export function VerdictBadge({ verdict }: { verdict: Verdict | CaseStatus }) {
@@ -55,7 +61,7 @@ export function FavouriteBadge() {
 
 export function ErrorMessage({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="rounded-md border border-error bg-white px-3 py-2 text-sm text-error">
+    <p role="alert" className="rounded-lg border border-error bg-surface px-3 py-2 text-sm text-error">
       {children}
     </p>
   );

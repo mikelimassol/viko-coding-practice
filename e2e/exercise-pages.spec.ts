@@ -54,12 +54,15 @@ for (const slug of slugs) {
     if (slug === "lowest-price-stack") await page.screenshot({ path: "screenshots/solution.png" });
     await dialog.getByRole("button", { name: "Close" }).click();
 
-    // Below the two-column width the page is one long column, so nothing is scrolled away.
+    // The page is taller than its content here, so the screenshot shows nearly everything.
+    await page.screenshot({ path: `screenshots/${slug}.png` });
+
+    // Below the width for columns, the page shows one part at a time.
     await page.setViewportSize({ width: 960, height: 900 });
+    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Code" }).click();
     // A paste leaves the editor at the cursor's line.
     const cursorLine = editor(page).locator(".cm-activeLine");
     await cursorLine.scrollIntoViewIfNeeded();
     await expect(cursorLine).toBeInViewport();
-    await page.screenshot({ path: `screenshots/${slug}.png`, fullPage: true });
   });
 }

@@ -11,7 +11,7 @@ export function Description({ exercise }: { exercise: ExerciseDetail }) {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Examples</h2>
         {examples.map((example, index) => (
-          <div key={index} className="rounded-md border border-line p-3">
+          <div key={index} className="rounded-lg border border-line p-3">
             <dl className="space-y-2">
               <Output label="Input" text={example.input} />
               <Output label="Output" text={example.output} />

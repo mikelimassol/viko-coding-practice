@@ -18,26 +18,26 @@ export function CoursePage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Essentials course</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Essentials course</h1>
         <p className="text-muted">
           A path through the main patterns, from basic to advanced. Each chapter starts with a short lesson, then goes
           from easy to hard. Nothing is locked, and problems you solved before already count.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-4 rounded-md border border-line bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface shadow-xs px-4 py-3">
         <p className="font-semibold">
           {solved} of {total} solved
         </p>
-        <progress value={solved} max={total || 1} aria-label="Course progress" className="h-2 w-48 accent-accent" />
+        <progress value={solved} max={total || 1} aria-label="Course progress" className="h-1.5 w-48" />
         {data.next ? (
           <Link
             href={`/problem/?slug=${data.next.slug}`}
-            className="rounded-md border border-accent bg-accent px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90 sm:ml-auto"
+            className="rounded-lg border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-on-accent transition hover:opacity-90 sm:ml-auto"
           >
             Continue: {data.next.title}
           </Link>
         ) : (
-          total > 0 && <p className="text-accent sm:ml-auto">You have solved every problem in the course.</p>
+          total > 0 && <p className="text-good sm:ml-auto">You have solved every problem in the course.</p>
         )}
       </div>
       {data.chapters.map((chapter, index) => (

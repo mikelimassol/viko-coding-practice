@@ -14,7 +14,7 @@ export function Tabs({ tabs }: { tabs: { name: string; content: ReactNode }[] })
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-col rounded-md border border-line bg-white">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border border-line bg-surface shadow-xs">
       <div role="tablist" aria-label="Problem" onKeyDown={onKeyDown} className="flex border-b border-line">
         {tabs.map(({ name }, index) => (
           <button
@@ -37,7 +37,7 @@ export function Tabs({ tabs }: { tabs: { name: string; content: ReactNode }[] })
         id="tab-panel"
         aria-labelledby={`tab-${tabs[selected].name}`}
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto p-5"
+        className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5"
       >
         {tabs[selected].content}
       </div>

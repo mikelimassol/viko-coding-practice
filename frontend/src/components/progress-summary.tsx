@@ -24,7 +24,7 @@ export function ProgressSummary() {
     ["Streak", streakDays === 1 ? "1 day" : `${streakDays} days`],
   ];
   return (
-    <dl aria-label="Progress" className="flex flex-wrap gap-x-10 gap-y-3 rounded-md border border-line bg-white px-4 py-3">
+    <dl aria-label="Progress" className="flex flex-wrap gap-x-10 gap-y-3 rounded-xl border border-line bg-surface shadow-xs px-4 py-3">
       {facts.map(([label, value]) => (
         <div key={label}>
           <dt className="text-sm text-muted">{label}</dt>

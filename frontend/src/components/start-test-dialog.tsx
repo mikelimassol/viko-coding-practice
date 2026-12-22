@@ -58,7 +58,7 @@ export function StartTestDialog({ difficulty, replacesCode, onStart, onClose }: 
             autoFocus
             value={minutes}
             onChange={(event) => setMinutes(event.target.value)}
-            className="mt-1 block w-28 rounded-md border border-control bg-white px-3 py-2 font-normal"
+            className="mt-1 block w-28 rounded-lg border border-control bg-surface px-3 py-2 font-normal"
           />
         </label>
         <p className="text-sm text-muted">

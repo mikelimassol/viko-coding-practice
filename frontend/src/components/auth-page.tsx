@@ -36,7 +36,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   if (mode === "sign-up" && !signUpOpen) {
     return (
       <div className="mx-auto max-w-sm">
-        <h1 className="text-2xl font-semibold">Sign-up is closed</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Sign-up is closed</h1>
         <p className="mt-2 text-muted">An account already exists, so no one else can sign up.</p>
         <p className="mt-6">
           <Link href="/login/" className="font-semibold text-accent hover:underline">
@@ -48,8 +48,8 @@ export function AuthPage({ mode }: { mode: Mode }) {
   }
 
   return (
-    <div className="mx-auto max-w-sm">
-      <h1 className="mb-8 text-2xl font-semibold">{TITLES[mode]}</h1>
+    <div className="mx-auto max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-xs sm:mt-8 sm:p-8">
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight">{TITLES[mode]}</h1>
       <AuthForm mode={mode} signUpOpen={signUpOpen} />
     </div>
   );

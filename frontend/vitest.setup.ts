@@ -7,3 +7,10 @@ if (typeof HTMLDialogElement !== "undefined") {
     this.open = false;
   };
 }
+
+// jsdom has no layout, so there is nothing to observe. The resizable panes need the class.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};

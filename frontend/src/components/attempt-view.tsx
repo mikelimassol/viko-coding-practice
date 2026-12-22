@@ -36,7 +36,7 @@ export function AttemptView({ id, backLabel, onBack, actions, heading }: Props) 
           </p>
           <Results attempt={data} />
           <div className="flex flex-wrap gap-2">{actions(data)}</div>
-          <div className="max-h-96 overflow-auto rounded-md border border-line">
+          <div className="max-h-96 overflow-auto rounded-lg border border-line">
             <CodeEditor value={data.code} />
           </div>
         </>

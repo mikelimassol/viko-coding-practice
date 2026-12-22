@@ -1,7 +1,6 @@
 "use client";
 
 import { MergeView } from "@codemirror/merge";
-import { defaultHighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorState, EditorView, lineNumbers } from "@uiw/react-codemirror";
 import { useEffect, useRef } from "react";
 import { CODE_STYLE } from "./code-editor";
@@ -12,7 +11,6 @@ const side = ({ label, code }: Side) => ({
   doc: code,
   extensions: [
     CODE_STYLE,
-    syntaxHighlighting(defaultHighlightStyle),
     lineNumbers(),
     EditorView.lineWrapping,
     EditorState.readOnly.of(true),
@@ -36,13 +34,16 @@ export function DiffView({ before, after }: { before: Side; after: Side }) {
     return () => view.destroy();
   }, [beforeLabel, beforeCode, afterLabel, afterCode]);
 
+  // On a phone the two sides keep a readable width and scroll sideways.
   return (
-    <>
-      <div aria-hidden className="grid grid-cols-2 text-sm text-muted">
-        <span>{beforeLabel}</span>
-        <span>{afterLabel}</span>
+    <div className="mt-2 max-h-[60vh] overflow-auto rounded-lg border border-line">
+      <div className="min-w-[40rem]">
+        <div aria-hidden className="grid grid-cols-2 px-2 py-1 text-sm text-muted">
+          <span>{beforeLabel}</span>
+          <span>{afterLabel}</span>
+        </div>
+        <div ref={ref} />
       </div>
-      <div ref={ref} className="mt-1 max-h-[60vh] overflow-auto rounded-md border border-line" />
-    </>
+    </div>
   );
 }

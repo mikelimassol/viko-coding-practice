@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { DraftSaver } from "@/lib/autosave";
-import { callText, clockTime, python } from "@/lib/format";
-import { DIFFICULTIES, VERDICTS } from "@/lib/labels";
+import { clockTime } from "@/lib/format";
+import { VERDICTS } from "@/lib/labels";
 import type { AttemptDetail, ExerciseDetail, Kind, RunnerStatus, TutorStatus } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { useTimedTest } from "@/lib/use-timed-test";
@@ -17,14 +17,19 @@ import { CompareDialog } from "./compare-dialog";
 import { Countdown } from "./countdown";
 import { Description } from "./description";
 import { GetHelpDialog, TimeUpDialog } from "./end-test-dialogs";
+import { FoldMenu } from "./fold-menu";
 import { ReplaceCodeDialog } from "./replace-code-dialog";
-import { Output, passedText, Results, ScriptOutput } from "./results";
+import { Resizable } from "./resizable";
+import { passedText, Results } from "./results";
+import { SampleCases } from "./sample-cases";
+import { SaveIndicator } from "./save-indicator";
 import { SolutionDialog } from "./solution-dialog";
 import { StartTestDialog } from "./start-test-dialog";
 import { Tabs } from "./tabs";
 import { TutorButton, TutorOffDialog } from "./tutor-button";
 import { TutorDrawer } from "./tutor-drawer";
-import { Button, ErrorMessage, StatusBadge } from "./ui";
+import { Button, DifficultyLabel, ErrorMessage, StatusBadge } from "./ui";
+import { ViewSwitcher, type View } from "./view-switcher";
 
 /** The page for the exercise named by ?slug=. */
 export function Workspace() {
@@ -34,7 +39,7 @@ export function Workspace() {
   if (!slug || error?.status === 404) {
     return (
       <>
-        <h1 className="text-2xl font-semibold">No such problem</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">No such problem</h1>
         <p className="mt-2">
           <Link href="/" className="text-accent underline">
             Go to problems
@@ -77,7 +82,11 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
   const { data: tutor } = useApi<TutorStatus>("/api/tutor/status");
   const [tutorOpen, setTutorOpen] = useTutorOpen();
   // The tutor is help, so a timed test hides it like Show solution.
-  const showTutor = tutor?.enabled === true && tutorOpen && test !== undefined && !testing;
+  const tutorOffered = tutor !== undefined && test !== undefined && !testing;
+  const showTutor = tutor?.enabled === true && tutorOpen && tutorOffered;
+  // What a narrow screen shows. Closing the tutor or starting a test takes its view away.
+  const [view, setView] = useState<View>("problem");
+  const shown = view === "tutor" && !showTutor ? "code" : view;
 
   useEffect(() => {
     const flush = () => saver.flush();
@@ -111,6 +120,7 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
     setJudging(kind);
     setFailure(null);
     setSolvedIn(null);
+    setView("results");
     try {
       const attempt = await saver.judge((current) =>
         api<AttemptDetail>(`/api/exercises/${slug}/${kind}`, { method: "POST", json: { code: current } }),
@@ -150,52 +160,95 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
     return () => window.removeEventListener("keydown", listener, { capture: true });
   }, []);
 
+  function openTutor() {
+    if (!tutor?.enabled) return setDialog({ name: "tutor-off" });
+    setTutorOpen(true);
+    setView("tutor");
+  }
+
+  function closeTutor() {
+    setTutorOpen(false);
+    setView("code");
+  }
+
   const blocked = judging !== null || runnerDown;
+  const problem = (
+    <Tabs
+      tabs={[
+        { name: "Description", content: <Description exercise={exercise} /> },
+        {
+          name: "Attempts",
+          content: (
+            <AttemptsTab
+              slug={slug}
+              version={attempts}
+              onLoad={(attempt) => setDialog({ name: "load", code: attempt })}
+              onCompare={(attempt) => setDialog({ name: "compare", code: attempt })}
+            />
+          ),
+        },
+      ]}
+    />
+  );
+  const work = (
+    <Resizable
+      id="workspace-rows"
+      direction="vertical"
+      handleLabel="Resize the editor and the results"
+      panes={[
+        {
+          id: "editor",
+          size: "60%",
+          min: 120,
+          shown: shown === "code",
+          content: (
+            <div className="h-[calc(100dvh-18rem)] min-h-64 overflow-hidden rounded-xl border border-line bg-surface shadow-xs lg:h-auto lg:min-h-0 lg:flex-1">
+              <CodeEditor value={code} onChange={edit} />
+            </div>
+          ),
+        },
+        {
+          id: "results",
+          min: 80,
+          shown: shown === "results",
+          content: (
+            <section aria-label="Results" aria-busy={judging !== null} className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+              {/* The banner above already says the same when the runner is down. */}
+              {failure && !runnerDown && <ErrorMessage>{failure}</ErrorMessage>}
+              {result ? <Results key={result.id} attempt={result} /> : <SampleCases exercise={exercise} />}
+            </section>
+          ),
+        },
+      ]}
+    />
+  );
   return (
-    <div data-wide className="flex flex-col gap-4 lg:h-[calc(100dvh-5.5rem)]">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-xl font-semibold">{exercise.title}</h1>
-        <span className="text-sm text-muted">{DIFFICULTIES[exercise.difficulty]}</span>
+    // The space at the bottom of a narrow screen is for the bar with Run and Submit.
+    <div data-wide className="flex flex-col gap-3 pb-20 lg:h-[calc(100dvh-5.5rem)] lg:pb-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="text-xl font-semibold tracking-tight">{exercise.title}</h1>
+        <DifficultyLabel difficulty={exercise.difficulty} />
         <StatusBadge status={status} />
         {bestTime !== null && <span className="text-sm text-muted">Best time {clockTime(bestTime)}</span>}
         {testing && !test.over && (
-          <div className="flex items-center gap-3 sm:ml-auto">
+          <>
             <Countdown deadline={test.deadline} />
             <Button onClick={() => setDialog({ name: "help" })} disabled={judging !== null}>
               Get help
             </Button>
-          </div>
+          </>
         )}
         {test && !testing && !test.over && (
-          <p className="text-sm text-muted sm:ml-auto">
+          <p className="text-sm text-muted">
             A timed test is running:{" "}
             <Link href={`/problem/?slug=${test.slug}`} className="text-accent underline">
               {test.title}
             </Link>
           </p>
         )}
-      </div>
-      <div
-        className={`grid min-h-0 flex-1 gap-4 ${showTutor ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(20rem,26rem)]" : "lg:grid-cols-2"}`}
-      >
-        <Tabs
-          tabs={[
-            { name: "Description", content: <Description exercise={exercise} /> },
-            {
-              name: "Attempts",
-              content: (
-                <AttemptsTab
-                  slug={slug}
-                  version={attempts}
-                  onLoad={(attempt) => setDialog({ name: "load", code: attempt })}
-                  onCompare={(attempt) => setDialog({ name: "compare", code: attempt })}
-                />
-              ),
-            },
-          ]}
-        />
-        <div className="flex min-h-0 min-w-0 flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <SaveIndicator saver={saver} />
+          <FoldMenu label="More" unfolds="lg">
             <Button onClick={() => setDialog({ name: "reset" })} disabled={code === starter}>
               Reset
             </Button>
@@ -203,13 +256,6 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
             {test !== undefined && !testing && (
               <>
                 <Button onClick={() => setDialog({ name: "solution" })}>Show solution</Button>
-                {tutor && (
-                  <TutorButton
-                    enabled={tutor.enabled}
-                    open={tutorOpen}
-                    onClick={() => (tutor.enabled ? setTutorOpen(!tutorOpen) : setDialog({ name: "tutor-off" }))}
-                  />
-                )}
                 {(test === null || test.over) && (
                   <Button onClick={() => setDialog({ name: "start" })} disabled={judging !== null}>
                     Start timed test
@@ -217,54 +263,82 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
                 )}
               </>
             )}
-            <SaveIndicator saver={saver} />
-            <div className="ml-auto flex gap-2">
-              <Button
-                onClick={() => judge("run")}
-                disabled={blocked}
-                title="Ctrl or Cmd + Enter"
-                aria-keyshortcuts="Control+Enter Meta+Enter"
-              >
-                {judging === "run" ? "Running…" : "Run"}
-              </Button>
-              <Button
-                variant="primary"
-                onClick={() => judge("submit")}
-                disabled={blocked}
-                title="Ctrl or Cmd + Shift + Enter"
-                aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
-              >
-                {judging === "submit" ? "Submitting…" : "Submit"}
-              </Button>
-            </div>
-          </div>
-          {runnerDown && (
-            <div role="status" className="flex items-center gap-3 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">
-              <p>
-                {`Code runner unavailable: ${runner?.reason}. Start Docker and run scripts/start-mac.sh (it builds the runner image).`}
-              </p>
-              <Button onClick={reloadRunner}>Check again</Button>
+          </FoldMenu>
+          {tutorOffered && (
+            // A narrow screen has the switcher below instead.
+            <div className="max-lg:hidden">
+              <TutorButton
+                enabled={tutor.enabled}
+                open={tutorOpen}
+                onClick={() => (tutorOpen && tutor.enabled ? closeTutor() : openTutor())}
+              />
             </div>
           )}
-          <div className="h-96 shrink-0 overflow-hidden rounded-md border border-line bg-white lg:h-auto lg:min-h-0 lg:flex-3 lg:shrink">
-            <CodeEditor value={code} onChange={edit} />
+          <div className="flex gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:border-t max-lg:border-line max-lg:bg-surface/90 max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:backdrop-blur-md max-lg:*:flex-1 max-lg:*:py-2.5">
+            <Button
+              onClick={() => judge("run")}
+              disabled={blocked}
+              title="Ctrl or Cmd + Enter"
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+            >
+              {judging === "run" ? "Running…" : "Run"}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => judge("submit")}
+              disabled={blocked}
+              title="Ctrl or Cmd + Shift + Enter"
+              aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+            >
+              {judging === "submit" ? "Submitting…" : "Submit"}
+            </Button>
           </div>
-          {/* Always on the page, because a live region that arrives with its text is often not announced. */}
-          <p role="status" data-testid="verdict" className="sr-only">
-            {result && !judging && `${VERDICTS[result.verdict]}, ${passedText(result)}`}
-          </p>
-          {solvedIn !== null && (
-            <p role="status" className="rounded-md bg-accent-soft px-3 py-2 text-sm font-semibold text-accent">
-              Timed test solved in {clockTime(solvedIn)}.
-            </p>
-          )}
-          <section aria-label="Results" aria-busy={judging !== null} className="space-y-3 lg:min-h-0 lg:flex-2 lg:overflow-y-auto">
-            {/* The banner above already says the same when the runner is down. */}
-            {failure && !runnerDown && <ErrorMessage>{failure}</ErrorMessage>}
-            {result ? <Results key={result.id} attempt={result} /> : <SampleCases exercise={exercise} />}
-          </section>
         </div>
-        {showTutor && <TutorDrawer slug={slug} code={() => code} onClose={() => setTutorOpen(false)} />}
+      </div>
+      <ViewSwitcher
+        views={["problem", "code", "results", ...(tutorOffered ? (["tutor"] as const) : [])]}
+        current={shown}
+        tutorOff={tutor?.enabled === false}
+        onChange={(next) => (next === "tutor" ? openTutor() : setView(next))}
+      />
+      {runnerDown && (
+        <div role="status" className="flex items-center gap-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
+          <p>
+            {`Code runner unavailable: ${runner?.reason}. Start Docker and run scripts/start-mac.sh (it builds the runner image).`}
+          </p>
+          <Button onClick={reloadRunner}>Check again</Button>
+        </div>
+      )}
+      {solvedIn !== null && (
+        <p role="status" className="rounded-lg bg-good-soft px-3 py-2 text-sm font-semibold text-good">
+          Timed test solved in {clockTime(solvedIn)}.
+        </p>
+      )}
+      {/* Always on the page, because a live region that arrives with its text is often not announced. */}
+      <p role="status" data-testid="verdict" className="sr-only">
+        {result && !judging && `${VERDICTS[result.verdict]}, ${passedText(result)}`}
+      </p>
+      <div className="min-h-0 flex-1">
+        <Resizable
+          id="workspace-columns"
+          direction="horizontal"
+          handleLabel="Resize the columns"
+          panes={[
+            { id: "problem", size: "42%", min: 280, shown: shown === "problem", content: problem },
+            { id: "work", min: 340, shown: shown === "code" || shown === "results", content: work },
+            ...(showTutor
+              ? [
+                  {
+                    id: "tutor",
+                    size: "26%",
+                    min: 300,
+                    shown: shown === "tutor",
+                    content: <TutorDrawer slug={slug} code={() => code} onClose={closeTutor} />,
+                  },
+                ]
+              : []),
+          ]}
+        />
       </div>
       {dialog?.name === "tutor-off" && <TutorOffDialog onClose={() => setDialog(null)} />}
       {dialog?.name === "solution" && <SolutionDialog slug={slug} onClose={() => setDialog(null)} />}
@@ -302,44 +376,16 @@ function LoadedWorkspace({ exercise }: { exercise: ExerciseDetail }) {
         <ReplaceCodeDialog
           title="Load this attempt?"
           message="This replaces the code in the editor with the code of this attempt."
-          onReplace={() => replace(dialog.code)}
+          onReplace={() => {
+            replace(dialog.code);
+            setView("code");
+          }}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog?.name === "compare" && (
         <CompareDialog attempt={dialog.code} current={code} onClose={() => setDialog(null)} />
       )}
-    </div>
-  );
-}
-
-/** What Run will check, shown until there is a result. */
-function SampleCases({ exercise }: { exercise: ExerciseDetail }) {
-  return exercise.samples.map((sample, index) => (
-    <div key={index} className="rounded-md border border-line bg-white p-3">
-      <h2 className="text-sm font-semibold">Sample {index + 1}</h2>
-      <dl className="mt-2 space-y-2">
-        {"script" in sample ? (
-          <ScriptOutput steps={sample.script} />
-        ) : (
-          <>
-            <Output label="Call" text={callText(sample.function ?? exercise.entrypoint, sample.args)} />
-            <Output label="Expected" text={python(sample.expected)} />
-          </>
-        )}
-      </dl>
-    </div>
-  ));
-}
-
-function SaveIndicator({ saver }: { saver: DraftSaver }) {
-  const status = useSyncExternalStore(saver.subscribe, saver.getStatus, saver.getStatus);
-  return (
-    <div className="flex items-center gap-2 text-sm text-muted">
-      <span role="status" className={status === "failed" ? "font-semibold text-error" : undefined}>
-        {{ saved: "Saved", saving: "Saving…", failed: "Not saved" }[status]}
-      </span>
-      {status === "failed" && <Button onClick={() => saver.save()}>Save now</Button>}
     </div>
   );
 }

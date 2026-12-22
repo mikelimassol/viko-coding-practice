@@ -36,7 +36,7 @@ Features marked v2 or v3 in this spec are designed now, so the v1 formats don't 
 | Database | PostgreSQL 17 (`postgres:17-alpine`), SQLAlchemy 2.x (sync, psycopg 3) mapped models, Alembic migrations in `backend/migrations/` |
 | LLM | LiteLLM `completion()` against any OpenAI-compatible endpoint |
 | Sandbox | A `runner/` image (Python 3.14 slim plus a supervisor and a harness), started per Run or Submit by a small runner service, the only part that reaches Docker |
-| Frontend | `frontend/`: Next.js static export served by FastAPI, CodeMirror 6 (`@uiw/react-codemirror`, `@codemirror/lang-python`, `@codemirror/merge`), `react-markdown`, vitest |
+| Frontend | `frontend/`: Next.js static export served by FastAPI, CodeMirror 6 (`@uiw/react-codemirror`, `@codemirror/lang-python`, `@codemirror/merge`), `react-resizable-panels`, `react-markdown`, the Geist font, vitest |
 | Packaging | A multi-stage `Dockerfile`, and `compose.yaml` with the `db`, `runner` and `app` services |
 | Port | `127.0.0.1:8002` |
 
@@ -332,12 +332,15 @@ Static export, so pages take query parameters instead of dynamic routes.
   - filters kept in the URL. The page loads the whole list once and filters it in the browser; solved counts cover the whole pattern, whatever the filters hide, except that **Interview favourites** limits them to the favourites.
 - **`/problem/?slug=`, the workspace:**
   - **Left tabs:** Description (with the attribution line) and Attempts (§11).
-  - **Toolbar:** Reset, Run, Submit, **Show solution** and the **AI tutor** button, which opens the chat drawer (§8).
+  - **Toolbar:** beside the title: Reset, **Show solution**, **Start timed test**, Run, Submit and the **AI tutor** button, which opens the chat drawer (§8).
   - **Show solution:** shows the exercise's reference `solution.py` read-only, after a confirm step, with a **Copy** button. It works without an `LLM_API_KEY`. The exercise's `explanation.md` is shown next to the code (§4).
-  - **Right pane:** the CodeMirror editor with Reset, Run and Submit, and a results panel with the verdict banner, expandable sample cases and the hidden summary.
+  - **Right pane:** the CodeMirror editor, and below it a results panel with the verdict banner, expandable sample cases and the hidden summary.
   - **Autosave:** 800 ms after the last edit, one save at a time with the newest winning, flushed on page hide, and a Saved / Saving… / Not saved indicator.
   - **Unavailable states:** a disabled runner disables Run and Submit and shows its setup message. An unconfigured tutor greys out the AI tutor button and shows the warning popup on click (§8).
   - **Keyboard:** `Ctrl/Cmd+Enter` runs and `Ctrl/Cmd+Shift+Enter` submits.
+  - **Resizable columns:** handles between the columns (the tutor's too), and between the editor and the results. They work with a mouse, a finger or the arrow keys, and a double click resets them. The browser remembers the sizes, separately with and without the tutor.
+- **Narrow screens** (below 1024 px): the workspace shows one part at a time (Problem, Code, Results, Tutor), with Run and Submit fixed at the bottom and the other actions in a **More** menu. Run and Submit move to the results. Below 768 px the header folds into a menu and the tables become cards. The page is the same elements at every width, so a change of width loses no code, undo history or tutor answer.
+- **Look:** neutral greys with one violet accent, green, amber and red for results, and a dark mode that follows the system. Every colour is a variable in `globals.css`, the code colours included.
 - **`/login/` and `/signup/`:** `/signup/` shows "Sign-up is closed" when it is closed. Any 401 redirects to `/login/`.
 - **`/submissions/`:** history across problems (§11).
 - **`/course/`:** the essentials course (§17).
@@ -543,7 +546,8 @@ uv run --locked pytest tests/unit/test_judge.py::test_unordered_compare
 - history and Load into editor;
 - a timed test: solved within the limit, and one that runs over;
 - a class-based exercise (added in v2);
-- the essentials course: Continue opens the next unsolved problem (added in v3).
+- the essentials course: Continue opens the next unsolved problem (added in v3);
+- the layout: dragging, remembering and resetting the columns, the phone views and menus, and every page at both sizes in light and dark mode.
 
 The e2e stack keeps sign-up open so that each test has its own user, so the closed sign-up page and the runner-unavailable state are shown by answering their status requests in the browser. The real gate and an unreachable runner are covered by the backend's integration and API tests.
 
@@ -552,7 +556,7 @@ The e2e stack keeps sign-up open so that each test has its own user, so the clos
 - checks that the title, prompt, examples and constraints render, that the editor holds the starter code, that the sample cases render (including scripts, `$list` and `$tree`), and that imported exercises show the attribution line;
 - checks that the browser console has no errors;
 - pastes in `solution.py`, clicks **Run** and expects every sample to pass;
-- saves a full-page screenshot to `e2e/screenshots/<slug>.png` (git-ignored) for manual review.
+- saves a tall screenshot to `e2e/screenshots/<slug>.png` (git-ignored) for manual review.
 
 It runs headless with `e2e/run.sh exercise-pages`, or with `--grep <slug>` added for one exercise. `run.sh` starts a throwaway copy of the app (its own compose project, port 8012 and volume) and removes it at the end. It uses no LLM tokens.
 

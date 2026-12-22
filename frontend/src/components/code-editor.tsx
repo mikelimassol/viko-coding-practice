@@ -3,16 +3,13 @@
 import { python } from "@codemirror/lang-python";
 import { indentUnit } from "@codemirror/language";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
+import { CODE_THEME } from "./code-theme";
 
 /** Python, and the look that every view of code shares. */
 export const CODE_STYLE = [
   python(),
   indentUnit.of("    "),
-  EditorView.theme({
-    "&": { fontSize: "14px" },
-    "&.cm-focused": { outline: "2px solid var(--color-accent)", outlineOffset: "-2px" },
-    ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.55" },
-  }),
+  CODE_THEME,
 ];
 const EDITABLE = [
   ...CODE_STYLE,
@@ -33,6 +30,7 @@ export function CodeEditor({ value, onChange }: { value: string; onChange?: (val
       editable={Boolean(onChange)}
       readOnly={!onChange}
       extensions={onChange ? EDITABLE : READ_ONLY}
+      theme="none"
       height="100%"
       className="h-full"
     />

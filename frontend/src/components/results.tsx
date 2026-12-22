@@ -10,7 +10,7 @@ export function Results({ attempt }: { attempt: AttemptDetail }) {
   const { verdict, kind, durationMs, syntaxError, sampleResults, hiddenSummary } = attempt;
   return (
     <div className="space-y-4">
-      <div className={`rounded-md px-4 py-3 ${verdictTone(verdict)}`}>
+      <div className={`rounded-lg px-4 py-3 ${verdictTone(verdict)}`}>
         <strong className="text-lg">{VERDICTS[verdict]}</strong>
         <span className="ml-3 text-sm">
           {passedText(attempt)} in {durationMs} ms
@@ -45,7 +45,7 @@ function SampleCaseResult({ result }: { result: SampleResult }) {
   const error = result.error ?? firstRaised(result);
   const failed = status !== "passed" && status !== "not_run";
   return (
-    <details open={failed} className="rounded-md border border-line bg-white">
+    <details open={failed} className="rounded-xl border border-line bg-surface shadow-xs">
       <summary className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm">
         <span className="font-semibold">Sample {result.index + 1}</span>
         <VerdictBadge verdict={status} />
@@ -92,7 +92,7 @@ export function Output({ label, text }: { label: string; text: string }) {
     <div>
       <dt className="text-sm text-muted">{label}</dt>
       <dd>
-        <pre className="max-h-64 overflow-auto rounded bg-canvas px-2 py-1 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
+        <pre className="max-h-64 overflow-auto rounded-lg bg-canvas px-2 py-1 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
           {text}
         </pre>
       </dd>
@@ -109,7 +109,7 @@ function HiddenCases({ summary }: { summary: HiddenSummary }) {
   ] as const;
   const problems = counts.filter(([count]) => count > 0).map(([count, label]) => `${count} ${label}`);
   return (
-    <div className="rounded-md border border-line bg-white px-3 py-2 text-sm">
+    <div className="rounded-xl border border-line bg-surface shadow-xs px-3 py-2 text-sm">
       <p className="font-semibold">
         {summary.passed} of {summary.total} hidden cases passed
       </p>
