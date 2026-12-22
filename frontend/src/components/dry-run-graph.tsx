@@ -43,7 +43,7 @@ export function border(from: Point, to: Point, width: number): Point {
 
 /** Boxes with lines between them, and words on the lines. */
 export function DryRunGraph({ name, label, nodes, edges }: Props) {
-  const width = Math.max(48, ...nodes.map(({ text }) => text.length * LETTER + 16), ...nodes.map(({ note }) => note.length * 6.5));
+  const width = Math.max(40, ...nodes.map(({ text }) => text.length * LETTER + 16), ...nodes.map(({ note }) => note.length * 6.5));
   const column = width + 8;
   const middles = nodes.map(({ x, y }) => ({ x: x * column + width / 2 + 1, y: y * LEVEL + HEIGHT / 2 + 1 }));
   const right = Math.max(0, ...middles.map(({ x }) => x)) + width / 2 + 1;

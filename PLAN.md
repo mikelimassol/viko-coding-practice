@@ -818,7 +818,8 @@ Comes after Phase 17.
 - [x] Stack, binary search and bits (23).
 - [x] Linked lists, heaps and intervals (21).
 - [x] Trees and tries (19).
-- [ ] The other 81 exercises, in batches by pattern, one PR each.
+- [x] Backtracking and graphs (26).
+- [ ] The other 55 exercises, in batches by pattern, one PR each.
 - [ ] Make `dry_run.json` required, and test that no exercise lacks one.
 
 ### Later
