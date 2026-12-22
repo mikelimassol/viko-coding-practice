@@ -44,6 +44,7 @@ const choose = (label: string, value: string) => fireEvent.change(screen.getByLa
 
 beforeEach(() => {
   navigation.search = "";
+  localStorage.clear();
   window.history.replaceState(null, "", "/submissions/");
 });
 
@@ -79,6 +80,20 @@ test("filters, keeps the filters in the URL and offers only problems with attemp
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   await waitFor(() => expect(titles()).toEqual(["Echo 9", "Echo 8"]));
   expect(window.location.search).toBe("");
+});
+
+test("remembers the filters for the next visit", async () => {
+  const routes = { "GET /api/attempts?verdict=timeout&kind=submit&limit=20": page([submit(7)]) };
+  open(routes);
+  await screen.findByRole("button", { name: "Echo 9" });
+  choose("Verdict", "timeout");
+  await waitFor(() => expect(titles()).toEqual(["Echo 7"]));
+
+  cleanup();
+  window.history.replaceState(null, "", "/submissions/");
+  open(routes);
+  await waitFor(() => expect(titles()).toEqual(["Echo 7"]));
+  expect(window.location.search).toBe("?verdict=timeout");
 });
 
 test("starts from the filters in the URL and ignores unknown ones", async () => {

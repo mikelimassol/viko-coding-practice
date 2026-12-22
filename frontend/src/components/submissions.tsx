@@ -46,7 +46,7 @@ function serialise(filters: Filters): string {
 
 /** Every attempt at every problem, with a summary of the progress so far. */
 export function Submissions() {
-  const [filters, change] = useUrlFilters({ none: NO_FILTERS, parse, serialise });
+  const [filters, change] = useUrlFilters({ storageKey: "submissions-filters", parse, serialise });
   const [openId, setOpenId] = useState<number | null>(null);
   // Going back puts the focus on the attempt that was open.
   const [lastId, setLastId] = useState<number | null>(null);
@@ -102,19 +102,18 @@ export function Submissions() {
           ]}
           onChange={(kind) => change({ kind: kind as Filters["kind"] })}
         />
+        {filtered && <Button onClick={() => change(NO_FILTERS)}>Clear filters</Button>}
       </div>
       <div className="mt-6">
         {error && <ErrorMessage>{error.message}</ErrorMessage>}
         {!items && !error && <p className="text-muted">Loading submissions…</p>}
-        {items?.length === 0 &&
-          (filtered ? (
-            <div className="space-y-3">
-              <p>No attempts match these filters.</p>
-              <Button onClick={() => change(NO_FILTERS)}>Clear filters</Button>
-            </div>
-          ) : (
-            <p>No submits yet. Submit a solution to a problem and it shows up here.</p>
-          ))}
+        {items?.length === 0 && (
+          <p>
+            {filtered
+              ? "No attempts match these filters."
+              : "No submits yet. Submit a solution to a problem and it shows up here."}
+          </p>
+        )}
         {items && items.length > 0 && (
           <SubmissionsTable
             items={items}
