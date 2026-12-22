@@ -231,11 +231,10 @@ def test_solution_returns_the_code_and_its_explanation(
     signed_in: None,
 ) -> None:
     response = client.get(url="/api/exercises/echo/solution")
-    assert response.json() == {
-        "code": "def echo(value):\n    return value\n",
-        "explanation": EXPLANATION,
-        "dryRuns": [],
-    }
+    solution = response.json()
+    assert solution.keys() == {"code", "explanation", "dryRuns"}
+    assert solution["code"] == "def echo(value):\n    return value\n"
+    assert solution["explanation"] == EXPLANATION
 
 
 def test_solution_returns_the_dry_runs(

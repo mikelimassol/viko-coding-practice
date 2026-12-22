@@ -12,8 +12,8 @@ Usage (standard library only, from the repo root):
     uv run --project backend python -I scripts/import_exercism.py /path/to/exercism-python
 
 Re-running overwrites only the curated slugs below, and keeps what we wrote for them: explanation.md
-and the dry run. A new slug needs an explanation written by hand, or the app refuses to start.
-Rebuild the dry runs (``build_dry_runs.py``) if the samples changed. Verify the result with the sandbox suite
+and the dry run. A new slug needs explanation.md and _authoring/dry_run.py written by hand, and its dry
+runs built (``build_dry_runs.py``), or the app refuses to start. Build them again if the samples changed. Verify the result with the sandbox suite
 (``uv run --locked pytest -m sandbox`` from backend/), which runs every reference solution
 against its cases (see PLAN.md, Phase 3 onwards).
 """

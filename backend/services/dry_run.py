@@ -26,15 +26,13 @@ def read_dry_runs(
         samples: How many sample cases the exercise has.
 
     Returns:
-        One dry run per sample, or none if the exercise has no file yet.
+        One dry run per sample.
 
     Raises:
         CatalogError: If the file cannot be read or is invalid, or does not have one
             dry run for each sample.
     """
     path = folder / FILE_NAME
-    if not path.exists():
-        return []
     try:
         dry_runs = _DRY_RUNS.validate_json(path.read_bytes())
     except OSError as error:

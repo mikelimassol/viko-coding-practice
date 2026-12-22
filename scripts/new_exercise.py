@@ -38,7 +38,10 @@ def main() -> None:
         )
     except AuthoringError as error:
         raise SystemExit(str(error)) from None
-    print(f"Created {folder.relative_to(REPO_ROOT)}. Fill in its files, then run build_cases.py.")
+    print(
+        f"Created {folder.relative_to(REPO_ROOT)}. Fill in its files, run build_cases.py, "
+        "then write _authoring/dry_run.py and run build_dry_runs.py."
+    )
 
 
 if __name__ == "__main__":
