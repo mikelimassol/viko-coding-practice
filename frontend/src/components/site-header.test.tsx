@@ -6,7 +6,7 @@ import { SiteHeader } from "./site-header";
 import { signedIn, signedOut, stubApi } from "./test-api";
 import { router } from "./test-router";
 
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
 
 beforeEach(() => {
   router.replace.mockReset();

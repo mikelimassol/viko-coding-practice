@@ -288,3 +288,22 @@ test("the arrow keys move between tabs", async () => {
   expect(screen.getByRole("tab", { name: "Attempts" }).getAttribute("aria-selected")).toBe("true");
   expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Attempts" }));
 });
+
+const pressed = () => within(screen.getByRole("group", { name: "Show" })).getByRole("button", { pressed: true }).textContent;
+
+test("on a narrow screen, a run moves to the results and loading an attempt to the code", async () => {
+  await openAttempt();
+  expect(pressed()).toBe("Problem");
+  click("Run");
+  expect(pressed()).toBe("Results");
+  await screen.findByText("The sample cases pass. Submit to check the hidden cases too.");
+  click("Load into editor");
+  click("Replace my code");
+  expect(pressed()).toBe("Code");
+});
+
+test("the columns, and the editor and results, have handles between them", async () => {
+  await open();
+  expect(screen.getByRole("separator", { name: "Resize the columns" })).toBeTruthy();
+  expect(screen.getByRole("separator", { name: "Resize the editor and the results" })).toBeTruthy();
+});

@@ -5,12 +5,12 @@ import type { ScriptStep, StepResult } from "@/lib/types";
 export function Script({ steps }: { steps: (ScriptStep | StepResult)[] }) {
   const failed = steps.findIndex((step) => "status" in step && step.status !== "passed" && step.status !== "not_run");
   return (
-    <ol className="overflow-hidden rounded bg-canvas py-1 text-sm">
+    <ol className="overflow-hidden rounded-lg bg-canvas py-1 text-sm">
       {steps.map((step, index) => (
         <li
           key={index}
           aria-current={index === failed ? "step" : undefined}
-          className={`border-l-4 px-2 ${index === failed ? "border-error bg-white py-1" : "border-transparent"}`}
+          className={`border-l-4 px-2 ${index === failed ? "border-error bg-surface py-1" : "border-transparent"}`}
         >
           <code className="whitespace-pre-wrap [overflow-wrap:anywhere]">{stepText(step)}</code>
           {index === failed && <p className="mt-1 font-mono text-error">{outcome(step as StepResult)}</p>}

@@ -32,7 +32,7 @@ export function SolutionDialog({ slug, onClose }: { slug: string; onClose: () =>
       {!data && !error && <p className="mt-4 text-muted">Loading solution…</p>}
       {data && (
         <div className="mt-4 grid max-h-[70vh] gap-6 overflow-auto lg:grid-cols-2 lg:overflow-visible">
-          <div className="min-w-0 overflow-auto rounded-md border border-line lg:max-h-[70vh]">
+          <div className="min-w-0 overflow-auto rounded-lg border border-line lg:max-h-[70vh]">
             <CodeEditor value={data.code} />
           </div>
           <section aria-label="Explanation" tabIndex={0} className="min-w-0 pr-2 lg:max-h-[70vh] lg:overflow-auto">

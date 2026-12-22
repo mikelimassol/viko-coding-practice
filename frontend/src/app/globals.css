@@ -1,22 +1,74 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #f5f7f6;
-  --color-line: #d3dad7;
-  /* The edge of inputs and buttons, at least 3:1 against white and the canvas. */
-  --color-control: #6b7a75;
-  --color-ink: #16231f;
-  --color-muted: #55645f;
-  --color-accent: #0b6b50;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #f7f7f9;
+  --color-surface: #ffffff;
+  --color-line: #e3e3e8;
+  /* The edge of inputs, at least 3:1 against the surface and the canvas. */
+  --color-control: #85858f;
+  --color-ink: #18181b;
+  --color-muted: #5b5b66;
+  --color-accent: #5746d9;
+  --color-on-accent: #ffffff;
+  --color-good: #0b6b50;
   --color-error: #b42318;
   --color-warn: #8a4b00;
-  --color-accent-soft: #e3f1ec;
+  --color-accent-soft: #eeebff;
+  --color-good-soft: #e1f3ec;
   --color-error-soft: #fdecea;
   --color-warn-soft: #fbf0dc;
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
+  scroll-padding-top: 4.5rem;
+  --code-size: 14px;
+  --code-keyword: #7a2fc4;
+  --code-string: #0b6b50;
+  --code-number: #a3440a;
+  --code-comment: #6b6b76;
+  --code-name: #2456c7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: #0b0b0f;
+    --color-surface: #15151b;
+    --color-line: #2a2a33;
+    --color-control: #73737f;
+    --color-ink: #ededf0;
+    --color-muted: #a1a1ad;
+    --color-accent: #a99dff;
+    --color-on-accent: #15102e;
+    --color-good: #5fd6a9;
+    --color-error: #ff9b91;
+    --color-warn: #f5bf6b;
+    --color-accent-soft: #28223f;
+    --color-good-soft: #10302a;
+    --color-error-soft: #3b1a18;
+    --color-warn-soft: #35270f;
+
+    --code-keyword: #c9a5ff;
+    --code-string: #7fdcb4;
+    --code-number: #f5b079;
+    --code-comment: #8d8d9a;
+    --code-name: #8fb8ff;
+  }
+}
+
+/* iOS zooms the page when a field with smaller text gets the focus. */
+@media (pointer: coarse) {
+  :root {
+    --code-size: 16px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 body {
@@ -25,12 +77,32 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
 dialog::backdrop {
-  background: rgb(22 35 31 / 0.45);
+  background: rgb(9 9 14 / 0.5);
+  backdrop-filter: blur(4px);
+}
+
+progress {
+  appearance: none;
+  overflow: hidden;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+progress::-webkit-progress-bar {
+  background: var(--color-line);
+}
+progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--color-accent);
+}
+progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--color-accent);
 }
 
 /* Markdown: prompts and explanations. */
@@ -102,5 +174,23 @@ dialog::backdrop {
   img {
     max-width: 100%;
     height: auto;
+  }
+}
+
+/* On a narrow screen a group of resizable panes shows one pane, as tall as its content.
+   The library sets its layout inline, so only !important can undo it. */
+@media (width < 64rem) {
+  [data-group],
+  [data-panel] {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  [data-panel] > div {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  [data-panel][data-shown="false"] {
+    display: none !important;
   }
 }

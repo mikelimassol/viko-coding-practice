@@ -35,7 +35,7 @@ export function TutorChatBox({ busy, onSend }: { busy: boolean; onSend: (message
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}
         placeholder="Ask a question"
-        className="w-full resize-none rounded-md border border-control bg-white px-3 py-2 text-sm"
+        className="w-full resize-none rounded-lg border border-control bg-surface px-3 py-2 text-sm"
       />
       <div className="flex items-center justify-between gap-2 text-sm text-muted">
         <span>Enter sends, Shift+Enter adds a line</span>

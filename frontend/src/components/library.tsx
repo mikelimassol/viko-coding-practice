@@ -7,7 +7,7 @@ import type { ExerciseSummary } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { Checkbox, Select } from "./fields";
-import { Button, ErrorMessage, FavouriteBadge, StatusBadge } from "./ui";
+import { Button, DifficultyLabel, ErrorMessage, FavouriteBadge, StatusBadge } from "./ui";
 
 type Filters = {
   difficulty: string;
@@ -70,17 +70,17 @@ export function Library() {
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Problems</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Problems</h1>
         <p className="text-muted">{solvedCount(counted)}</p>
       </div>
       <div className="mt-6 flex flex-wrap items-end gap-4">
-        <label className="min-w-48 flex-1 text-sm font-semibold">
+        <label className="w-full text-sm font-semibold">
           Search titles
           <input
             type="search"
             value={filters.q}
             onChange={(event) => change({ q: event.target.value })}
-            className="mt-1 block w-full rounded-md border border-control bg-white px-3 py-2 font-normal"
+            className="mt-1 block w-full rounded-lg border border-control bg-surface px-3 py-2 font-normal"
           />
         </label>
         <Select
@@ -150,21 +150,24 @@ function Groups({ shown, counted }: { shown: ExerciseSummary[]; counted: Exercis
 
 function ProblemTable({ items }: { items: ExerciseSummary[] }) {
   return (
-    <div className="mt-2 overflow-x-auto rounded-md border border-line bg-white">
-      <table className="w-full table-fixed text-left">
-        <thead className="border-b border-line text-sm text-muted">
+    <div className="mt-2 overflow-x-auto rounded-xl border border-line bg-surface shadow-xs">
+      <table className="w-full table-fixed text-left max-md:block">
+        <thead className="border-b border-line text-sm text-muted max-md:hidden">
           <tr>
             <th scope="col" className="px-4 py-2 font-normal">Title</th>
             <th scope="col" className="w-32 px-4 py-2 font-normal">Status</th>
             <th scope="col" className="w-28 px-4 py-2 font-normal">Difficulty</th>
-            <th scope="col" className="hidden px-4 py-2 font-normal sm:table-cell">Topics</th>
+            <th scope="col" className="hidden px-4 py-2 font-normal md:table-cell">Topics</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody className="divide-y divide-line max-md:block">
           {items.map((item) => (
-            <tr key={item.slug}>
-              <td className="px-4 py-2.5">
-                <Link href={`/problem/?slug=${item.slug}`} className="font-semibold text-accent hover:underline">
+            <tr
+              key={item.slug}
+              className="transition hover:bg-canvas max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1.5 max-md:px-4 max-md:py-3"
+            >
+              <td className="max-md:w-full md:px-4 md:py-3">
+                <Link href={`/problem/?slug=${item.slug}`} className="font-medium hover:text-accent hover:underline">
                   {item.title}
                 </Link>
                 {item.favourite && (
@@ -174,14 +177,16 @@ function ProblemTable({ items }: { items: ExerciseSummary[] }) {
                   </>
                 )}
               </td>
-              <td className="px-4 py-2.5">
+              <td className="max-md:flex max-md:items-center max-md:gap-3 md:px-4 md:py-3">
                 <StatusBadge status={item.status} />
                 {item.bestTimeSeconds !== null && (
-                  <span className="mt-1 block text-sm whitespace-nowrap text-muted">Best {clockTime(item.bestTimeSeconds)}</span>
+                  <span className="block text-sm md:mt-1 whitespace-nowrap text-muted">Best {clockTime(item.bestTimeSeconds)}</span>
                 )}
               </td>
-              <td className="px-4 py-2.5 text-sm">{DIFFICULTIES[item.difficulty]}</td>
-              <td className="hidden px-4 py-2.5 text-sm text-muted sm:table-cell">
+              <td className="md:px-4 md:py-3">
+                <DifficultyLabel difficulty={item.difficulty} />
+              </td>
+              <td className="hidden px-4 py-3 text-sm text-muted md:table-cell">
                 {item.topics.map(topicLabel).join(", ")}
               </td>
             </tr>

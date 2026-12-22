@@ -14,7 +14,7 @@ export function Select({ label, value, options, first = "All", onChange }: Selec
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 block max-w-full rounded-md border border-control bg-white px-3 py-2 font-normal"
+        className="mt-1 block max-w-full rounded-lg border border-control bg-surface px-3 py-2 font-normal"
       >
         <option value="">{first}</option>
         {options.map(([option, text]) => (

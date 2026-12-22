@@ -46,14 +46,14 @@ export function TutorMessages({ messages, pending }: Props) {
 function Bubble({ role, content }: { role: TutorMessage["role"]; content: string }) {
   if (role === "user") {
     return (
-      <div className="ml-6 rounded-md bg-accent-soft px-3 py-2 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
+      <div className="ml-6 rounded-lg bg-accent-soft px-3 py-2 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
         <span className="sr-only">You: </span>
         {content}
       </div>
     );
   }
   return (
-    <div className="rounded-md border border-line px-3 py-2 text-sm">
+    <div className="rounded-lg border border-line px-3 py-2 text-sm">
       <span className="sr-only">Tutor: </span>
       <Prose>{content}</Prose>
     </div>

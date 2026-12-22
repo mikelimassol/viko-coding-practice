@@ -53,7 +53,7 @@ export function AuthForm({ mode, signUpOpen = false }: { mode: Mode; signUpOpen?
   return (
     <form noValidate onSubmit={submit} className="space-y-5">
       {failure && (
-        <p role="alert" className="rounded-md border border-error bg-white px-3 py-2 text-sm text-error">
+        <p role="alert" className="rounded-lg border border-error bg-surface px-3 py-2 text-sm text-error">
           {failure}
         </p>
       )}
@@ -71,7 +71,7 @@ export function AuthForm({ mode, signUpOpen = false }: { mode: Mode; signUpOpen?
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-md bg-accent px-4 py-2.5 font-semibold text-white hover:opacity-90 disabled:opacity-60"
+        className="w-full rounded-lg bg-accent px-4 py-2.5 font-semibold text-on-accent hover:opacity-90 disabled:opacity-60"
       >
         {signingUp ? (submitting ? "Creating account…" : "Create account") : submitting ? "Signing in…" : "Sign in"}
       </button>
@@ -127,7 +127,7 @@ function TextField({ id, label, value, onChange, error, hint, type = "text", aut
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={Boolean(error)}
         aria-describedby={described}
-        className="mt-1 w-full rounded-md border border-control bg-white px-3 py-2 focus:border-accent aria-invalid:border-error"
+        className="mt-1 w-full rounded-lg border border-control bg-surface px-3 py-2 focus:border-accent aria-invalid:border-error"
       />
       {error && (
         <p id={`${id}-error`} className="mt-1 text-sm text-error">

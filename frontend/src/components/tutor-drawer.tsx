@@ -71,7 +71,7 @@ export function TutorDrawer({ slug, code, onClose }: Props) {
       id="tutor-drawer"
       aria-label="AI tutor"
       data-tutor
-      className="flex min-h-[32rem] min-w-0 flex-col rounded-md border border-line bg-white lg:min-h-0"
+      className="flex h-[calc(100dvh-18rem)] min-h-80 min-w-0 flex-col rounded-xl border border-line bg-surface shadow-xs lg:h-auto lg:min-h-0 lg:flex-1"
     >
       <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
         <h2 className="font-semibold">AI tutor</h2>
