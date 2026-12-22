@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { DryRunCell, DryRunFigure, Tone } from "@/lib/types";
+import { DryRunGraph } from "./dry-run-graph";
 import { DryRunTree } from "./dry-run-tree";
 import { Prose } from "./prose";
 
@@ -66,6 +67,12 @@ export function Figure({ figure }: { figure: DryRunFigure }) {
       return (
         <Drawing label={figure.label}>
           <DryRunTree nodes={figure.nodes} />
+        </Drawing>
+      );
+    case "graph":
+      return (
+        <Drawing label={figure.label}>
+          <DryRunGraph name="Graph" nodes={figure.nodes} edges={figure.edges} />
         </Drawing>
       );
   }

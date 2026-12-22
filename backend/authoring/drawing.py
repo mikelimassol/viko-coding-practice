@@ -169,7 +169,7 @@ class Draw:
         label: str,
         nodes: list[Data | None],
     ) -> Data:
-        """Draw a binary tree.
+        """Draw a binary tree from a list. ``draw_tree`` starts from its nodes.
 
         Args:
             label: What the tree shows.

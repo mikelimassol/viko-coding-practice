@@ -21,6 +21,28 @@ DRY_RUN = {
 }
 
 
+def _graph(
+    end: int,
+    x: float = 0,
+) -> dict[str, Any]:
+    """Write a dry run with a graph of two boxes.
+
+    Args:
+        end: Where the line from the first box leads.
+        x: The column of the first box.
+
+    Returns:
+        The dry run, as data.
+    """
+    figure = {
+        "type": "graph",
+        "label": "Map",
+        "nodes": [{"text": "A", "x": x, "y": 0}, {"text": "B", "x": 1, "y": 0}],
+        "edges": [{"start": 0, "end": end}],
+    }
+    return {"sections": [{"title": "Look", "figures": [figure]}]}
+
+
 def _load(
     root: Path,
     data: Any,
@@ -58,6 +80,9 @@ def test_the_dry_runs_are_loaded_with_their_exercise(tmp_path: Path) -> None:
             [DRY_RUN, {"sections": [{"title": "Look", "figures": [{"type": "x"}]}]}],
             "1.sections.0.figures.0",
         ),
+        ([DRY_RUN, _graph(end=2)], "1.sections.0.figures.0.graph: .*no node 2"),
+        ([DRY_RUN, _graph(end=0)], "1.sections.0.figures.0.graph: .*to itself"),
+        ([DRY_RUN, _graph(end=1, x=-1)], "1.sections.0.figures.0.graph.nodes.0.x"),
     ],
 )
 def test_wrong_dry_runs_stop_the_start(

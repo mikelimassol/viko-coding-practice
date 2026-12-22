@@ -23,6 +23,7 @@ from services.dry_run import FILE_NAME
 from services.judge import values_match
 from services.models import (
     DryRun,
+    DryRunGraph,
     DryRunGrid,
     DryRunRow,
     DryRunTree,
@@ -36,8 +37,11 @@ SCRIPT_NAME = "dry_run.py"
 LIMIT_MS = 5_000
 # The headings that draw.idea, draw.cost and draw.remember give.
 _FRAME = ["The idea", "Time and space", "Remember this"]
-_PICTURES = (DryRunRow, DryRunGrid, DryRunTree)
-_TOOLS = [Path(__file__).with_name(name=name) for name in ("drawing.py", "tracing.py")]
+_PICTURES = (DryRunRow, DryRunGrid, DryRunTree, DryRunGraph)
+_TOOLS = [
+    Path(__file__).with_name(name=name)
+    for name in ("drawing.py", "diagrams.py", "tracing.py")
+]
 
 
 def build_dry_runs(

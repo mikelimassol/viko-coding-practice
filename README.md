@@ -110,7 +110,7 @@ Needs Docker, [uv](https://docs.astral.sh/uv/) and the runner image, which the s
 
    Keep each large case well under 512 KB, inputs and results included. The script checks that both solutions agree on the samples and small cases, that `brute.py` times out on every large case, and that `solution.py` takes at most a fifth of the time limit. The samples must call every function you ask for, which the next step checks.
 
-4. Draw the dry runs: what the solution does with each sample, step by step, shown after **Show solution**. Write `_authoring/dry_run.py` with a function `dry_run` that takes a sample's arguments and returns `(answer, sections)`. The simplest way is to look at a similar exercise. `draw` (`backend/authoring/drawing.py`) makes the pictures, and `trace` and `play` (`tracing.py`) run the real solution and note its variables. Then build `dry_run.json`:
+4. Draw the dry runs: what the solution does with each sample, step by step, shown after **Show solution**. Write `_authoring/dry_run.py` with a function `dry_run` that takes a sample's arguments and returns `(answer, sections)`. The simplest way is to look at a similar exercise. `draw` (`backend/authoring/drawing.py`) makes the pictures, `draw_tree`, `draw_graph`, `draw_branches` and `draw_choices` (`diagrams.py`) those with lines, and `trace` and `play` (`tracing.py`) run the real solution and note its variables. Then build `dry_run.json`:
 
    ```bash
    uv run --locked --project backend python scripts/build_dry_runs.py top-k-tags

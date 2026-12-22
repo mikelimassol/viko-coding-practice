@@ -51,6 +51,10 @@ def test_the_committed_dry_run_is_up_to_date(
             "sample 1: A: pictures need the code",
         ),
         (
+            "return value, [draw.section('A', draw_graph('B', {}, []))]",
+            "sample 1: A: pictures need the code",
+        ),
+        (
             "return value, 2 * [draw.section('A', draw.text(''), code='return value')]",
             "sample 1: A: shows the same code again",
         ),

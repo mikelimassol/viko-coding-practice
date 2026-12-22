@@ -122,10 +122,15 @@ export type Course = { chapters: CourseChapter[]; next: CourseExercise | null };
 
 export type Tone = "plain" | "grey" | "blue" | "green" | "red" | "amber";
 export type DryRunCell = { text: string; tone: Tone; strike: boolean; note: string };
+/** A box of a graph. Its place is counted in boxes. */
+export type DryRunNode = DryRunCell & { x: number; y: number };
+/** A line between two boxes, given by their positions in the list. */
+export type DryRunEdge = { start: number; end: number; label: string; tone: Tone; arrow: boolean };
 export type DryRunFigure =
   | { type: "row"; label: string; cells: DryRunCell[]; joiner: string; result: DryRunCell[] }
   | { type: "grid"; label: string; rows: DryRunCell[][] }
   | { type: "tree"; label: string; nodes: (DryRunCell | null)[] }
+  | { type: "graph"; label: string; nodes: DryRunNode[]; edges: DryRunEdge[] }
   | { type: "table"; columns: string[]; rows: string[][] }
   | { type: "text" | "code"; text: string }
   | { type: "legend"; cells: DryRunCell[] };
