@@ -814,7 +814,8 @@ Comes after Phase 17.
 - [x] The format, its check at startup, the builder and the drawings in the solution view (§4).
 - [x] Three examples: `output-without-one` (a list), `island-survey` (a grid) and `org-chart-levels` (a tree).
 - [x] Two pointers and sliding window (15).
-- [ ] The other 180 exercises, in batches by pattern, one PR each.
+- [x] Arrays and hashing (36).
+- [ ] The other 144 exercises, in batches by pattern, one PR each.
 - [ ] Make `dry_run.json` required, and test that no exercise lacks one.
 
 ### Later
