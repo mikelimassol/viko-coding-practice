@@ -40,7 +40,7 @@ The foundation is built (Phase 1): `backend/` (app factory, health check, all fi
 | v3 | 17 | 12 more original exercises often asked in interviews | VCP-26 | Merged | #32 |
 | v3 | 18 | Interview favourites: a filter and badge for 48 exercises | VCP-27 | Merged | #33 |
 | – | – | Resizable columns, phone layout, new look and dark mode (asked for in conversation, no ticket) | – | Merged | #43 |
-| – | – | Dry runs of the samples, drawn step by step beside each solution (asked for in conversation, no ticket). 117 of 198 exercises so far, one PR per batch | – | In review | #44 |
+| – | – | Dry runs of the samples, drawn step by step beside each solution (asked for in conversation, no ticket). 143 of 198 exercises so far, one PR per batch | – | In review | #44 |
 
 VCP-9 (the six seed exercises) was closed without doing: they were dropped as too advanced, and v1 ships with the 51 imported exercises. The 8 core pattern exercises in VCP-20 are different ones, moved up from v3.
 
