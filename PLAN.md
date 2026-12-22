@@ -816,7 +816,8 @@ Comes after Phase 17.
 - [x] Two pointers and sliding window (15).
 - [x] Arrays and hashing (36).
 - [x] Stack, binary search and bits (23).
-- [ ] The other 121 exercises, in batches by pattern, one PR each.
+- [x] Linked lists, heaps and intervals (21).
+- [ ] The other 100 exercises, in batches by pattern, one PR each.
 - [ ] Make `dry_run.json` required, and test that no exercise lacks one.
 
 ### Later
